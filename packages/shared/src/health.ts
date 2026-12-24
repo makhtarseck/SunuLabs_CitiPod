@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.js';
 
 export const HEALTH_DEPENDENCIES = ['postgres', 'redis', 's3'] as const;
 export type HealthDependency = (typeof HEALTH_DEPENDENCIES)[number];

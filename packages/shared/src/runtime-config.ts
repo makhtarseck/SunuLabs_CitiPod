@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.js';
 
 /** Configuration des frontends, servie sur /config.json au démarrage du conteneur. */
 export const publicConfigSchema = z.object({ apiUrl: z.url() });

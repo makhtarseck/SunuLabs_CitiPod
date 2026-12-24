@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.js';
 
 /** Noms des événements Socket.IO échangés entre le backend et ses clients. */
 export const WS_EVENTS = {

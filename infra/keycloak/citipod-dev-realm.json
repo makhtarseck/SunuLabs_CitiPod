@@ -1,0 +1,155 @@
+{
+  "realm": "citipod",
+  "displayName": "CitiPod (développement)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "defaultSignatureAlgorithm": "RS256",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "super_admin",
+        "description": "Administration de toute la plateforme"
+      },
+      {
+        "name": "agency_admin",
+        "description": "Administration d'un organisme"
+      },
+      {
+        "name": "supervisor",
+        "description": "Supervision des opérateurs"
+      },
+      {
+        "name": "technician",
+        "description": "Maintenance des bornes et périphériques"
+      },
+      {
+        "name": "operator",
+        "description": "Accompagnement des citoyens à distance"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "citipod-staff",
+      "name": "CitiPod - console et back-office",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${PUBLIC_OPERATOR_URL}/*", "${PUBLIC_ADMIN_URL}/*"],
+      "webOrigins": ["${PUBLIC_OPERATOR_URL}", "${PUBLIC_ADMIN_URL}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PUBLIC_OPERATOR_URL}/*##${PUBLIC_ADMIN_URL}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-citipod-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "citipod-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "super_admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "super-admin@citipod.test",
+      "firstName": "Awa",
+      "lastName": "Démo",
+      "realmRoles": ["super_admin"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "agency_admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "agency-admin@citipod.test",
+      "firstName": "Ibrahima",
+      "lastName": "Démo",
+      "realmRoles": ["agency_admin"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "supervisor",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "supervisor@citipod.test",
+      "firstName": "Fatou",
+      "lastName": "Démo",
+      "realmRoles": ["supervisor"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "technician",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "technician@citipod.test",
+      "firstName": "Cheikh",
+      "lastName": "Démo",
+      "realmRoles": ["technician"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "operator",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "operator@citipod.test",
+      "firstName": "Mariama",
+      "lastName": "Démo",
+      "realmRoles": ["operator"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

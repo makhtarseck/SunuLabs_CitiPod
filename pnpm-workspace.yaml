@@ -11,9 +11,11 @@ catalog:
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.4.0
   eslint: 10.17.0
+  i18next: 27.2.16
   jsdom: 31.3.0
   react: 19.3.1
   react-dom: 19.3.1
+  react-i18next: 18.0.4
   react-router: 8.5.5
   socket.io-client: 4.8.4
   typescript: 6.0.3

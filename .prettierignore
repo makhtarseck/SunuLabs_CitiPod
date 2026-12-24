@@ -2,5 +2,5 @@ pnpm-lock.yaml
 dist
 coverage
 .turbo
-apps/api/src/generated
+apps/api/generated
 services

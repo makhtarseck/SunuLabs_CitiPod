@@ -1,0 +1,20 @@
+import { type Env, parseEnv } from '../src/config/env.js';
+
+export const validEnv = {
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'fatal',
+  DATABASE_URL: 'postgresql://u:p@postgres:5432/citipod',
+  REDIS_URL: 'redis://:p@redis:6379',
+  S3_ENDPOINT: 'http://s3:8333',
+  S3_REGION: 'us-east-1',
+  S3_BUCKET: 'citipod',
+  S3_ACCESS_KEY_ID: 'cle',
+  S3_SECRET_ACCESS_KEY: 'secret-de-test-0123456789',
+  KEYCLOAK_ISSUER: 'http://auth.localhost:8080/realms/citipod',
+  KEYCLOAK_JWKS_URL: 'http://keycloak:8080/realms/citipod/protocol/openid-connect/certs',
+  KEYCLOAK_AUDIENCE: 'citipod-api',
+  CORS_ORIGINS: 'http://citoyen.localhost:8080,http://console.localhost:8080',
+};
+
+export const testEnv = (overrides: Record<string, string> = {}): Env =>
+  parseEnv({ ...validEnv, ...overrides });

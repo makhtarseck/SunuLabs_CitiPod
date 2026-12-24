@@ -2,8 +2,8 @@
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
     "generate": {
-      "inputs": ["prisma/schema.prisma", "prisma.config.ts"],
-      "outputs": ["src/generated/**"]
+      "inputs": ["prisma/schema.prisma", "prisma.config.ts", "tsconfig.prisma.json"],
+      "outputs": ["generated/**"]
     },
     "build": { "dependsOn": ["^build", "generate"], "outputs": ["dist/**", "*.tsbuildinfo"] },
     "lint": { "dependsOn": ["^build"] },

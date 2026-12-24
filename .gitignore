@@ -4,7 +4,7 @@ dist/
 .turbo/
 coverage/
 *.tsbuildinfo
-apps/api/src/generated/
+apps/api/generated/
 
 # Python
 __pycache__/

@@ -25,6 +25,10 @@ export class JwtAuthGuard implements CanActivate {
     const targets = [context.getHandler(), context.getClass()];
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
 
+    // Les gardes globales couvrent aussi les WebSockets. Tant que leur authentification
+    // n'existe pas, seul un événement marqué @Public() est accepté.
+    if (context.getType() !== 'http') throw new UnauthorizedException();
+
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
     if (!token) throw new UnauthorizedException();

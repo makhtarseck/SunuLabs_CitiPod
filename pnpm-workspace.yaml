@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Versions communes, épinglées à un seul endroit.
+catalog:
+  '@testing-library/jest-dom': 8.0.0
+  '@testing-library/react': 16.3.3
+  '@types/node': 22.20.8
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  '@vitejs/plugin-react': 6.4.0
+  eslint: 10.17.0
+  jsdom: 31.3.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-router: 8.5.5
+  socket.io-client: 4.8.4
+  typescript: 6.0.3
+  vite: 8.4.5
+  vitest: 5.1.2
+  zod: 4.6.7
+
+# Refuse, sans exception automatique, les paquets publiés trop récemment.
+minimumReleaseAgeStrict: true

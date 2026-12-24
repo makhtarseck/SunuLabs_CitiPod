@@ -1,0 +1,32 @@
+# Dépendances et artefacts
+node_modules/
+dist/
+.turbo/
+coverage/
+*.tsbuildinfo
+apps/api/src/generated/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Cahier des charges : volumineux et contient des coordonnées personnelles
+docs/*.docx
+*:Zone.Identifier
+
+# Éditeurs
+.idea/
+.DS_Store
+*.log

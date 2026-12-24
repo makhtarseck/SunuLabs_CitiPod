@@ -1,0 +1,30 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    access_log off;
+    include /etc/nginx/conf.d/security-headers.inc;
+
+    location = /healthz { return 200 "ok\n"; }
+
+    # Générée au démarrage du conteneur : la même image sert dans tous les environnements.
+    location = /config.json {
+        alias /tmp/config.json;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # Fichiers dont le nom contient une empreinte : cache long, et 404 s'ils manquent.
+    location /assets/ {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

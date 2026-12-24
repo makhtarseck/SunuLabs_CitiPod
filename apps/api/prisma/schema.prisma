@@ -1,0 +1,471 @@
+// Modèle initial du socle.
+// Règles : identifiants UUID, createdAt/updatedAt partout, administrationId sur toute
+// donnée propre à une administration, AUCUNE donnée biométrique dans cette base.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/src"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Language {
+  fr
+  wo
+  en
+}
+
+/// DEDICATED : opérateurs propres à l'administration. SHARED : centre mutualisé.
+enum RoutingMode {
+  DEDICATED
+  SHARED
+}
+
+enum TerminalStatus {
+  ONLINE
+  OFFLINE
+  MAINTENANCE
+}
+
+enum PeripheralType {
+  SCANNER
+  PRINTER
+  CAMERA
+  CARD_READER
+  FINGERPRINT_READER
+}
+
+enum PeripheralStatus {
+  READY
+  BUSY
+  UNAVAILABLE
+  ERROR
+}
+
+/// Doit rester identique à SESSION_STATES dans @citipod/shared (vérifié par un test).
+enum SessionState {
+  IDLE
+  SERVICE_SELECTION
+  QUEUED
+  CONNECTING
+  CONNECTED
+  FORM_ACTIVE
+  DATA_COLLECTION
+  REVIEW
+  CITIZEN_CONFIRMATION
+  SUBMISSION
+  DOCUMENT_DELIVERY
+  SESSION_CLOSING
+  CONNECTION_LOST
+  OPERATOR_DISCONNECTED
+  DEVICE_ERROR
+  SERVICE_UNAVAILABLE
+  PAYMENT_FAILED
+  SESSION_CANCELLED
+  SESSION_RECOVERY
+}
+
+enum FormVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FieldSource {
+  CITIZEN
+  OPERATOR
+  VOICE
+  IDENTITY_DOCUMENT
+  DOCUMENT_EXTRACTION
+  EXTERNAL_SYSTEM
+}
+
+enum ValidationStatus {
+  PENDING
+  CONFIRMED
+  CORRECTED
+  REJECTED
+}
+
+enum CaseStatus {
+  DRAFT
+  AWAITING_DOCUMENTS
+  AWAITING_VALIDATION
+  SUBMITTED
+  IN_PROGRESS
+  APPROVED
+  REJECTED
+  DOCUMENT_AVAILABLE
+  CLOSED
+}
+
+enum CommandStatus {
+  PENDING
+  RECEIVED
+  ACCEPTED
+  RUNNING
+  COMPLETED
+  DEVICE_UNAVAILABLE
+  REFUSED
+  FAILED
+  EXPIRED
+}
+
+model Administration {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  users          User[]
+  services       Service[]
+  queues         Queue[]
+  sessions       Session[]
+  formTemplates  FormTemplate[]
+  formVersions   FormVersion[]
+  formInstances  FormInstance[]
+  fieldValues    FieldValue[]
+  cases          Case[]
+  attachments    Attachment[]
+  deviceCommands DeviceCommand[]
+  auditEvents    AuditEvent[]
+  authorizations OperatorAuthorization[]
+}
+
+/// Centre de proximité, partagé entre les administrations.
+model Center {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @unique
+  name      String
+  city      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  terminals Terminal[]
+}
+
+model Terminal {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  centerId   String         @db.Uuid
+  code       String         @unique
+  status     TerminalStatus @default(OFFLINE)
+  lastSeenAt DateTime?      @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
+
+  center         Center          @relation(fields: [centerId], references: [id], onDelete: Restrict)
+  peripherals    Peripheral[]
+  sessions       Session[]
+  deviceCommands DeviceCommand[]
+
+  @@index([centerId])
+}
+
+model Peripheral {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  terminalId String           @db.Uuid
+  type       PeripheralType
+  label      String
+  status     PeripheralStatus @default(UNAVAILABLE)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @db.Timestamptz(3)
+
+  terminal       Terminal        @relation(fields: [terminalId], references: [id], onDelete: Cascade)
+  deviceCommands DeviceCommand[]
+
+  @@unique([terminalId, label])
+}
+
+/// Personnel uniquement (jamais un citoyen). Identité et rôles sont gérés par Keycloak.
+model User {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  keycloakId       String     @unique @db.Uuid
+  /// Administration de rattachement ; null pour un opérateur mutualisé ou un super_admin.
+  administrationId String?    @db.Uuid
+  displayName      String
+  languages        Language[]
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
+
+  administration Administration?         @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  authorizations OperatorAuthorization[]
+  sessions       Session[]
+  deviceCommands DeviceCommand[]
+
+  @@index([administrationId])
+}
+
+/// Habilitation d'un opérateur sur un service. Permet la configuration B (mutualisée).
+model OperatorAuthorization {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @db.Uuid
+  administrationId String    @db.Uuid
+  serviceId        String    @db.Uuid
+  expiresAt        DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  /// Clé composée : le service doit appartenir à l'administration indiquée.
+  service        Service        @relation(fields: [serviceId, administrationId], references: [id, administrationId], onDelete: Cascade)
+
+  @@unique([userId, serviceId])
+  @@index([administrationId, serviceId])
+}
+
+model Service {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  administrationId String      @db.Uuid
+  code             String
+  category         String
+  /// Libellés multilingues : { "fr": "...", "wo": "...", "en": "..." }
+  name             Json
+  description      Json?
+  routingMode      RoutingMode @default(DEDICATED)
+  isActive         Boolean     @default(true)
+  createdAt        DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @db.Timestamptz(3)
+
+  administration Administration          @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  queues         Queue[]
+  sessions       Session[]
+  formTemplates  FormTemplate[]
+  cases          Case[]
+  authorizations OperatorAuthorization[]
+
+  @@unique([administrationId, code])
+  @@unique([id, administrationId])
+}
+
+model Queue {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  administrationId String   @db.Uuid
+  serviceId        String   @db.Uuid
+  name             String
+  isOpen           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  service        Service        @relation(fields: [serviceId, administrationId], references: [id, administrationId], onDelete: Restrict)
+  sessions       Session[]
+
+  @@unique([serviceId, name])
+  @@index([administrationId])
+}
+
+model Session {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  terminalId       String       @db.Uuid
+  /// Null tant que le citoyen n'a pas choisi de service (ou en assistance générale).
+  administrationId String?      @db.Uuid
+  serviceId        String?      @db.Uuid
+  queueId          String?      @db.Uuid
+  operatorId       String?      @db.Uuid
+  state            SessionState @default(IDLE)
+  language         Language     @default(fr)
+  queuedAt         DateTime?    @db.Timestamptz(3)
+  connectedAt      DateTime?    @db.Timestamptz(3)
+  endedAt          DateTime?    @db.Timestamptz(3)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+
+  terminal       Terminal        @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  administration Administration? @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  service        Service?        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  queue          Queue?          @relation(fields: [queueId], references: [id], onDelete: SetNull)
+  operator       User?           @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+  formInstances  FormInstance[]
+  cases          Case[]
+  deviceCommands DeviceCommand[]
+
+  @@index([administrationId, state])
+  @@index([queueId, state, queuedAt])
+  @@index([terminalId])
+  @@index([operatorId])
+}
+
+model FormTemplate {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  administrationId String   @db.Uuid
+  serviceId        String   @db.Uuid
+  code             String
+  name             Json
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  service        Service        @relation(fields: [serviceId, administrationId], references: [id, administrationId], onDelete: Restrict)
+  versions       FormVersion[]
+
+  @@unique([administrationId, code])
+  @@index([serviceId])
+}
+
+model FormVersion {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  administrationId String            @db.Uuid
+  templateId       String            @db.Uuid
+  version          Int
+  status           FormVersionStatus @default(DRAFT)
+  /// Définition des champs (FormField du cahier des charges), figée après publication.
+  definition       Json
+  publishedAt      DateTime?         @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  template       FormTemplate   @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  instances      FormInstance[]
+
+  @@unique([templateId, version])
+  @@index([administrationId])
+}
+
+model FormInstance {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  administrationId String   @db.Uuid
+  formVersionId    String   @db.Uuid
+  sessionId        String?  @db.Uuid
+  caseId           String?  @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  formVersion    FormVersion    @relation(fields: [formVersionId], references: [id], onDelete: Restrict)
+  session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  case           Case?          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  values         FieldValue[]
+
+  @@index([administrationId])
+  @@index([formVersionId])
+  @@index([sessionId])
+  @@index([caseId])
+}
+
+/// Donnée personnelle : la valeur ne doit jamais apparaître dans un journal.
+model FieldValue {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  administrationId String           @db.Uuid
+  formInstanceId   String           @db.Uuid
+  /// Identifiant du champ dans FormVersion.definition.
+  fieldKey         String
+  value            Json?
+  source           FieldSource
+  /// Entre 0 et 1 ; null pour une saisie humaine.
+  confidence       Decimal?         @db.Decimal(4, 3)
+  validationStatus ValidationStatus @default(PENDING)
+  acquiredAt       DateTime         @default(now()) @db.Timestamptz(3)
+  /// Verrou optimiste contre les modifications concurrentes.
+  revision         Int              @default(1)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  formInstance   FormInstance   @relation(fields: [formInstanceId], references: [id], onDelete: Cascade)
+
+  @@unique([formInstanceId, fieldKey])
+  @@index([administrationId])
+}
+
+model Case {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  administrationId  String     @db.Uuid
+  serviceId         String     @db.Uuid
+  sessionId         String?    @db.Uuid
+  reference         String     @unique
+  status            CaseStatus @default(DRAFT)
+  externalReference String?
+  /// Empêche la double soumission d'un même dossier.
+  submissionKey     String?    @unique @db.Uuid
+  submittedAt       DateTime?  @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  service        Service        @relation(fields: [serviceId, administrationId], references: [id, administrationId], onDelete: Restrict)
+  session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  formInstances  FormInstance[]
+  attachments    Attachment[]
+
+  @@index([administrationId, status])
+  @@index([serviceId])
+  @@index([sessionId])
+}
+
+/// Métadonnées seules : le fichier est dans le stockage S3.
+model Attachment {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  administrationId String   @db.Uuid
+  caseId           String   @db.Uuid
+  kind             String
+  storageKey       String   @unique
+  contentType      String
+  sizeBytes        Int
+  sha256           String   @db.Char(64)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  case           Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([administrationId])
+  @@index([caseId])
+}
+
+model DeviceCommand {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  administrationId String        @db.Uuid
+  terminalId       String        @db.Uuid
+  peripheralId     String        @db.Uuid
+  sessionId        String        @db.Uuid
+  operatorId       String        @db.Uuid
+  /// Opération prédéfinie, contrôlée par une liste blanche côté API et côté agent.
+  operation        String
+  parameters       Json          @default("{}")
+  status           CommandStatus @default(PENDING)
+  errorCode        String?
+  expiresAt        DateTime      @db.Timestamptz(3)
+  completedAt      DateTime?     @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  terminal       Terminal       @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  peripheral     Peripheral     @relation(fields: [peripheralId], references: [id], onDelete: Restrict)
+  session        Session        @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  operator       User           @relation(fields: [operatorId], references: [id], onDelete: Restrict)
+
+  @@index([administrationId])
+  @@index([terminalId, status])
+  @@index([sessionId])
+}
+
+/// Trace d'audit. Les identifiants n'ont pas de clé étrangère : la trace survit à l'objet.
+model AuditEvent {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  /// Null pour un événement propre à la plateforme.
+  administrationId String?  @db.Uuid
+  actorId          String?  @db.Uuid
+  actorType        String
+  action           String
+  resourceType     String
+  resourceId       String?  @db.Uuid
+  requestId        String?
+  /// Contexte technique uniquement, jamais de donnée personnelle.
+  metadata         Json     @default("{}")
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  administration Administration? @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+
+  @@index([administrationId, createdAt])
+  @@index([resourceType, resourceId])
+}

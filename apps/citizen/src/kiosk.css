@@ -1,0 +1,49 @@
+/* Borne : écran portrait, tactile, sans sélection de texte ni défilement élastique. */
+html {
+  font-size: clamp(16px, 2.2vw, 28px);
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+.kiosk {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kiosk__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 2rem;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.kiosk__main h1 {
+  margin: 0;
+  color: var(--cp-green-900);
+  font-size: 3rem;
+  line-height: 1.15;
+}
+
+.kiosk__languages {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (orientation: landscape) {
+  html {
+    font-size: 16px;
+  }
+
+  .kiosk__languages {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

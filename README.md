@@ -1,1 +1,82 @@
-# SunuLabs_CitiPod
+# CitiPod
+
+Guichet administratif à distance pour le Sénégal. Depuis une borne, un citoyen fait une
+démarche en visio avec un opérateur distant. Ils partagent un formulaire en temps réel, et
+l'opérateur pilote le scanner et l'imprimante de la borne.
+
+**État actuel : le socle.** Structure, Docker, base de données, authentification et CI sont en
+place. Aucune fonction métier (visio, formulaires, OCR, voix, paiement) n'est encore développée.
+
+## Prérequis
+
+- Docker avec Compose 2.24 ou plus récent, et Make. Node et Python ne sont pas nécessaires.
+- Environ 4 Go de mémoire libre pour tout lancer, et 15 Go de disque.
+
+## Démarrage
+
+```sh
+make setup   # crée .env avec des secrets aléatoires et construit les images
+make dev     # démarre tout et affiche les adresses
+make verify  # vérifie la santé, la connexion, les rôles et le WebSocket
+```
+
+La première construction prend plusieurs minutes. Sur une machine modeste, limitez les profils :
+`make dev PROFILES=frontend`.
+
+| Adresse                        | Contenu                                 |
+| ------------------------------ | --------------------------------------- |
+| http://citoyen.localhost:8080  | Interface de la borne                   |
+| http://console.localhost:8080  | Console opérateur                       |
+| http://admin.localhost:8080    | Back-office                             |
+| http://api.localhost:8080/docs | Documentation OpenAPI (hors production) |
+| http://auth.localhost:8080     | Keycloak                                |
+
+## Comptes de test
+
+Un compte par rôle, en développement uniquement. `make accounts` affiche le mot de passe, commun
+aux cinq comptes et généré sur votre machine.
+
+| Compte         | Console opérateur | Back-office |
+| -------------- | :---------------: | :---------: |
+| `operator`     |        oui        |     non     |
+| `supervisor`   |        oui        |     non     |
+| `agency_admin` |        non        |     oui     |
+| `technician`   |        non        |     oui     |
+| `super_admin`  |        non        |     oui     |
+
+## Au quotidien
+
+| Commande                      | Effet                                           |
+| ----------------------------- | ----------------------------------------------- |
+| `make logs s=api`             | Suit les journaux d'un service                  |
+| `make ps`                     | État des conteneurs                             |
+| `make test`                   | Format, lint, types et tests, dans Docker       |
+| `make format`                 | Met en forme le code TypeScript                 |
+| `make migration name=ajout_x` | Crée une migration après modification du schéma |
+| `make migrate`, `make seed`   | Applique les migrations, recharge les données   |
+| `make build`                  | À relancer après un changement de dépendance    |
+| `make images check-images`    | Construit et contrôle les images de production  |
+| `make down`                   | Arrête tout, en conservant les données          |
+| `make reset`                  | Supprime toutes les données locales             |
+
+Le code de `src/` est rechargé à chaud. Un changement de `package.json`, de `pyproject.toml` ou
+du schéma Prisma demande `make build` puis `make dev`.
+
+## Dépannage
+
+- **Port déjà utilisé** : changez-le dans `.env`. Pour `HTTP_PORT`, changez aussi les adresses
+  `PUBLIC_*`, puis lancez `make reset` : Keycloak a enregistré les anciennes adresses.
+- **`*.localhost` introuvable** : Chrome, Edge et Firefox le gèrent. Pour un autre outil, ajoutez
+  les cinq noms à votre fichier `hosts`, vers `127.0.0.1`.
+- **Un conteneur n'est pas « healthy »** : `make ps`, puis `make logs s=<service>`.
+- **« Configuration invalide » au démarrage de l'API** : le message nomme la variable en cause.
+  Comparez votre `.env` à `.env.example`.
+- **Mot de passe refusé après suppression de `.env`** : les bases gardent les anciens secrets.
+  `make reset`, puis `make dev`.
+- **Le realm Keycloak ne change pas** : il n'est importé que s'il n'existe pas. `make reset`.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- Décisions : [NestJS](docs/decisions/0001-nestjs.md), [visio](docs/decisions/0002-visio.md),
+  [stockage S3](docs/decisions/0003-stockage-s3.md)

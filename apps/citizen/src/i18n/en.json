@@ -1,0 +1,12 @@
+{
+  "subtitle": "Your local digital public service desk",
+  "welcome": "Welcome to CitiPod",
+  "chooseLanguage": "Choose your language",
+  "api": {
+    "title": "Service status",
+    "loading": "Checking the service…",
+    "ok": "The service is available",
+    "degraded": "The service is partially available",
+    "unreachable": "The service is unavailable"
+  }
+}

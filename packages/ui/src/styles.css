@@ -1,0 +1,126 @@
+:root {
+  --cp-green-900: #17452f;
+  --cp-green-700: #1f6b3a;
+  --cp-green-500: #3a9d3a;
+  --cp-green-50: #eaf6ee;
+  --cp-yellow: #f7e03c;
+  --cp-red: #c62828;
+  --cp-orange: #b45309;
+  --cp-ink: #14231b;
+  --cp-muted: #55625b;
+  --cp-border: #d5ddd8;
+  --cp-surface: #ffffff;
+  --cp-background: #f8faf9;
+  --cp-radius: 1rem;
+  color: var(--cp-ink);
+  background: var(--cp-background);
+  font-family: 'Hind', 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.cp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 2rem;
+  color: #fff;
+  background: var(--cp-green-900);
+  border-bottom: 0.35rem solid var(--cp-yellow);
+}
+
+.cp-header p {
+  margin: 0;
+}
+
+.cp-header__brand {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.cp-header__brand span {
+  color: var(--cp-yellow);
+}
+
+.cp-main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.cp-button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--cp-green-700);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cp-button--primary {
+  color: #fff;
+  background: var(--cp-green-700);
+}
+
+.cp-button--secondary {
+  color: var(--cp-green-900);
+  background: var(--cp-surface);
+}
+
+.cp-button--large {
+  min-height: 5rem;
+  padding: 1rem 2rem;
+  border-radius: var(--cp-radius);
+  font-size: 1.5rem;
+}
+
+.cp-button:focus-visible {
+  outline: 4px solid var(--cp-yellow);
+  outline-offset: 2px;
+}
+
+.cp-status {
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius);
+  background: var(--cp-surface);
+}
+
+.cp-status p {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.cp-status__dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--cp-muted);
+}
+
+.cp-status--ok .cp-status__dot {
+  background: var(--cp-green-500);
+}
+
+.cp-status--degraded .cp-status__dot {
+  background: var(--cp-orange);
+}
+
+.cp-status--unreachable .cp-status__dot {
+  background: var(--cp-red);
+}

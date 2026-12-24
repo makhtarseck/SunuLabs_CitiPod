@@ -1,0 +1,12 @@
+{
+  "subtitle": "Guichet administratif numérique de proximité",
+  "welcome": "Bienvenue sur CitiPod",
+  "chooseLanguage": "Choisissez votre langue",
+  "api": {
+    "title": "État du service",
+    "loading": "Vérification du service…",
+    "ok": "Le service est disponible",
+    "degraded": "Le service est partiellement disponible",
+    "unreachable": "Le service est indisponible"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "@citipod/config/tsconfig/base.json",
+  "compilerOptions": {
+    "declaration": true,
+    "rootDir": "generated/src",
+    "outDir": "generated/dist",
+    "types": ["node"]
+  },
+  "include": ["generated/src"]
+}

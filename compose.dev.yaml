@@ -1,0 +1,90 @@
+# Développement : rechargement à chaud, ports exposés sur 127.0.0.1, données fictives.
+x-dev-env: &dev-env
+  NODE_ENV: development
+
+services:
+  # Le réseau « internal » interdit toute publication de port : on ajoute « public » en dev.
+  postgres:
+    ports: ['127.0.0.1:${POSTGRES_PORT:-5442}:5432']
+    networks: [internal, public]
+
+  redis:
+    ports: ['127.0.0.1:${REDIS_PORT:-6389}:6379']
+    networks: [internal, public]
+
+  s3:
+    ports: ['127.0.0.1:${S3_PORT:-8333}:8333']
+    networks: [internal, public]
+
+  keycloak:
+    command: [start-dev, --import-realm]
+    environment:
+      PUBLIC_OPERATOR_URL: ${PUBLIC_OPERATOR_URL}
+      PUBLIC_ADMIN_URL: ${PUBLIC_ADMIN_URL}
+      DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:?lancez make setup}
+    volumes:
+      - ./infra/keycloak/citipod-dev-realm.json:/opt/keycloak/data/import/citipod-realm.json:ro
+
+  # Une seule image de développement, construite par « api » et réutilisée par les autres.
+  migrate:
+    image: citipod/api:dev
+    build: !reset null
+    pull_policy: never
+    # Migrations puis données fictives ; le seed peut être rejoué sans créer de doublons.
+    command:
+      - sh
+      - -c
+      - prisma migrate deploy && prisma db seed
+    environment: *dev-env
+    volumes:
+      - ./apps/api/prisma:/repo/apps/api/prisma:ro
+
+  s3-init:
+    image: citipod/api:dev
+    pull_policy: never
+    environment: *dev-env
+
+  api:
+    image: citipod/api:dev
+    build: { target: development }
+    environment: *dev-env
+    volumes: &api-sources
+      - ./apps/api/src:/repo/apps/api/src:ro
+      - ./packages/shared/src:/repo/packages/shared/src:ro
+
+  worker:
+    image: citipod/api:dev
+    pull_policy: never
+    command: [pnpm, run, dev:worker]
+    environment: *dev-env
+    volumes: *api-sources
+
+  citizen:
+    image: citipod/citizen:dev
+    build: { target: development }
+    environment: { BASE_DOMAIN: '${BASE_DOMAIN}' }
+    volumes:
+      - ./apps/citizen/src:/repo/apps/citizen/src:ro
+      - ./packages/ui/src:/repo/packages/ui/src:ro
+      - ./packages/shared/src:/repo/packages/shared/src:ro
+
+  operator:
+    image: citipod/operator:dev
+    build: { target: development }
+    environment: { BASE_DOMAIN: '${BASE_DOMAIN}' }
+    volumes:
+      - ./apps/operator/src:/repo/apps/operator/src:ro
+      - ./packages/ui/src:/repo/packages/ui/src:ro
+      - ./packages/shared/src:/repo/packages/shared/src:ro
+
+  admin:
+    image: citipod/admin:dev
+    build: { target: development }
+    environment: { BASE_DOMAIN: '${BASE_DOMAIN}' }
+    volumes:
+      - ./apps/admin/src:/repo/apps/admin/src:ro
+      - ./packages/ui/src:/repo/packages/ui/src:ro
+      - ./packages/shared/src:/repo/packages/shared/src:ro
+
+  nginx:
+    ports: ['127.0.0.1:${HTTP_PORT:-8080}:8080']

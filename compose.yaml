@@ -225,6 +225,44 @@ services:
       api: { condition: service_healthy }
     networks: [public]
 
+  # Services d'IA : sans authentification propre, donc confinés au réseau interne.
+  ocr:
+    <<: *hardening
+    image: citipod/ocr:${IMAGE_TAG:-local}
+    build: { context: ./services/ocr }
+    profiles: [ai]
+    networks: [internal]
+
+  voice:
+    <<: *hardening
+    image: citipod/voice:${IMAGE_TAG:-local}
+    build: { context: ./services/voice }
+    profiles: [ai]
+    networks: [internal]
+
+  # Joue le rôle d'une borne distante : aucun accès au réseau interne.
+  device-agent:
+    <<: *hardening
+    image: citipod/device-agent:${IMAGE_TAG:-local}
+    build: { context: ./services/device-agent }
+    profiles: [device]
+    networks: [public]
+
+  # LiveKit en mode développement seulement. OpenVidu, compatible, est prévu en production.
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    profiles: [video]
+    logging: *logging
+    command: [--dev, --bind, 0.0.0.0, --node-ip, 127.0.0.1, --udp-port, '${LIVEKIT_UDP_PORT:-7882}']
+    environment:
+      LIVEKIT_KEYS: '${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?lancez make setup}'
+    networks: [public]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:7880/']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   nginx:
     <<: *hardening
     image: nginxinc/nginx-unprivileged:1.30.6-alpine3.24

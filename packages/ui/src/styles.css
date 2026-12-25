@@ -710,3 +710,17 @@ p {
 .cp-call--inset .cp-tile--own .cp-tile__label {
   display: none;
 }
+
+.cp-notice .cp-button {
+  margin-top: 0.5rem;
+}
+
+/* Lu par un lecteur d'écran, sans être affiché. */
+.cp-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -85,12 +85,14 @@ export interface Resource<T> {
   reload: () => void;
 }
 
+/** Après une panne brève, l'écran se rétablit sans que personne ne le touche. */
+const RETRY_MS = 5_000;
 const NO_SIGNALS: readonly SignalName[] = [];
 const EMPTY = { data: undefined, error: undefined, loading: true };
 
 /**
  * Lit une ressource, puis la relit à chaque signal de `refreshOn` et à chaque retour de la
- * connexion, car des signaux ont pu être manqués. `load` et `refreshOn` doivent être stables.
+ * connexion, car des signaux ont pu être manqués. Une panne passagère est retentée. `load` et `refreshOn` doivent être stables.
  */
 export function useResource<T>(
   load: (api: ApiClient, signal: AbortSignal) => Promise<T>,
@@ -144,6 +146,12 @@ export function useResource<T>(
     );
     return () => stops.forEach((stop) => stop());
   }, [realtime, reload, refreshOn]);
+
+  useEffect(() => {
+    if (!state.error?.temporary) return;
+    const timer = setTimeout(reload, RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [state, reload]);
 
   // Une autre ressource est demandée : l'ancienne valeur ne la concerne pas.
   const { data, error, loading } = state.load === load ? state : EMPTY;

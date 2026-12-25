@@ -95,7 +95,7 @@ export class SessionVideo extends PeriodicTask {
     }
   }
 
-  protected run(): Promise<void> {
+  run(): Promise<void> {
     return this.reconcile();
   }
 

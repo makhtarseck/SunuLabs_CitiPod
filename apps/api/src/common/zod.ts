@@ -12,7 +12,12 @@ export class ZodPipe<T> implements PipeTransform<unknown, T> {
     throw new BadRequestException({
       statusCode: 400,
       message: 'Données invalides',
-      errors: result.error.issues.map(({ path, code }) => ({ path: path.join('.'), code })),
+      errors: result.error.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        code: issue.code,
+        // Seuls nos propres messages, écrits sans valeur saisie, sont transmis.
+        ...(issue.code === 'custom' && { message: issue.message }),
+      })),
     });
   }
 }

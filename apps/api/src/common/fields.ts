@@ -1,10 +1,6 @@
 import { z } from 'zod';
 
-/** Texte multilingue. Le français est obligatoire et sert de repli. */
-export const localizedText = (max = 200) => {
-  const text = z.string().trim().min(1).max(max);
-  return z.strictObject({ fr: text, wo: text.optional(), en: text.optional() });
-};
+export { localizedText } from '@citipod/shared';
 
 /** Code d'une organisation, d'un centre ou d'une borne : MAIRIE-BARGNY. */
 export const upperCode = z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,40}$/);

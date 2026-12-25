@@ -14,7 +14,7 @@ export class SessionClock extends PeriodicTask {
     super(DELAYS.presence, 5_000);
   }
 
-  protected run(): Promise<void> {
+  run(): Promise<void> {
     return this.engine.sweep();
   }
 }

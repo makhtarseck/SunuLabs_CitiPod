@@ -1,135 +1,26 @@
 import { decodeJwt } from 'jose';
 import type { Actor } from '../../src/auth/principal.js';
-import { AuditService } from '../../src/modules/audit/audit.service.js';
-import { QueuesService } from '../../src/modules/queue/queues.service.js';
-import { InvitationsService } from '../../src/modules/sessions/invitations.service.js';
-import { SessionEngine } from '../../src/modules/sessions/session-engine.service.js';
 import { DELAYS } from '../../src/modules/sessions/session-policy.js';
-import { SessionVideo } from '../../src/modules/sessions/session-video.service.js';
-import { SessionsService } from '../../src/modules/sessions/sessions.service.js';
-import { VideoServer } from '../../src/modules/video/video-server.service.js';
-import type { RealtimeGateway } from '../../src/realtime/realtime.gateway.js';
-import { connect, lower, staffActor, upper } from './support.js';
-
-const { owner, db, env, close } = connect();
-
-const emitted: { rooms: string[]; event: string; payload: object }[] = [];
-const realtime = {
-  emit: (rooms: string[], event: string, payload: object) =>
-    void emitted.push({ rooms, event, payload }),
-} as unknown as RealtimeGateway;
-const audit = new AuditService();
-/** Serveur vidéo en mémoire : salle → identités présentes. Les jetons, eux, sont réels. */
-const rooms = new Map<string, string[]>();
-let videoDown = false;
-class FakeVideoServer extends VideoServer {
-  private guard() {
-    if (videoDown) throw new Error('serveur vidéo injoignable');
-  }
-  override async assertAvailable() {
-    this.guard();
-  }
-  override async rooms() {
-    this.guard();
-    return [...rooms.keys()];
-  }
-  override async identities(room: string) {
-    return rooms.get(room) ?? [];
-  }
-  override async close(room: string) {
-    this.guard();
-    rooms.delete(room);
-  }
-  override async remove(room: string, identity: string) {
-    this.guard();
-    rooms.set(
-      room,
-      (rooms.get(room) ?? []).filter((item) => item !== identity),
-    );
-  }
-}
-const video = new SessionVideo(db, audit, new FakeVideoServer(env));
-const engine = new SessionEngine(db, audit, realtime, video);
-const invitations = new InvitationsService(engine);
-const sessions = new SessionsService(db, engine);
-const queues = new QueuesService(db, audit, engine);
-
-type Language = 'fr' | 'wo' | 'en';
-interface Service {
-  id: string;
-  administrationId: string;
-}
-let centerId: string;
-
-const newAdministration = () =>
-  owner.administration.create({ data: { code: upper('ADM'), name: 'Administration' } });
-
-async function newService(routingMode: 'DEDICATED' | 'SHARED', administrationId?: string) {
-  const id = administrationId ?? (await newAdministration()).id;
-  const service = await owner.service.create({
-    data: {
-      administrationId: id,
-      code: lower('s'),
-      category: 'test',
-      name: { fr: 'S' },
-      routingMode,
-    },
-  });
-  await owner.queue.create({
-    data: { administrationId: id, serviceId: service.id, name: 'principale' },
-  });
-  return service;
-}
-
-async function newOperator(
-  administrationId: string | null,
-  services: Service[],
-  languages: Language[] = ['fr'],
-): Promise<Actor & { id: string }> {
-  const user = await owner.user.create({
-    data: {
-      keycloakId: crypto.randomUUID(),
-      displayName: 'Opérateur',
-      administrationId,
-      languages,
-      authorizations: {
-        create: services.map((item) => ({
-          serviceId: item.id,
-          administrationId: item.administrationId,
-        })),
-      },
-    },
-  });
-  const actor = staffActor('operator', administrationId, user.id);
-  Object.assign(actor.principal, {
-    serviceIds: services.map((item) => item.id),
-    administrationIds: services.map((item) => item.administrationId),
-  });
-  return { ...actor, id: user.id };
-}
-
-async function newTerminal(): Promise<Actor & { id: string }> {
-  const code = upper('T');
-  const { id } = await owner.terminal.create({ data: { code, keycloakClientId: code, centerId } });
-  return { id, requestId: null, principal: { kind: 'terminal', terminalId: id, centerId } };
-}
-
-async function queued(serviceId: string | null, language: Language = 'fr') {
-  const terminal = await newTerminal();
-  await sessions.start(terminal, { language });
-  return { terminal, session: await sessions.enqueue(terminal, { serviceId }) };
-}
-
-/** Borne et opérateur en communication. */
-async function connected() {
-  const service = await newService('SHARED');
-  const operator = await newOperator(null, [service]);
-  await sessions.setAvailability(operator, true);
-  const { terminal, session } = await queued(service.id);
-  expect(session).toMatchObject({ state: 'CONNECTING', operator: { id: operator.id } });
-  await sessions.accept(operator);
-  return { service, operator, terminal, id: session.id };
-}
+import {
+  close,
+  connected,
+  emitted,
+  engine,
+  invitations,
+  newAdministration,
+  newOperator,
+  newService,
+  newTerminal,
+  outage,
+  owner,
+  queued,
+  queues,
+  reset,
+  rooms,
+  sessions,
+  video,
+} from './session-harness.js';
+import { staffActor } from './support.js';
 
 const ago = (ms: number) => new Date(Date.now() - ms);
 const GONE = DELAYS.presence + 5_000;
@@ -144,20 +35,7 @@ const age = (id: string, ms: number) =>
 const stateOf = async (id: string) =>
   (await owner.session.findUniqueOrThrow({ where: { id } })).state;
 
-beforeAll(async () => {
-  const center = await owner.center.create({
-    data: { code: upper('C'), name: 'C', city: 'Dakar' },
-  });
-  centerId = center.id;
-});
-// Chaque test repart sans session ni opérateur en service, puisque l'affectation est globale.
-beforeEach(async () => {
-  await owner.session.updateMany({ where: { endedAt: null }, data: { endedAt: new Date() } });
-  await owner.user.updateMany({ data: { availableSince: null } });
-  emitted.length = 0;
-  rooms.clear();
-  videoDown = false;
-});
+beforeEach(reset);
 afterAll(close);
 
 describe('affectation', () => {
@@ -517,11 +395,11 @@ describe('visio', () => {
     const before = await enter(operator, 'operator');
     const next = await newOperator(null, [service]);
     await sessions.setAvailability(next, true);
-    videoDown = true;
+    outage.video = true;
     await sessions.transferOwn(operator, { operatorId: next.id });
     await sessions.accept(next);
     await expect(video.join(terminal, 'terminal')).rejects.toThrow('injoignable');
-    videoDown = false;
+    outage.video = false;
     expect((await enter(terminal, 'terminal')).room).not.toBe(before.room);
     await expect(video.join(operator, 'operator')).rejects.toThrow('Aucune session');
     // L'ancien opérateur était resté dans l'ancienne salle : elle est fermée.

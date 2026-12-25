@@ -1,12 +1,16 @@
-import { SESSION_STATES } from '@citipod/shared';
+import { FORM_HOLDERS, SESSION_STATES } from '@citipod/shared';
 import { scopeOf } from '../src/auth/principal.js';
 import { resolveRequestId, safePath } from '../src/common/logging.js';
-import { SessionState } from '#prisma/enums.js';
+import { FormHolder, SessionState } from '#prisma/enums.js';
 import { isOriginAllowed } from '../src/realtime/redis-io.adapter.js';
 
 describe('modèle de données', () => {
   it('garde les mêmes états de session que les contrats partagés', () => {
     expect(Object.values(SessionState)).toEqual([...SESSION_STATES]);
+  });
+
+  it('garde les mêmes détenteurs de formulaire que les contrats partagés', () => {
+    expect(Object.values(FormHolder)).toEqual([...FORM_HOLDERS]);
   });
 });
 

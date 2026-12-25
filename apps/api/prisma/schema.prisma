@@ -74,7 +74,16 @@ enum FormVersionStatus {
   ARCHIVED
 }
 
+/// Un seul détenteur à la fois : il saisit, l'autre voit.
+/// Doit rester identique à FORM_HOLDERS dans @citipod/shared (vérifié par un test).
+enum FormHolder {
+  CITIZEN
+  OPERATOR
+}
+
 enum FieldSource {
+  /// Valeur par défaut du modèle, reprise à l'ouverture du formulaire.
+  DEFAULT
   CITIZEN
   OPERATOR
   VOICE
@@ -130,6 +139,7 @@ model Administration {
   formVersions   FormVersion[]
   formInstances  FormInstance[]
   fieldValues    FieldValue[]
+  fieldChanges   FieldChange[]
   cases          Case[]
   attachments    Attachment[]
   deviceCommands DeviceCommand[]
@@ -339,6 +349,7 @@ model FormTemplate {
   @@index([serviceId])
 }
 
+/// Index partiels, écrits dans la migration : un brouillon et une version publiée par modèle.
 model FormVersion {
   id               String            @id @default(uuid(7)) @db.Uuid
   administrationId String            @db.Uuid
@@ -365,6 +376,11 @@ model FormInstance {
   formVersionId    String   @db.Uuid
   sessionId        String?  @db.Uuid
   caseId           String?  @db.Uuid
+  holder           FormHolder @default(CITIZEN)
+  /// Augmente à chaque changement, quel que soit le champ.
+  revision         Int      @default(1)
+  /// Accord du citoyen sur la révision affichée ; effacé par toute modification.
+  confirmedAt      DateTime? @db.Timestamptz(3)
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime @updatedAt @db.Timestamptz(3)
 
@@ -373,6 +389,7 @@ model FormInstance {
   session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   case           Case?          @relation(fields: [caseId], references: [id], onDelete: Cascade)
   values         FieldValue[]
+  changes        FieldChange[]
 
   @@index([administrationId])
   @@index([formVersionId])
@@ -403,6 +420,30 @@ model FieldValue {
 
   @@unique([formInstanceId, fieldKey])
   @@index([administrationId])
+}
+
+/// Historique des saisies, en ajout seul. Donnée personnelle, supprimée avec le formulaire.
+model FieldChange {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  administrationId String           @db.Uuid
+  formInstanceId   String           @db.Uuid
+  fieldKey         String
+  /// Null : champ vidé.
+  value            Json?
+  source           FieldSource
+  confidence       Decimal?         @db.Decimal(4, 3)
+  validationStatus ValidationStatus
+  revision         Int
+  /// Sans clé étrangère, comme l'audit : l'historique survit au compte.
+  actorId          String?          @db.Uuid
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  formInstance   FormInstance   @relation(fields: [formInstanceId], references: [id], onDelete: Cascade)
+
+  @@index([administrationId])
+  @@index([formInstanceId, id])
 }
 
 model Case {

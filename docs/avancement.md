@@ -7,8 +7,9 @@ Situation au 25 décembre 2026.
 - **Le backend d'une démarche complète fonctionne**, de l'arrivée du citoyen à la remise du
   document délivré par l'administration.
   Des scénarios automatiques le vérifient sur une pile Docker complète, sans passer par les écrans.
-- **Les écrans sont commencés.** Un citoyen choisit son service à la borne, attend, puis parle en visio
-  à un opérateur. Le formulaire partagé suit, à partir des [maquettes](ecrans.md).
+- **Une démarche complète se fait maintenant à l'écran** : choix du service, visio, formulaire à deux,
+  numérisation, accord du citoyen, dépôt et récépissé. Le back-office suit, à partir des
+  [maquettes](ecrans.md).
 - **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
   essayé sur une vraie borne ni avec une vraie administration.
 - **Les neuf lots de backend sont terminés.** La suite, ce sont les écrans.
@@ -44,8 +45,9 @@ Situation au 25 décembre 2026.
 | B8 Extraction                  | Mergé                | #9       |
 | B9 Connecteurs et supervision  | Mergé                | #10      |
 | E1 Base commune des écrans     | Mergé                | #11      |
-| E2 Accueil et visio            | Terminé, PR à ouvrir | à ouvrir |
-| E3 à E6 Écrans métier          | À faire              |          |
+| E2 Accueil et visio            | Mergé                | #12      |
+| E3 Formulaire partagé          | Terminé, PR à ouvrir | à ouvrir |
+| E5, E4 puis E6                 | À faire              |          |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -97,17 +99,24 @@ file, appel, reprise après une coupure et fin de session. À la console : dispo
 demande entrante avec sonnerie, appel, invitation d'un collègue et transfert. Un superviseur voit les
 files de ses services.
 
+**E3 Formulaire partagé.** Le citoyen et l'opérateur remplissent le formulaire à tour de rôle et se suivent
+en direct. L'opérateur fait numériser les pièces et les consulte. Le citoyen relit, donne son accord, puis
+voit son numéro de dossier. Un dossier incomplet se sauvegarde et se reprend dans une autre session.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Le 25 décembre 2026. Le lot E2 ne change pas le code de l'API : les contrôles marqués B9 n'ont pas été
-relancés.
+Le 25 décembre 2026. Les lots E2 et E3 ne changent pas le code de l'API : les contrôles marqués E2 ou B9 n'ont
+pas été relancés.
 
 | Contrôle                                                          | Lot | Résultat     |
 | ----------------------------------------------------------------- | --- | ------------ |
-| Format, lint, types et tests unitaires                            | E2  | Réussi       |
-| Tests d'intégration avec PostgreSQL                               | E2  | 134 sur 134  |
+| Format, lint, types et tests unitaires                            | E3  | Réussi       |
+| Tests d'intégration avec PostgreSQL                               | E3  | 135 sur 135  |
+| Démarche complète au navigateur, du choix au récépissé            | E3  | Réussie      |
+| Coupure, sauvegarde, reprise et collègue invité au navigateur     | E3  | Réussis      |
+| Accessibilité des écrans E3 (contrôle automatique)                | E3  | Aucun défaut |
 | Visio à deux et à trois dans un navigateur, avec caméras simulées | E2  | Réussie      |
 | Transfert, refus, coupure de la borne et reprise au navigateur    | E2  | Réussis      |
 | Accessibilité des écrans E2 (contrôle automatique)                | E2  | Aucun défaut |
@@ -116,13 +125,13 @@ relancés.
 | Scénarios métier sur une pile neuve, de B2 à B9                   | B9  | Tous réussis |
 | Recherche de jetons, secrets et valeurs saisies dans les logs     | B9  | Aucun trouvé |
 
-La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
+Le scanner est simulé. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **Écrans métier**, lots E3 à E6, puis les écarts notés dans [Écrans](ecrans.md).
+- **Écrans métier**, lots E5, E4 et E6, puis les écarts notés dans [Écrans](ecrans.md).
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.

@@ -106,7 +106,10 @@ export class KeycloakAdmin {
 
   // --- Bornes -------------------------------------------------------------
 
-  /** Crée le client confidentiel d'une borne et renvoie son secret, connu de ce seul appel. */
+  /**
+   * Crée le client confidentiel d'une borne et renvoie son secret, connu de ce seul appel.
+   * L'audience du jeton vient du rôle `terminal`, qui inclut le rôle `access` du client de l'API.
+   */
   async createTerminal(clientId: string, name: string): Promise<string> {
     const secret = generateSecret();
     const response = await this.request('POST', '/clients', {
@@ -120,17 +123,7 @@ export class KeycloakAdmin {
       standardFlowEnabled: false,
       implicitFlowEnabled: false,
       directAccessGrantsEnabled: false,
-      protocolMappers: [
-        {
-          name: 'audience-citipod-api',
-          protocol: 'openid-connect',
-          protocolMapper: 'oidc-audience-mapper',
-          config: {
-            'included.custom.audience': this.env.KEYCLOAK_AUDIENCE,
-            'access.token.claim': 'true',
-          },
-        },
-      ],
+      defaultClientScopes: ['basic', 'roles'],
     });
     const id = createdId(response);
     try {

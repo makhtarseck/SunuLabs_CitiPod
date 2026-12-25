@@ -54,6 +54,7 @@ Un compte par rôle, plus un opérateur mutualisé, en développement uniquement
 | `make ps`                     | État des conteneurs                              |
 | `make test`                   | Format, lint, types et tests, dans Docker        |
 | `make test-integration`       | Teste le cloisonnement sur un PostgreSQL jetable |
+| `make e2e`                    | Joue les scénarios métier sur la pile démarrée   |
 | `make format`                 | Met en forme le code TypeScript                  |
 | `make migration name=ajout_x` | Crée une migration après modification du schéma  |
 | `make migrate`, `make seed`   | Applique les migrations, recharge les données    |
@@ -62,12 +63,15 @@ Un compte par rôle, plus un opérateur mutualisé, en développement uniquement
 | `make down`                   | Arrête tout, en conservant les données           |
 | `make reset`                  | Supprime toutes les données locales              |
 
+`make e2e` crée des données fictives (administration, compte, borne) et ne les supprime pas.
+
 Le code de `src/` est rechargé à chaud. Un changement de `package.json`, de `pyproject.toml` ou
 du schéma Prisma demande `make build` puis `make dev`.
 
 ## Dépannage
 
-- **Après la mise à jour « sécurité »** : la base a un nouveau rôle et Keycloak de nouveaux comptes.
+- **Après les mises à jour « sécurité » et « administration »** : la base a un nouveau rôle, Keycloak
+  de nouveaux comptes et `.env` un nouveau secret.
   Lancez `make setup`, `make reset` (efface les données locales), puis `make dev`.
 - **Port déjà utilisé** : changez-le dans `.env`. Pour `HTTP_PORT`, changez aussi les adresses
   `PUBLIC_*`, puis lancez `make reset` : Keycloak a enregistré les anciennes adresses.

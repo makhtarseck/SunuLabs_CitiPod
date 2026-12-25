@@ -1,3 +1,10 @@
+import {
+  colleaguesSchema,
+  currentSessionSchema,
+  operatorStatusSchema,
+  queuesSchema,
+  sessionListSchema,
+} from '@citipod/shared';
 import { decodeJwt } from 'jose';
 import type { Actor } from '../../src/auth/principal.js';
 import { DELAYS } from '../../src/modules/sessions/session-policy.js';
@@ -332,6 +339,47 @@ describe('transfert et supervision', () => {
       id: session.id,
       service: { id: service.id },
     });
+  });
+});
+
+describe('réponses lues par les écrans', () => {
+  /** Telles qu'elles arrivent au navigateur. */
+  const received = async (answer: Promise<unknown>): Promise<unknown> =>
+    JSON.parse(JSON.stringify(await answer));
+
+  it('suivent le format partagé, de l’attente à l’appel', async () => {
+    const service = await newService('SHARED');
+    const terminal = await newTerminal();
+    expect(
+      currentSessionSchema.parse(await received(sessions.currentOfTerminal(terminal))),
+    ).toEqual({ session: null });
+    const waiting = await queued(service.id);
+    const current = await received(sessions.currentOfTerminal(waiting.terminal));
+    expect(currentSessionSchema.parse(current).session).toMatchObject({
+      service: { id: service.id },
+      waiting: { position: 1 },
+    });
+
+    const { operator } = await connected();
+    const status = await received(sessions.operatorStatus(operator));
+    expect(operatorStatusSchema.parse(status).session?.operator?.id).toBe(operator.id);
+    colleaguesSchema.parse(await received(sessions.colleagues(operator)));
+
+    const supervisor = staffActor('supervisor');
+    const list = await received(sessions.list(supervisor, { limit: 100, state: 'QUEUED' }));
+    expect(sessionListSchema.parse(list).items.map(({ id }) => id)).toContain(waiting.session.id);
+    expect(queuesSchema.parse(await received(queues.overview(supervisor)))).not.toEqual([]);
+  });
+
+  it('une demande d’aide générale va à un opérateur mutualisé, sans service', async () => {
+    const service = await newService('DEDICATED');
+    const own = await newOperator(service.administrationId, [service]);
+    await sessions.setAvailability(own, true);
+    const { session } = await queued(null);
+    expect(session.state).toBe('QUEUED');
+    const shared = await newOperator(null, []);
+    const status = await sessions.setAvailability(shared, true);
+    expect(status.session).toMatchObject({ id: session.id, service: null });
   });
 });
 

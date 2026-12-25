@@ -39,7 +39,15 @@ export class TemplatesService {
     const rows = await this.db.run(managementScope(principal), (tx) =>
       tx.formTemplate.findMany({
         ...pageArgs(query),
-        select: TEMPLATE,
+        select: {
+          ...TEMPLATE,
+          // Au plus deux : le brouillon et la version en service.
+          versions: {
+            where: { status: { in: ['DRAFT', 'PUBLISHED'] } },
+            select: VERSION,
+            orderBy: { version: 'desc' },
+          },
+        },
         where: { ...(query.serviceId && { serviceId: query.serviceId }) },
       }),
     );

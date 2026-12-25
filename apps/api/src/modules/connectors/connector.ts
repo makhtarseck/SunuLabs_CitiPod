@@ -1,7 +1,5 @@
-import type { CaseStatus } from '@citipod/shared';
+import type { CaseStatus, CONNECTORS } from '@citipod/shared';
 
-/** Connecteurs disponibles. Un nouveau s'ajoute ici et dans `connectors.module.ts`. */
-export const CONNECTORS = ['simulation'] as const;
 export type ConnectorName = (typeof CONNECTORS)[number];
 
 export interface Submission {

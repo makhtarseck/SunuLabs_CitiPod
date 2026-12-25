@@ -70,6 +70,10 @@ borne, liste des formulaires, administrations.
 | Actions sur un dossier | Ni réaffectation, ni message au citoyen, ni export | Décider lesquelles sont utiles à une administration |
 | Compteurs de dossiers | La liste ne donne pas de total par statut | Une route de comptage, sans donnée du citoyen |
 | Files d'attente | Une file par service, sans règle de débordement | Décider si plusieurs files et des priorités sont nécessaires |
+| Rôle dans la liste des comptes | Connu seulement à l'ouverture du compte, car il est dans Keycloak | Le garder aussi en base, pour l'afficher et filtrer |
+| Nom d'un formulaire | Ne change plus après la création | Permettre de le corriger |
+| Deux éditeurs d'un formulaire | Vérifié par l'écran juste avant l'enregistrement | Le contrôler dans l'API, sans intervalle possible |
+| Adresse et horaires d'un centre | Seulement le nom et la ville | Décider s'ils sont utiles au citoyen |
 | Redémarrage d'une borne | Aucune commande de ce type | À étudier avec les vraies bornes |
 
 En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qui fonctionne.
@@ -120,6 +124,29 @@ l'écran sans s'imprimer.
 - **Document délivré** : un PDF par dossier ; le suivant le remplace.
 - **Actualisation** : la liste est relue toutes les 30 secondes.
 
+## Comportement des réglages du back-office
+
+| Page              | Qui y accède                                               | Peut modifier                                                  |
+| ----------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| Centres et bornes | Super administrateur, administrateur d'agence, technicien  | Super administrateur ; technicien : maintenance, périphériques |
+| Comptes           | Super administrateur, administrateur d'agence              | L'agence : ses opérateurs et ses superviseurs                  |
+| Services          | Super administrateur, administrateur d'agence              | Chacun dans son périmètre                                      |
+| Formulaires       | Super administrateur, administrateur d'agence              | Chacun dans son périmètre                                      |
+| Files d'attente   | Super administrateur, administrateur d'agence, superviseur | Chacun dans son périmètre                                      |
+| Administrations   | Super administrateur                                       | Super administrateur                                           |
+
+- **Secrets** : le mot de passe provisoire d'un compte et le secret d'une borne s'affichent une seule
+  fois. La touche Échap ne ferme pas cette fenêtre.
+- **Codes** : proposés à partir du nom, ils ne changent plus après la création, car des dossiers et des
+  systèmes connectés y font référence.
+- **Service** : créé masqué. Il prévient s'il est proposé sans formulaire en service.
+- **Habilitation sans effet** : signalée quand le service est réservé au personnel de son administration.
+- **Formulaire** : le brouillon ne change rien sur les bornes ; la publication vaut pour les prochaines
+  demandes. Une ancienne version peut être reprise. L'éditeur dit ce qui est à corriger et refuse
+  d'écraser l'enregistrement d'un collègue.
+- **Saisie non enregistrée** : l'écran demande confirmation avant de la quitter.
+- **Désactivation, suspension, secret renouvelé, file fermée** : toujours après confirmation.
+
 ## À retirer ou reporter
 
 | Élément des maquettes                   | Raison                                                          |
@@ -130,6 +157,7 @@ l'écran sans s'imprimer.
 | « Prendre l'appel » dans la file        | L'affectation est automatique                                   |
 | Identité avant de décrocher             | Elle n'est pas encore connue, et la visio attend l'accord       |
 | Signature électronique                  | Pas de champ de ce type                                         |
+| Compteurs « dossiers aujourd'hui »      | Aucune route de comptage, voir plus haut                        |
 | « Synchronisé avec Odoo »               | Odoo est écarté                                                 |
 | « Actions de l'opérateur » sur la borne | Dans la console ; la borne montre seulement ce qui est en cours |
 

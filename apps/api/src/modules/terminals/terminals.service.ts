@@ -1,3 +1,4 @@
+import { PERIPHERAL_TYPES, TERMINAL_STATUSES } from '@citipod/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { type Actor, scopeOf } from '../../auth/principal.js';
@@ -22,12 +23,12 @@ export const maintenanceSchema = z.strictObject({ enabled: z.boolean() });
 export const activationSchema = z.strictObject({ isActive: z.boolean() });
 export const listTerminalsSchema = pageSchema.extend({
   centerId: z.uuid().optional(),
-  status: z.enum(['ONLINE', 'OFFLINE', 'MAINTENANCE']).optional(),
+  status: z.enum(TERMINAL_STATUSES).optional(),
 });
 export type ListTerminals = z.infer<typeof listTerminalsSchema>;
 
 export const createPeripheralSchema = z.strictObject({
-  type: z.enum(['SCANNER', 'PRINTER', 'CAMERA', 'CARD_READER', 'FINGERPRINT_READER']),
+  type: z.enum(PERIPHERAL_TYPES),
   label,
 });
 export type CreatePeripheral = z.infer<typeof createPeripheralSchema>;

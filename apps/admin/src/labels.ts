@@ -1,4 +1,11 @@
-import type { CaseDetail, CaseStatus, TransmissionStatus } from '@citipod/shared';
+import type {
+  CaseDetail,
+  CaseStatus,
+  FormVersion,
+  Role,
+  ROUTING_MODES,
+  TransmissionStatus,
+} from '@citipod/shared';
 import type { Status } from '@citipod/ui';
 import { CASE_STATES } from '@citipod/ui/form';
 
@@ -57,3 +64,45 @@ export const dateTime = (value: string): string =>
     timeStyle: 'short',
     timeZone: 'Africa/Dakar',
   });
+
+export const time = (value: string): string =>
+  new Date(value).toLocaleTimeString('fr-FR', { timeStyle: 'short', timeZone: 'Africa/Dakar' });
+
+/** Les deux organisations prévues : une équipe par administration, ou une équipe commune. */
+export const ROUTING: Record<(typeof ROUTING_MODES)[number], string> = {
+  DEDICATED: 'Opérateurs de l’administration',
+  SHARED: 'Opérateurs mutualisés',
+};
+
+/** Familles que la borne sait illustrer et traduire. */
+const CATEGORIES: Record<string, string> = {
+  'etat-civil': 'État civil',
+  identite: 'Identité et passeport',
+  justice: 'Justice',
+  impots: 'Impôts et domaines',
+  education: 'Éducation',
+  'protection-sociale': 'Protection sociale',
+  entrepreneuriat: 'Entrepreneuriat',
+};
+export const CATEGORY_CODES = Object.keys(CATEGORIES);
+export const categoryName = (code: string) => CATEGORIES[code] ?? code;
+
+export const ROLE_NAMES: Record<Role, string> = {
+  super_admin: 'Super administrateur',
+  agency_admin: 'Administrateur d’agence',
+  supervisor: 'Superviseur',
+  technician: 'Technicien',
+  operator: 'Opérateur',
+};
+
+/** État d'un formulaire, d'après son brouillon et sa version en service. */
+export function versionState(versions: readonly Pick<FormVersion, 'version' | 'status'>[]): string {
+  const find = (status: FormVersion['status']) =>
+    versions.find((item) => item.status === status)?.version;
+  const [published, draft] = [find('PUBLISHED'), find('DRAFT')];
+  return (
+    [published && `Version ${published} en service`, draft && `Brouillon ${draft}`]
+      .filter(Boolean)
+      .join(' · ') || 'Vide'
+  );
+}

@@ -23,6 +23,7 @@ import { useAuth } from '@citipod/ui/auth';
 import { FORM_LABELS, FormSummary } from '@citipod/ui/form';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { Loaded } from './common.js';
 import { CASE_TONES, dateTime, eventLabel, STATES, VIEWS } from './labels.js';
 
 type Decision = 'SUBMITTED' | 'IN_PROGRESS' | 'APPROVED' | 'REJECTED' | 'CLOSED';
@@ -78,38 +79,32 @@ export function CasePanel({ id, onChange }: { id: string; onChange: () => void }
     (api: ApiClient, signal: AbortSignal) => api.get(`/v1/cases/${id}`, caseDetailSchema, signal),
     [id],
   );
-  const { data, error, reload } = useResource(load);
+  const opened = useResource(load);
   const close = () => void navigate({ pathname: '/dossiers', search: params.toString() });
   const changed = () => {
-    reload();
+    opened.reload();
     onChange();
   };
 
   return (
-    <section className="cases__detail" aria-label="Dossier ouvert">
-      <div className="cases__actions">
+    <section className="desk__detail" aria-label="Dossier ouvert">
+      <div className="desk__actions">
         <Button variant="secondary" icon="close" onClick={close}>
           Fermer
         </Button>
       </div>
-      {error && !data && (
-        <Notice status="error" title={error.message}>
-          <Button variant="secondary" onClick={reload}>
-            Réessayer
-          </Button>
-        </Notice>
-      )}
-      {!data && !error && <p role="status">Chargement du dossier…</p>}
-      {data && (
-        <>
-          <Overview detail={data} onChange={changed} />
-          <Card title={`Réponses : ${data.form.name.fr}`}>
-            <FormSummary form={data.form} labels={FORM_LABELS} />
-          </Card>
-          <Files detail={data} />
-          <History history={data.history} />
-        </>
-      )}
+      <Loaded resource={opened} loading="Chargement du dossier…">
+        {(detail) => (
+          <>
+            <Overview detail={detail} onChange={changed} />
+            <Card title={`Réponses : ${detail.form.name.fr}`}>
+              <FormSummary form={detail.form} labels={FORM_LABELS} />
+            </Card>
+            <Files detail={detail} />
+            <History history={detail.history} />
+          </>
+        )}
+      </Loaded>
     </section>
   );
 }
@@ -157,7 +152,7 @@ function Overview({ detail, onChange }: { detail: CaseDetail; onChange: () => vo
         <FailedTransmission {...{ detail, agency, onChange }} />
       )}
       {decisions.length > 0 && (
-        <div className="cases__actions">
+        <div className="desk__actions">
           {decisions.map((decision) => (
             <Button
               key={decision.to}
@@ -338,7 +333,7 @@ function DeliveredDocument({ detail: { id, attachments }, agency, onChange }: Fo
           event.target.value = '';
         }}
       />
-      <div className="cases__actions">
+      <div className="desk__actions">
         <Button
           variant={present ? 'secondary' : 'primary'}
           icon="attach_file"
@@ -346,7 +341,7 @@ function DeliveredDocument({ detail: { id, attachments }, agency, onChange }: Fo
         >
           {present ? 'Remplacer le document délivré' : 'Ajouter le document à remettre'}
         </Button>
-        <span className="cases__note">PDF, 10 Mo au plus</span>
+        <span className="desk__note">PDF, 10 Mo au plus</span>
       </div>
       {refused && <Notice status="error" title={refused} />}
       {file && (

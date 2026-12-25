@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   Chip,
-  Notice,
   SelectField,
   TextField,
   useInterval,
@@ -13,6 +12,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CasePanel } from './case.js';
+import { Loaded } from './common.js';
 import { CASE_TONES, dateTime, STATES, TRANSMISSIONS } from './labels.js';
 
 const PAGE_SIZE = 20;
@@ -71,11 +71,11 @@ export function Cases() {
   // Une décision change la liste sans attendre la prochaine relecture.
   const [version, setVersion] = useState(0);
   return (
-    <main className="cp-main cases" data-open={id !== undefined}>
+    <main className="cp-main desk" data-open={id !== undefined}>
       <h1>Dossiers</h1>
-      <div className="cases__list">
+      <div className="desk__list">
         <Card>
-          <div className="cases__filters">
+          <div className="desk__filters">
             <Search
               key={reference}
               reference={reference}
@@ -95,7 +95,7 @@ export function Cases() {
               ))}
             </SelectField>
           </div>
-          <div className="cases__tabs" role="group" aria-label="Afficher">
+          <div className="desk__tabs" role="group" aria-label="Afficher">
             {FILTER_NAMES.map((name) => (
               <button
                 key={name}
@@ -125,7 +125,7 @@ function Search({
   const [text, setText] = useState(reference);
   return (
     <form
-      className="cases__search"
+      className="desk__search"
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
@@ -166,66 +166,61 @@ function CaseList({
       api.get(`/v1/cases?${query}${cursor ? `&cursor=${cursor}` : ''}`, caseListSchema, signal),
     [query, cursor],
   );
-  const { data, error, loading, reload } = useResource(load);
+  const cases = useResource(load);
+  const { reload } = cases;
   useInterval(reload, REFRESH_MS);
   useEffect(() => {
     if (version > 0) reload();
   }, [version, reload]);
 
-  if (error && !data)
-    return (
-      <Notice status="error" title={error.message}>
-        <Button variant="secondary" onClick={reload}>
-          Réessayer
-        </Button>
-      </Notice>
-    );
-  if (!data) return <p role="status">Chargement des dossiers…</p>;
   return (
-    <Card>
-      {error && <Notice status="warning" title="Liste non actualisée : nouvel essai en cours" />}
-      {data.items.length === 0 ? (
-        <p>Aucun dossier ici.</p>
-      ) : (
-        <div className="cp-table" aria-busy={loading}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Dossier</th>
-                <th scope="col">Service</th>
-                <th scope="col">Déposé le</th>
-                <th scope="col">Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((item) => (
-                <Row key={item.id} item={item} open={item.id === openId} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <Loaded resource={cases} loading="Chargement des dossiers…">
+      {({ items, nextCursor }) => (
+        <Card>
+          {items.length === 0 ? (
+            <p>Aucun dossier ici.</p>
+          ) : (
+            <div className="cp-table" aria-busy={cases.loading}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Dossier</th>
+                    <th scope="col">Service</th>
+                    <th scope="col">Déposé le</th>
+                    <th scope="col">Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <Row key={item.id} item={item} open={item.id === openId} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {(cursor || nextCursor) && (
+            <div className="desk__actions">
+              <Button
+                variant="secondary"
+                icon="chevron_left"
+                disabled={!cursor}
+                onClick={() => setCursors(cursors.slice(0, -1))}
+              >
+                Précédents
+              </Button>
+              <Button
+                variant="secondary"
+                iconEnd="chevron_right"
+                disabled={!nextCursor}
+                onClick={() => nextCursor && setCursors([...cursors, nextCursor])}
+              >
+                Suivants
+              </Button>
+            </div>
+          )}
+        </Card>
       )}
-      {(cursor || data.nextCursor) && (
-        <div className="cases__actions">
-          <Button
-            variant="secondary"
-            icon="chevron_left"
-            disabled={!cursor}
-            onClick={() => setCursors(cursors.slice(0, -1))}
-          >
-            Précédents
-          </Button>
-          <Button
-            variant="secondary"
-            iconEnd="chevron_right"
-            disabled={!data.nextCursor}
-            onClick={() => data.nextCursor && setCursors([...cursors, data.nextCursor])}
-          >
-            Suivants
-          </Button>
-        </div>
-      )}
-    </Card>
+    </Loaded>
   );
 }
 
@@ -248,7 +243,7 @@ function Row({ item, open }: { item: CaseSummary; open: boolean }) {
       <td>
         <Chip status={CASE_TONES[item.status]}>{STATES[item.status]}</Chip>
         {transmission && transmission.status !== 'DONE' && (
-          <span className="cases__note" data-failed={transmission.status === 'FAILED'}>
+          <span className="desk__note" data-failed={transmission.status === 'FAILED'}>
             {TRANSMISSIONS[transmission.status]}
           </span>
         )}

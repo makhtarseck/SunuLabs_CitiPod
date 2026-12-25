@@ -9,12 +9,19 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { type Actor, CurrentActor, type Principal } from '../../auth/principal.js';
 import { AllowTerminal, Roles } from '../../auth/roles.decorator.js';
-import { ApiZodBody, ZodPipe } from '../../common/zod.js';
-import { AuthorizationsService, type GrantInput, grantSchema } from './authorizations.service.js';
+import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod.js';
+import {
+  AuthorizationsService,
+  type GrantInput,
+  grantSchema,
+  type ListAuthorizations,
+  listAuthorizationsSchema,
+} from './authorizations.service.js';
 
 @ApiTags('accès')
 @ApiBearerAuth()
@@ -42,8 +49,12 @@ export class AccessController {
 
   @Get('authorizations')
   @Roles('super_admin', 'agency_admin')
-  list(@CurrentActor() actor: Actor) {
-    return this.authorizations.list(actor);
+  @ApiZodQuery(listAuthorizationsSchema)
+  list(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodPipe(listAuthorizationsSchema)) query: ListAuthorizations,
+  ) {
+    return this.authorizations.list(actor, query);
   }
 
   @Post('authorizations')

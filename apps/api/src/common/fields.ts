@@ -1,12 +1,6 @@
 import { z } from 'zod';
 
-export { localizedText } from '@citipod/shared';
-
-/** Code d'une organisation, d'un centre ou d'une borne : MAIRIE-BARGNY. */
-export const upperCode = z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,40}$/);
-
-/** Code d'un service ou d'un justificatif : extrait-naissance. */
-export const lowerCode = z.string().regex(/^[a-z0-9][a-z0-9-]{1,60}$/);
+export { localizedText, lowerCode, upperCode } from '@citipod/shared';
 
 export const label = z.string().trim().min(1).max(200);
 

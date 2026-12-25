@@ -1,4 +1,11 @@
-import type { OperatorStatus, Role, SessionState, SessionView } from '@citipod/shared';
+import {
+  formDefinitionSchema,
+  type FormView,
+  type OperatorStatus,
+  type Role,
+  type SessionState,
+  type SessionView,
+} from '@citipod/shared';
 import { AuthContext } from '@citipod/ui/auth';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +60,37 @@ const service = (n: number, name: string) => ({
   requiredDocuments: [{ code: 'cni', label: 'Pièce d’identité', mandatory: true }],
 });
 
+const formIn = (extra: Partial<FormView> = {}): FormView => ({
+  id: uuid(9),
+  revision: 3,
+  holder: 'CITIZEN',
+  confirmedAt: null,
+  template: { id: uuid(9), name: { fr: 'Demande d’extrait' } },
+  definition: formDefinitionSchema.parse({
+    sections: [
+      {
+        key: 'main',
+        title: { fr: 'Demandeur' },
+        fields: [
+          { key: 'name', type: 'text', label: { fr: 'Nom' }, required: true },
+          { key: 'birth', type: 'date', label: { fr: 'Naissance' }, required: true },
+          { key: 'certified', type: 'confirmation', label: { fr: 'Je certifie' }, required: true },
+        ],
+      },
+    ],
+  }),
+  values: { birth: { value: '1990-05-12', revision: 1 } },
+  case: {
+    reference: 'CP-AAAA-BBBB-CCCC',
+    status: 'DRAFT',
+    savedAt: null,
+    submittedAt: null,
+    requiredDocuments: [{ code: 'cni', label: { fr: 'Pièce d’identité' }, mandatory: true }],
+    attachments: [],
+  },
+  ...extra,
+});
+
 let answers: Record<string, unknown>;
 let calls: string[];
 
@@ -89,6 +127,16 @@ beforeEach(() => {
       { ...colleague, languages: ['fr', 'wo'], canTakeOver: true },
       { id: uuid(6), displayName: 'Autre administration', languages: ['fr'], canTakeOver: false },
     ],
+    '/v1/operator/session/form': { form: null },
+    '/v1/operator/invitation/form': { form: null },
+    '/v1/operator/session/forms': [{ id: uuid(9), name: { fr: 'Demande d’extrait' } }],
+    '/v1/operator/session/commands': [],
+    '/v1/operator/session/peripherals': {
+      agentConnected: true,
+      peripherals: [
+        { id: uuid(5), type: 'SCANNER', label: 'Scanner', status: 'READY', operation: 'scan' },
+      ],
+    },
     '/v1/queues': [
       {
         id: uuid(7),
@@ -239,5 +287,99 @@ describe('session', () => {
     await click('Rejoindre');
     await click('appel /v1/operator/invitation/video');
     await expectCalls('POST /v1/operator/invitation/accept', 'DELETE /v1/operator/invitation');
+  });
+});
+
+describe('dossier', () => {
+  const during = (state: SessionState, form: Partial<FormView> | null = {}) => {
+    status({ session: sessionIn(state) });
+    answers['/v1/operator/session/form'] = { form: form && formIn(form) };
+    renderAs('operator');
+  };
+  const base = formIn().case;
+
+  it('ouvre un formulaire du service', async () => {
+    during('CONNECTED', null);
+    await click('Ouvrir');
+    await expectCalls(`POST /v1/operator/session/form {"templateId":"${uuid(9)}"}`);
+  });
+
+  it('reprend un dossier sauvegardé', async () => {
+    during('CONNECTED', null);
+    fireEvent.change(await screen.findByLabelText('Reprendre un dossier sauvegardé'), {
+      target: { value: ' cp-aaaa-bbbb-cccc ' },
+    });
+    await click('Reprendre');
+    await expectCalls('POST /v1/operator/session/case/resume {"reference":"cp-aaaa-bbbb-cccc"}');
+  });
+
+  it('suit la saisie du citoyen, dit ce qui manque, et prend la main', async () => {
+    during('DATA_COLLECTION');
+    expect(await screen.findByText('12 mai 1990')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(
+      screen.getByText('Nom, Je certifie (à cocher par le citoyen), Pièce d’identité'),
+    ).toBeTruthy();
+    await click('Prendre la main');
+    await expectCalls('PUT /v1/operator/session/form/holder {"holder":"OPERATOR"}');
+  });
+
+  it('enregistre la saisie en cours avant de passer à la vérification', async () => {
+    answers['/v1/operator/session/form/values'] = { form: formIn({ holder: 'OPERATOR' }) };
+    during('DATA_COLLECTION', { holder: 'OPERATOR' });
+    fireEvent.change(await screen.findByLabelText(/Nom/), { target: { value: 'Ndiaye' } });
+    await click('Vérifier le dossier');
+    await expectCalls(
+      'PUT /v1/operator/session/form/values {"changes":[{"field":"name","value":"Ndiaye","baseRevision":0}]}',
+      'POST /v1/operator/session/form/review',
+    );
+  });
+
+  it('numérise une pièce', async () => {
+    during('DATA_COLLECTION');
+    await waitFor(async () =>
+      expect(
+        ((await screen.findByRole('button', { name: 'Numériser' })) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    await click('Numériser');
+    await expectCalls(
+      `POST /v1/operator/session/commands {"peripheralId":"${uuid(5)}","request":{"operation":"scan","parameters":{"target":{"kind":"SUPPORTING","code":"cni"}}}}`,
+    );
+  });
+
+  it('ne transmet qu’après l’accord du citoyen', async () => {
+    during('CITIZEN_CONFIRMATION');
+    const submit = await screen.findByRole('button', { name: 'Transmettre le dossier' });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Numériser' })).toBeNull();
+  });
+
+  it('transmet avec une clé qui empêche un double dépôt', async () => {
+    during('CITIZEN_CONFIRMATION', { confirmedAt: NOW });
+    await click('Transmettre le dossier');
+    await waitFor(() =>
+      expect(calls[0]).toMatch(/^POST \/v1\/operator\/session\/case\/submit .*"submissionKey":"/),
+    );
+  });
+
+  it('affiche le numéro du dossier transmis', async () => {
+    during('DOCUMENT_DELIVERY', { case: { ...base, status: 'SUBMITTED', submittedAt: NOW } });
+    expect(await screen.findByText('CP-AAAA-BBBB-CCCC')).toBeTruthy();
+    expect(screen.getByText('Transmis')).toBeTruthy();
+  });
+
+  it('montre le dossier à un invité, sans rien pouvoir y changer', async () => {
+    status({
+      invitation: sessionIn('DATA_COLLECTION', {
+        operator: colleague,
+        guest: me,
+        guestJoinedAt: NOW,
+      }),
+    });
+    answers['/v1/operator/invitation/form'] = { form: formIn() };
+    renderAs('operator');
+    expect(await screen.findByText('12 mai 1990')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /main|Numériser|Vérifier/ })).toBeNull();
   });
 });

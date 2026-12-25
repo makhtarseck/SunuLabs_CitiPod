@@ -13,9 +13,12 @@ import {
   useResource,
 } from '@citipod/ui';
 import { CallView } from '@citipod/ui/video';
+import { FormSummary, useSharedForm } from '@citipod/ui/form';
 import { useState } from 'react';
 import { InviteDialog, TransferDialog } from './colleagues.js';
-import { CALL, LANGUAGES, placeOf, serviceOf, STATES } from './labels.js';
+import { DocumentDesk, GuestDocuments } from './documents.js';
+import { FormDesk } from './form.js';
+import { CALL, FORM, LANGUAGES, placeOf, serviceOf, STATES } from './labels.js';
 import { WaitingList } from './queues.js';
 
 const loadCatalog = (api: ApiClient, signal: AbortSignal) =>
@@ -38,6 +41,7 @@ export function SessionDesk({ session, onChange }: Props) {
   const resume = useAction((api) => api.send('POST', '/v1/operator/session/resume'), onChange);
   const close = useAction((api) => api.send('POST', '/v1/operator/session/close'), onChange);
   const dismiss = useAction((api) => api.send('DELETE', '/v1/operator/session/guest'), onChange);
+  const shared = useSharedForm('/v1/operator/session/form', 'OPERATOR');
   const { state, guest } = session;
   const interrupted = INTERRUPTED.includes(state);
   const recovering = interrupted && state !== 'CONNECTION_LOST';
@@ -107,9 +111,21 @@ export function SessionDesk({ session, onChange }: Props) {
             </Button>
           </Notice>
         )}
-        <RequestCard session={session} />
+        {interrupted ? (
+          shared.state.form && (
+            <Card title={shared.state.form.template.name.fr}>
+              <FormSummary form={shared.state.form} labels={FORM} />
+            </Card>
+          )
+        ) : (
+          <FormDesk session={session} shared={shared} />
+        )}
       </div>
       <div className="desk__column">
+        <RequestCard session={session} documents={state === 'CONNECTED'} />
+        {shared.state.form && state !== 'CONNECTED' && (
+          <DocumentDesk form={shared.state.form} state={state} onChange={shared.reload} />
+        )}
         <WaitingList />
       </div>
       {dialog === 'invite' && <InviteDialog onClose={hide} onChange={onChange} />}
@@ -139,7 +155,14 @@ export function SessionDesk({ session, onChange }: Props) {
   );
 }
 
-function RequestCard({ session }: { session: SessionView }) {
+function RequestCard({
+  session,
+  documents: listed = true,
+}: {
+  session: SessionView;
+  /** Pièces du catalogue, tant que le dossier n'a pas sa propre liste. */
+  documents?: boolean;
+}) {
   const now = useNow();
   const { data: services } = useResource(loadCatalog);
   const documents = services?.find(({ id }) => id === session.service?.id)?.requiredDocuments ?? [];
@@ -160,7 +183,7 @@ function RequestCard({ session }: { session: SessionView }) {
           <time>{formatElapsed(session.connectedAt, now)}</time>
         </dd>
       </dl>
-      {documents.length > 0 && (
+      {listed && documents.length > 0 && (
         <>
           <h3>Pièces à demander</h3>
           <ul className="documents">
@@ -180,6 +203,7 @@ function RequestCard({ session }: { session: SessionView }) {
 /** Appel d'un collègue, rejoint après invitation. */
 export function GuestDesk({ session, onChange }: Props) {
   const leave = useAction((api) => api.send('DELETE', '/v1/operator/invitation'), onChange);
+  const { form } = useSharedForm('/v1/operator/invitation/form', null).state;
   return (
     <main className="desk">
       <h1 className="cp-hidden">Session en cours</h1>
@@ -199,7 +223,15 @@ export function GuestDesk({ session, onChange }: Props) {
         <Notice title={`Vous aidez ${session.operator?.displayName ?? 'un collègue'}`}>
           Votre collègue garde la session. Vous pouvez quitter l’appel à tout moment.
         </Notice>
-        <RequestCard session={session} />
+        {form && (
+          <Card title={form.template.name.fr}>
+            <FormSummary form={form} labels={FORM} />
+          </Card>
+        )}
+      </div>
+      <div className="desk__column">
+        <RequestCard session={session} documents={!form} />
+        {form && <GuestDocuments form={form} />}
       </div>
     </main>
   );

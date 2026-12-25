@@ -1,4 +1,5 @@
-import type { SessionView } from '@citipod/shared';
+import type { CaseStatus, CommandStatus, SessionView } from '@citipod/shared';
+import type { FormLabels } from '@citipod/ui/form';
 import type { CallLabels } from '@citipod/ui/video';
 
 export const LANGUAGES: Record<string, string> = { fr: 'Français', wo: 'Wolof', en: 'Anglais' };
@@ -40,3 +41,52 @@ export const serviceOf = ({ service }: Pick<SessionView, 'service'>): string =>
 
 export const placeOf = ({ terminal: { center } }: Pick<SessionView, 'terminal'>): string =>
   center.city ? `${center.name} – ${center.city}` : center.name;
+
+export const FORM: FormLabels = {
+  language: 'fr',
+  yes: 'Oui',
+  no: 'Non',
+  empty: 'À remplir',
+  choose: 'Choisir',
+  day: 'Jour',
+  month: 'Mois',
+  year: 'Année',
+  line: 'Adresse',
+  city: 'Ville',
+  region: 'Région',
+  provided: 'Fourni',
+  errors: {
+    invalid: 'Valeur incorrecte',
+    too_short: 'Texte trop court',
+    too_long: 'Texte trop long',
+    too_small: 'Valeur trop petite',
+    too_big: 'Valeur trop grande',
+    future: 'Date dans le futur',
+    integer: 'Nombre entier attendu',
+  },
+};
+
+export const CASE_STATES: Record<CaseStatus, string> = {
+  DRAFT: 'En cours',
+  AWAITING_DOCUMENTS: 'Sauvegardé',
+  AWAITING_VALIDATION: 'À valider par l’administration',
+  SUBMITTED: 'Transmis',
+  IN_PROGRESS: 'En traitement',
+  APPROVED: 'Accepté',
+  REJECTED: 'Refusé',
+  DOCUMENT_AVAILABLE: 'Document disponible',
+  CLOSED: 'Clos',
+};
+
+export const COMMANDS: Record<CommandStatus, string> = {
+  AWAITING_CONSENT: 'Attend l’accord du citoyen',
+  PENDING: 'Envoyé à la borne',
+  RECEIVED: 'Reçu par la borne',
+  ACCEPTED: 'Accepté',
+  RUNNING: 'Numérisation…',
+  COMPLETED: 'Terminé',
+  DEVICE_UNAVAILABLE: 'Scanner indisponible',
+  REFUSED: 'Refusé',
+  FAILED: 'La numérisation a échoué',
+  EXPIRED: 'Pas de réponse à temps',
+};

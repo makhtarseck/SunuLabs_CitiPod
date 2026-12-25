@@ -19,10 +19,10 @@ function KioskHeader() {
   return (
     <header className="kiosk__header">
       <div className="kiosk__brand">
-        <svg className="kiosk__logo" viewBox="0 0 96 34" role="img" aria-label="SunuCorp">
+        <svg className="kiosk__logo" viewBox="0 0 84 34" role="img" aria-label="SunuCorp">
           <path d="M12 10C28 2 48 2 64 9" stroke="#facc15" strokeWidth="3" fill="none" />
           <path d="M44 9C52 6 60 6 68 10" stroke="#ff8a80" strokeWidth="2.5" fill="none" />
-          <text x="0" y="28" fill="#fff" fontFamily="Poppins, sans-serif" fontWeight="700">
+          <text x="0" y="28" fill="#fff" fontSize="16">
             SunuCorp
           </text>
         </svg>

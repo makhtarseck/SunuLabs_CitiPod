@@ -62,6 +62,8 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 
 ## Adaptations de la charte
 
+- **Dates** : le champ du navigateur suit la langue de la machine, pas celle choisie à la borne. Le
+  formulaire partagé (E3) aura son propre champ jour, mois, année.
 - **Tailles de texte** : agrandies sur la borne, où 12 à 14 px se lisent mal debout.
 - **Polices et icônes** : servies par CitiPod et non par Google. La borne n'en dépend pas, et la
   politique de sécurité des pages interdit les ressources extérieures.

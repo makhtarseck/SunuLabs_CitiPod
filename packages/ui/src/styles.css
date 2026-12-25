@@ -104,6 +104,8 @@ p {
 .cp-main {
   display: grid;
   gap: 1rem;
+  align-content: start;
+  width: 100%;
   max-width: 80rem;
   margin: 0 auto;
   padding: 1.5rem;

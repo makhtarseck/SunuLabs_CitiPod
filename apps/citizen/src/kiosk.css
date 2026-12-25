@@ -54,9 +54,10 @@ html {
 }
 
 .kiosk__logo {
+  flex: none;
   width: 6rem;
-  padding-right: 0.75rem;
-  border-right: 1px solid rgb(255 255 255 / 30%);
+  font-family: var(--cp-title-font);
+  font-weight: 700;
 }
 
 .kiosk__country strong {

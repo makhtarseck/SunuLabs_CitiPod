@@ -3,7 +3,7 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
 DEV := docker compose -f compose.yaml -f compose.dev.yaml
-# Tous les profils par défaut. Version allégée : make dev PROFILES=frontend
+# Tous les profils par défaut. Version allégée : make dev PROFILES="frontend device"
 PROFILES ?= frontend ai device video
 comma := ,
 empty :=
@@ -26,7 +26,7 @@ setup: ## Crée .env avec des secrets aléatoires et construit les images de dev
 build: ## Reconstruit les images de dev (après un changement de dépendance)
 	$(DEV) build
 
-dev: up ## Démarre tout et affiche les adresses (PROFILES=frontend pour alléger)
+dev: up ## Démarre tout et affiche les adresses (PROFILES pour alléger)
 	@sh infra/scripts/urls.sh
 
 up:

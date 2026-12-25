@@ -9,7 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { WsException } from '@nestjs/websockets';
 import { principalOf } from './principal.js';
 import { IS_PUBLIC } from './public.decorator.js';
-import { REQUIRED_ROLES, TERMINAL_ALLOWED } from './roles.decorator.js';
+import { AGENT_ONLY, REQUIRED_ROLES, TERMINAL_ALLOWED } from './roles.decorator.js';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -32,6 +32,8 @@ export class RolesGuard implements CanActivate {
     const roles = read<Role[]>(REQUIRED_ROLES);
     const terminalAllowed = read<boolean>(TERMINAL_ALLOWED) === true;
     if (!principal) return false;
+    const agentOnly = read<boolean>(AGENT_ONLY) === true;
+    if (agentOnly || principal.kind === 'agent') return agentOnly && principal.kind === 'agent';
     if (principal.kind === 'terminal') return terminalAllowed;
     return roles ? hasAnyRole(principal.roles, roles) : !terminalAllowed;
   }

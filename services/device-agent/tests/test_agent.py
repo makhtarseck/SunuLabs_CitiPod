@@ -1,4 +1,5 @@
 import asyncio
+import time
 
 import httpx
 import pytest
@@ -6,11 +7,24 @@ from fastapi.testclient import TestClient
 
 from citipod_device_agent.identity import Settings, TerminalIdentity
 from citipod_device_agent.main import create_app
-from citipod_device_agent.peripherals import CommandStatus, simulated_peripherals
 
 ORIGIN = "http://citoyen.test"
 SECRET = "secret-de-la-borne"
-settings = Settings("http://keycloak.test/token", "terminal-1", SECRET, ORIGIN)
+settings = Settings("http://api.test", "http://keycloak.test/token", "terminal-1", SECRET, ORIGIN)
+
+
+def services(token_status: int = 200, api_status: int = 200) -> httpx.AsyncClient:
+    """Keycloak et l'API, simulés."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "keycloak.test":
+            return httpx.Response(token_status, json={"access_token": "agent", "expires_in": 300})
+        assert request.url.path == "/v1/agent/kiosk-token"
+        assert request.headers["authorization"] == "Bearer agent"
+        expires_at = int((time.time() + 300) * 1000)
+        return httpx.Response(api_status, json={"accessToken": "ecran", "expiresAt": expires_at})
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
 def keycloak(status: int = 200, calls: list[httpx.Request] | None = None) -> httpx.AsyncClient:
@@ -23,7 +37,7 @@ def keycloak(status: int = 200, calls: list[httpx.Request] | None = None) -> htt
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-client = TestClient(create_app(settings, keycloak()))
+client = TestClient(create_app(settings, services(), linked=False))
 
 
 def test_health() -> None:
@@ -35,23 +49,10 @@ def test_lists_scanner_printer_and_camera() -> None:
     assert types == {"SCANNER", "PRINTER", "CAMERA"}
 
 
-@pytest.mark.parametrize("operation", ["rm -rf /", "print", ""])
-def test_scanner_refuses_anything_outside_its_allow_list(operation: str) -> None:
-    scanner = simulated_peripherals()[0]
-    assert scanner.execute(operation) is CommandStatus.REFUSED
-    assert scanner.execute("scan") is CommandStatus.COMPLETED
-
-
-def test_unavailable_device_is_reported() -> None:
-    camera = simulated_peripherals()[2]
-    camera.available = False
-    assert camera.execute("capture") is CommandStatus.DEVICE_UNAVAILABLE
-
-
-def test_kiosk_receives_a_short_token_but_never_the_secret() -> None:
+def test_kiosk_receives_its_own_token_never_the_agent_one() -> None:
     response = client.get("/v1/token", headers={"Origin": ORIGIN})
     assert response.status_code == 200
-    assert response.json()["accessToken"] == "jeton-0"
+    assert response.json()["accessToken"] == "ecran"
     assert response.headers["access-control-allow-origin"] == ORIGIN
     assert response.headers["cache-control"] == "no-store"
     assert SECRET not in response.text
@@ -65,8 +66,9 @@ def test_token_is_refused_to_other_origins(headers: dict[str, str]) -> None:
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_keycloak_refusal_does_not_leak_details() -> None:
-    refused = TestClient(create_app(settings, keycloak(status=401)))
+@pytest.mark.parametrize(("token_status", "api_status"), [(401, 200), (200, 403), (200, 500)])
+def test_a_refusal_does_not_leak_details(token_status: int, api_status: int) -> None:
+    refused = TestClient(create_app(settings, services(token_status, api_status), linked=False))
     response = refused.get("/v1/token", headers={"Origin": ORIGIN})
     assert response.status_code == 503
     assert SECRET not in response.text

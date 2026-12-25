@@ -5,8 +5,8 @@ démarche en visio avec un opérateur distant. Ils partagent un formulaire en te
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
 **État actuel : le backend avant les écrans.** L'API couvre la sécurité, l'administration, les
-sessions et files d'attente, la visio, les formulaires partagés et les dossiers, jusqu'au récépissé.
-Restent à développer les périphériques, l'extraction (OCR, voix), les connecteurs, puis les écrans.
+sessions et files d'attente, la visio, les formulaires partagés, les dossiers et les périphériques
+(simulés). Restent à développer l'extraction (OCR, voix), les connecteurs, puis les écrans.
 Le paiement et la biométrie sont hors du premier périmètre.
 
 ## Prérequis

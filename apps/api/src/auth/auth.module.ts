@@ -4,6 +4,7 @@ import { Authenticator } from './authenticator.service.js';
 import { HttpThrottlerGuard } from './http-throttler.guard.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { RolesGuard } from './roles.guard.js';
+import { KioskTokens } from './kiosk-tokens.service.js';
 import { jwksProvider, TokenVerifier } from './token-verifier.service.js';
 
 /** Gardes globales, dans l'ordre : débit, authentification, rôles. */
@@ -12,11 +13,12 @@ import { jwksProvider, TokenVerifier } from './token-verifier.service.js';
   providers: [
     jwksProvider,
     TokenVerifier,
+    KioskTokens,
     Authenticator,
     { provide: APP_GUARD, useClass: HttpThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
-  exports: [Authenticator],
+  exports: [Authenticator, KioskTokens],
 })
 export class AuthModule {}

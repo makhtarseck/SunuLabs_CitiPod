@@ -24,12 +24,16 @@ const BEAT_MS = 10_000;
 export const userRoom = (userId: string) => `user:${userId}`;
 export const terminalRoom = (terminalId: string) => `terminal:${terminalId}`;
 
+/** Device Agent d'une borne : seul destinataire des signaux de commande. */
+export const agentRoom = (terminalId: string) => `agent:${terminalId}`;
+
 /** Personnel habilité sur un service. */
 export const serviceRoom = (serviceId: string) => `service:${serviceId}`;
 
 export function roomOf(principal: Principal): string {
-  return principal.kind === 'staff'
-    ? userRoom(principal.userId)
+  if (principal.kind === 'staff') return userRoom(principal.userId);
+  return principal.kind === 'agent'
+    ? agentRoom(principal.terminalId)
     : terminalRoom(principal.terminalId);
 }
 
@@ -86,6 +90,10 @@ export class RealtimeGateway
       await this.updatePresence(principal, 'ONLINE');
       return;
     }
+    if (principal.kind === 'agent') {
+      await this.beat([principal]);
+      return;
+    }
     // Signaux sans contenu : une habilitation retirée depuis ne révèle rien.
     await socket.join(principal.serviceIds.map(serviceRoom));
     await this.beat([principal]);
@@ -95,7 +103,7 @@ export class RealtimeGateway
     const principal = socketPrincipal(socket);
     if (principal?.kind !== 'terminal') return;
     try {
-      // L'agent et l'interface de la borne ont chacun leur connexion.
+      // Au renouvellement du jeton, la nouvelle connexion peut précéder la fin de l'ancienne.
       const others = await this.server.in(roomOf(principal)).fetchSockets();
       if (others.length === 0) await this.updatePresence(principal, 'OFFLINE');
     } catch {

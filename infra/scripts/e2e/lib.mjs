@@ -100,8 +100,8 @@ export async function login(username, appUrl) {
   return JSON.parse(token.text).access_token;
 }
 
-/** Jeton d'une borne, comme l'obtient le Device Agent. */
-export async function terminalToken(secret, clientId = 'terminal-demo-borne-01') {
+/** Jeton du Device Agent, obtenu avec le secret de la borne. */
+export async function agentToken(secret, clientId = 'terminal-demo-borne-01') {
   const answer = await call(`${realm}/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -113,6 +113,12 @@ export async function terminalToken(secret, clientId = 'terminal-demo-borne-01')
   });
   if (answer.status !== 200) throw new Error(`borne refusée (HTTP ${answer.status})`);
   return JSON.parse(answer.text).access_token;
+}
+
+/** Jeton de l'interface citoyen, que l'agent demande pour elle à l'API. */
+export async function terminalToken(secret, clientId) {
+  const agent = await agentToken(secret, clientId);
+  return (await send('POST', '/v1/agent/kiosk-token', agent, 200)).accessToken;
 }
 
 export const api = (path, token) =>

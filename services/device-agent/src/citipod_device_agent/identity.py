@@ -1,7 +1,7 @@
 """Identité de la borne auprès de Keycloak.
 
-Le secret ne quitte jamais l'agent. L'interface citoyen, qui tourne dans un navigateur,
-ne reçoit qu'un jeton de quelques minutes.
+Le secret et le jeton de l'agent ne le quittent jamais. L'interface citoyen, qui tourne dans un
+navigateur, reçoit un autre jeton, délivré par l'API et sans droit sur les périphériques.
 """
 
 import asyncio
@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-# Un jeton remis au navigateur doit rester utilisable un moment.
+# Un jeton doit rester utilisable un moment après avoir été remis.
 MIN_REMAINING_SECONDS = 60
 
 
@@ -22,6 +22,7 @@ class IdentityUnavailable(Exception):
 
 @dataclass(frozen=True)
 class Settings:
+    api_url: str
     token_url: str
     client_id: str
     client_secret: str = field(repr=False)
@@ -30,6 +31,7 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         names = (
+            "API_URL",
             "KEYCLOAK_TOKEN_URL",
             "TERMINAL_CLIENT_ID",
             "TERMINAL_CLIENT_SECRET",
@@ -38,8 +40,7 @@ class Settings:
         missing = [name for name in names if not os.environ.get(name)]
         if missing:
             raise SystemExit(f"Configuration invalide, variables manquantes : {', '.join(missing)}")
-        token_url, client_id, client_secret, kiosk_origin = (os.environ[name] for name in names)
-        return cls(token_url, client_id, client_secret, kiosk_origin)
+        return cls(*(os.environ[name] for name in names))
 
 
 @dataclass(frozen=True)

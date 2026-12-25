@@ -4,9 +4,11 @@ version = "0.1.0"
 description = "Device Agent : peripheriques de la borne (simules)"
 requires-python = "==3.13.*"
 dependencies = [
+  "aiohttp==3.14.5",
   "fastapi==0.168.2",
   "httpx==0.29.0",
   "pydantic==2.14.4",
+  "python-socketio[asyncio-client]==5.20.0",
   "uvicorn==0.58.0",
 ]
 
@@ -32,5 +34,12 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 [tool.mypy]
 strict = true
 
+[[tool.mypy.overrides]]
+# Bibliothèque sans annotations de type.
+module = "socketio.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
+# Une connexion laissée ouverte fait échouer les tests.
+filterwarnings = ["error::ResourceWarning", "error::pytest.PytestUnraisableExceptionWarning"]
 testpaths = ["tests"]

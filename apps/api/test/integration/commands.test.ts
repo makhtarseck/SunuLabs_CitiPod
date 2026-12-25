@@ -1,0 +1,311 @@
+import { formDefinitionSchema } from '@citipod/shared';
+import type { Actor } from '../../src/auth/principal.js';
+import { Attachments } from '../../src/modules/cases/attachments.service.js';
+import { SessionCases } from '../../src/modules/cases/session-cases.service.js';
+import { CommandsService } from '../../src/modules/commands/commands.service.js';
+import { SessionForms } from '../../src/modules/forms/session-forms.service.js';
+import { TemplatesService } from '../../src/modules/forms/templates.service.js';
+import {
+  audit,
+  close,
+  connected,
+  db,
+  emitted,
+  engine,
+  files,
+  newOperator,
+  newTerminal,
+  owner,
+  realtime,
+  reset,
+  sessions,
+  storage,
+} from './session-harness.js';
+import { lower, staffActor } from './support.js';
+
+const forms = new SessionForms(db, engine, audit, realtime);
+const templates = new TemplatesService(db, audit);
+const attachments = new Attachments(db, storage, forms, audit);
+const cases = new SessionCases(db, engine, forms, audit);
+const commands = new CommandsService(db, engine, forms, attachments, cases, audit, realtime);
+const root = staffActor('super_admin');
+
+beforeEach(reset);
+afterAll(close);
+
+const label = { fr: 'Libellé' };
+const definition = formDefinitionSchema.parse({
+  sections: [
+    {
+      key: 'main',
+      title: label,
+      fields: [
+        { key: 'name', type: 'text', label },
+        { key: 'portrait', type: 'photo', label, required: true },
+      ],
+    },
+  ],
+});
+const pdf = Buffer.from('%PDF-1.7 numérisation');
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]);
+const cni = { kind: 'SUPPORTING', code: 'cni' } as const;
+const portrait = { kind: 'FIELD', code: 'portrait' } as const;
+
+const agentOf = (terminalId: string): Actor => ({
+  requestId: null,
+  principal: { kind: 'agent', terminalId, centerId: '' },
+});
+/** L'agent est là, avec trois périphériques en état de marche. */
+async function plugged(terminalId: string) {
+  const agent = agentOf(terminalId);
+  await owner.terminal.update({ where: { id: terminalId }, data: { agentSeenAt: new Date() } });
+  await commands.report(agent, {
+    peripherals: [
+      { type: 'SCANNER', label: 'scanner', status: 'READY' },
+      { type: 'CAMERA', label: 'camera', status: 'READY' },
+      { type: 'PRINTER', label: 'imprimante', status: 'READY' },
+    ],
+  });
+  const devices = await owner.peripheral.findMany({ where: { terminalId } });
+  const id = (type: string) => devices.find((item) => item.type === type)!.id;
+  return { agent, scanner: id('SCANNER'), camera: id('CAMERA'), printer: id('PRINTER') };
+}
+
+/** Formulaire ouvert, pièce d'identité exigée, agent connecté. */
+async function ready() {
+  const call = await connected();
+  await owner.service.update({
+    where: { id: call.service.id },
+    data: { requiredDocuments: [{ code: 'cni', label, mandatory: true }] },
+  });
+  const template = await templates.create(root, {
+    serviceId: call.service.id,
+    code: lower('f'),
+    name: label,
+  });
+  await templates.saveDraft(root, template.id, definition);
+  await templates.publish(root, template.id);
+  await forms.open(call.operator, template.id);
+  return { ...call, ...(await plugged(call.terminal.id)) };
+}
+type Ready = Awaited<ReturnType<typeof ready>>;
+
+const scan = (call: Ready, resolution: 150 | 200 | 300 = 200) =>
+  commands.create(call.operator, {
+    peripheralId: call.scanner,
+    request: { operation: 'scan', parameters: { target: cni, color: true, resolution } },
+  });
+const print = (call: Ready) =>
+  commands.create(call.operator, {
+    peripheralId: call.printer,
+    request: { operation: 'print', parameters: { document: 'receipt', copies: 1 } },
+  });
+async function start(agent: Actor, id: string) {
+  await commands.claim(agent);
+  await commands.progress(agent, id, { status: 'ACCEPTED' });
+  await commands.progress(agent, id, { status: 'RUNNING' });
+}
+const statusOf = async (id: string) =>
+  (await owner.deviceCommand.findUniqueOrThrow({ where: { id } })).status;
+const expire = (id: string) =>
+  owner.deviceCommand.update({ where: { id }, data: { expiresAt: new Date(Date.now() - 1) } });
+
+it('déroule une démarche : numérisation, photo, dépôt, impression du récépissé', async () => {
+  const call = await ready();
+  const { id } = await scan(call);
+  expect(emitted.at(-1)).toMatchObject({ rooms: [`agent:${call.terminal.id}`], payload: {} });
+  const [received] = await commands.claim(call.agent);
+  expect(received).toMatchObject({
+    id,
+    terminalId: call.terminal.id,
+    sessionId: call.id,
+    operatorId: call.operator.id,
+    peripheral: { type: 'SCANNER', label: 'scanner' },
+    operation: 'scan',
+    parameters: { target: cni, color: true, resolution: 200 },
+  });
+  expect(received!.validForSeconds).toBeGreaterThan(110);
+  await commands.progress(call.agent, id, { status: 'ACCEPTED' });
+  await commands.progress(call.agent, id, { status: 'RUNNING' });
+  await commands.result(call.agent, id, pdf);
+  const steps = emitted.flatMap((item) =>
+    item.event === 'command.changed' ? [(item.payload as { status: string }).status] : [],
+  );
+  expect(steps).toEqual(['PENDING', 'RECEIVED', 'ACCEPTED', 'RUNNING', 'COMPLETED']);
+
+  const photo = await commands.create(call.operator, {
+    peripheralId: call.camera,
+    request: { operation: 'capture', parameters: { target: portrait } },
+  });
+  await start(call.agent, photo.id);
+  await commands.result(call.agent, photo.id, jpeg);
+
+  await expect(print(call)).rejects.toThrow('DATA_COLLECTION');
+  await forms.review(call.operator);
+  await forms.requestConfirmation(call.operator);
+  const { form } = await forms.view(call.terminal, 'terminal');
+  await forms.confirm(call.terminal, form!.revision);
+  await cases.submit(call.operator, crypto.randomUUID());
+  const paper = await print(call);
+  await start(call.agent, paper.id);
+  const document = await commands.document(call.agent, paper.id);
+  expect(document.content.subarray(0, 5).toString()).toBe('%PDF-');
+  await commands.progress(call.agent, paper.id, { status: 'COMPLETED' });
+
+  expect((await commands.list(call.terminal, 'terminal')).map((item) => item.status)).toEqual([
+    'COMPLETED',
+    'COMPLETED',
+    'COMPLETED',
+  ]);
+  const trail = await owner.auditEvent.findMany({ where: { resourceId: id } });
+  expect(trail.map((item) => [item.action, item.actorType])).toEqual([
+    ['command.created', 'staff'],
+    ['command.finished', 'agent'],
+  ]);
+});
+
+describe('création', () => {
+  it('exige un périphérique de cette borne, prêt, et la bonne opération', async () => {
+    const call = await ready();
+    const other = await plugged((await newTerminal()).id);
+    await expect(scan({ ...call, scanner: other.scanner })).rejects.toThrow('introuvable');
+    await expect(scan({ ...call, scanner: call.printer })).rejects.toThrow('ne permet pas');
+    const wrong = { kind: 'SUPPORTING', code: 'autre' } as const;
+    await expect(
+      commands.create(call.operator, {
+        peripheralId: call.camera,
+        request: { operation: 'capture', parameters: { target: wrong } },
+      }),
+    ).rejects.toThrow('pas demandé');
+
+    // Scanner débranché, puis agent absent.
+    await commands.report(call.agent, { peripherals: [] });
+    await expect(scan(call)).rejects.toThrow('indisponible');
+    await owner.terminal.update({
+      where: { id: call.terminal.id },
+      data: { agentSeenAt: new Date(Date.now() - 60_000) },
+    });
+    await expect(scan(call)).rejects.toThrow('ne répondent pas');
+    expect(await commands.peripherals(call.operator)).toMatchObject({ agentConnected: false });
+  });
+
+  it('refuse un opérateur sans session, ou dont l’habilitation vient d’être retirée', async () => {
+    const call = await ready();
+    const stranger = await newOperator(null, [call.service]);
+    await expect(scan({ ...call, operator: stranger })).rejects.toThrow('Aucune session');
+    Object.assign(call.operator.principal, { serviceIds: [] });
+    await expect(scan(call)).rejects.toThrow('habilité');
+  });
+
+  it('n’accepte qu’une commande à la fois par périphérique', async () => {
+    const call = await ready();
+    const results = await Promise.allSettled([scan(call), scan(call), scan(call)]);
+    expect(results.filter((item) => item.status === 'fulfilled')).toHaveLength(1);
+    await expect(scan(call)).rejects.toThrow('déjà une commande');
+    // Une commande restée sans réponse ne bloque pas le scanner.
+    const [first] = await owner.deviceCommand.findMany({ where: { sessionId: call.id } });
+    await expire(first!.id);
+    await scan(call);
+    expect(await statusOf(first!.id)).toBe('EXPIRED');
+  });
+});
+
+describe('exécution', () => {
+  it('ne remet une commande qu’une fois, et seulement à sa borne', async () => {
+    const call = await ready();
+    const { id } = await scan(call);
+    const stranger = agentOf((await newTerminal()).id);
+    expect(await commands.claim(stranger)).toEqual([]);
+    await expect(commands.progress(stranger, id, { status: 'ACCEPTED' })).rejects.toThrow(
+      'introuvable',
+    );
+    const claims = await Promise.all([1, 2, 3].map(() => commands.claim(call.agent)));
+    expect(claims.flat().map((item) => item.id)).toEqual([id]);
+    expect(await commands.claim(call.agent)).toEqual([]);
+  });
+
+  it('ne remet pas une commande expirée, ni celle d’une session close ou transférée', async () => {
+    const late = await ready();
+    await expire((await scan(late)).id);
+    expect(await commands.claim(late.agent)).toEqual([]);
+
+    const closed = await ready();
+    await scan(closed);
+    await sessions.closeOwn(closed.operator);
+    expect(await commands.claim(closed.agent)).toEqual([]);
+
+    const moved = await ready();
+    await scan(moved);
+    const colleague = await newOperator(null, [moved.service]);
+    await sessions.setAvailability(colleague, true);
+    await sessions.transferOwn(moved.operator, { operatorId: colleague.id });
+    expect(await commands.claim(moved.agent)).toEqual([]);
+  });
+
+  it('avance sans retour possible, et répéter un état est sans effet', async () => {
+    const call = await ready();
+    const { id } = await scan(call);
+    const report = (status: 'RUNNING' | 'COMPLETED' | 'ACCEPTED' | 'FAILED') =>
+      commands.progress(call.agent, id, { status });
+    await expect(report('RUNNING')).rejects.toThrow('PENDING');
+    await start(call.agent, id);
+    await report('RUNNING');
+    await expect(report('ACCEPTED')).rejects.toThrow('RUNNING');
+    // Seul l'envoi du fichier termine une numérisation.
+    await expect(report('COMPLETED')).rejects.toThrow('envoi du fichier');
+    await commands.progress(call.agent, id, { status: 'FAILED', errorCode: 'PAPER_JAM' });
+    await expect(commands.result(call.agent, id, pdf)).rejects.toThrow('pas en cours');
+    expect(files.size).toBe(0);
+    expect((await commands.list(call.operator, 'operator'))[0]).toMatchObject({
+      status: 'FAILED',
+      errorCode: 'PAPER_JAM',
+    });
+  });
+
+  it('accepte un envoi répété, sans créer deux pièces', async () => {
+    const call = await ready();
+    const { id } = await scan(call);
+    await start(call.agent, id);
+    await commands.result(call.agent, id, pdf);
+    await commands.result(call.agent, id, pdf);
+    expect(files.size).toBe(1);
+  });
+
+  it('ne donne jamais la numérisation d’un citoyen au suivant', async () => {
+    const call = await ready();
+    const { id } = await scan(call);
+    await start(call.agent, id);
+    await sessions.closeOwn(call.operator);
+    await sessions.cleaned(call.terminal);
+    await sessions.start(call.terminal, { language: 'fr' });
+    await sessions.enqueue(call.terminal, { serviceId: call.service.id });
+    await sessions.accept(call.operator);
+    const [template] = await forms.available(call.operator);
+    await forms.open(call.operator, template!.id);
+    await expect(commands.result(call.agent, id, pdf)).rejects.toThrow('session a changé');
+    expect(files.size).toBe(0);
+  });
+
+  it('refuse un fichier qui n’est pas du type attendu', async () => {
+    const call = await ready();
+    const { id } = await scan(call);
+    await start(call.agent, id);
+    await expect(commands.result(call.agent, id, Buffer.from('<html>'))).rejects.toThrow('Formats');
+    expect(await statusOf(id)).toBe('RUNNING');
+  });
+
+  it('fait expirer une commande restée sans nouvelles, et le signale', async () => {
+    const call = await ready();
+    const { id } = await scan(call);
+    await start(call.agent, id);
+    await expire(id);
+    await expect(commands.result(call.agent, id, pdf)).rejects.toThrow('pas en cours');
+    emitted.length = 0;
+    await commands.expireAll();
+    // Des commandes d'autres tests expirent aussi.
+    expect(emitted.map((item) => item.payload)).toContainEqual({
+      commandId: id,
+      status: 'EXPIRED',
+    });
+  });
+});

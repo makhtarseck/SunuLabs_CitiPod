@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '#prisma/client.js';
 import type { Role } from '@citipod/shared';
 import { Authenticator } from '../../src/auth/authenticator.service.js';
+import { KioskTokens } from '../../src/auth/kiosk-tokens.service.js';
 import type { Actor, StaffPrincipal } from '../../src/auth/principal.js';
 import type { TokenVerifier } from '../../src/auth/token-verifier.service.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
@@ -45,7 +46,12 @@ async function actor(
       expiresAt: 0,
     }),
   } as unknown as TokenVerifier;
-  const { principal } = await new Authenticator(env, verifier, db).authenticate('jeton');
+  const { principal } = await new Authenticator(
+    env,
+    verifier,
+    db,
+    new KioskTokens(env),
+  ).authenticate('jeton');
   return { principal: principal as StaffPrincipal, requestId: 'requete-test' };
 }
 
@@ -123,8 +129,10 @@ it('met à jour la présence d’une borne, avec une seule trace par changement'
   const principal = { kind: 'terminal', terminalId: terminal.id, centerId: center.id } as const;
   await presence.set(principal, 'ONLINE');
   await presence.set(principal, 'ONLINE');
+  await presence.beat([{ ...principal, kind: 'agent' }]);
   const stored = await owner.terminal.findUniqueOrThrow({ where: { id: terminal.id } });
   expect(stored.status).toBe('ONLINE');
   expect(stored.lastSeenAt).not.toBeNull();
+  expect(stored.agentSeenAt).not.toBeNull();
   expect(await owner.auditEvent.count({ where: { resourceId: terminal.id } })).toBe(1);
 });

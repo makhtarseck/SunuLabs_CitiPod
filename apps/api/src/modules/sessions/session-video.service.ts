@@ -54,7 +54,7 @@ export class SessionVideo extends PeriodicTask {
   /** Jeton pour la session en cours de la borne, de l'opérateur ou de l'invité. */
   async join(actor: Actor, as: 'terminal' | 'operator' | 'guest'): Promise<VideoAccess> {
     const { principal } = actor;
-    const id = principal.kind === 'terminal' ? principal.terminalId : principal.userId;
+    const id = principal.kind === 'staff' ? principal.userId : principal.terminalId;
     const where: Prisma.SessionWhereInput = {
       terminal: { terminalId: id },
       operator: { operatorId: id },

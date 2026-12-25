@@ -1,11 +1,17 @@
 """Périphériques simulés.
 
 Chaque périphérique déclare une liste fermée d'opérations. Toute autre demande est refusée :
-l'agent n'exécutera jamais une commande système venue de la console opérateur (§4.11).
+l'agent n'exécute jamais une commande système venue de la console opérateur (§4.11).
+Un vrai périphérique remplacera sa classe simulée sans changer le reste de l'agent.
 """
 
+import base64
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class PeripheralType(StrEnum):
@@ -14,30 +20,133 @@ class PeripheralType(StrEnum):
     CAMERA = "CAMERA"
 
 
-class CommandStatus(StrEnum):
-    COMPLETED = "COMPLETED"
-    REFUSED = "REFUSED"
-    DEVICE_UNAVAILABLE = "DEVICE_UNAVAILABLE"
+class PeripheralStatus(StrEnum):
+    READY = "READY"
+    UNAVAILABLE = "UNAVAILABLE"
+    ERROR = "ERROR"
+
+
+class DeviceError(Exception):
+    """Panne du périphérique. Le code est technique et ne contient aucune donnée."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+class DeviceMissing(Exception):
+    """Périphérique débranché ou éteint."""
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Target(Strict):
+    kind: Literal["FIELD", "SUPPORTING"]
+    code: str
+
+
+class ScanParameters(Strict):
+    target: Target
+    color: bool
+    resolution: Literal[150, 200, 300]
+
+
+class CaptureParameters(Strict):
+    target: Target
+
+
+class PrintParameters(Strict):
+    document: Literal["receipt"]
+    copies: Annotated[int, Field(ge=1, le=3)]
 
 
 @dataclass
-class SimulatedPeripheral:
+class Peripheral:
+    """Un périphérique et son état. Les tests s'en servent aussi pour simuler une panne."""
+
     type: PeripheralType
     label: str
-    operations: frozenset[str]
-    available: bool = field(default=True)
+    status: PeripheralStatus = field(default=PeripheralStatus.READY)
+    failure: str | None = field(default=None)
 
-    def execute(self, operation: str) -> CommandStatus:
-        if operation not in self.operations:
-            return CommandStatus.REFUSED
-        if not self.available:
-            return CommandStatus.DEVICE_UNAVAILABLE
-        return CommandStatus.COMPLETED
+    def check(self) -> None:
+        if self.status is PeripheralStatus.UNAVAILABLE:
+            raise DeviceMissing
+        if self.failure:
+            raise DeviceError(self.failure)
 
 
-def simulated_peripherals() -> list[SimulatedPeripheral]:
+class Scanner(Peripheral):
+    def scan(self, parameters: ScanParameters) -> bytes:
+        self.check()
+        mode = "couleur" if parameters.color else "gris"
+        return simple_pdf(f"Numerisation simulee, {mode}, {parameters.resolution} ppp")
+
+
+class Camera(Peripheral):
+    def capture(self, _: CaptureParameters) -> bytes:
+        self.check()
+        return SIMULATED_PHOTO
+
+
+@dataclass
+class Printer(Peripheral):
+    printed: list[int] = field(default_factory=list)
+
+    def print(self, parameters: PrintParameters, document: bytes) -> None:
+        self.check()
+        if not document.startswith(b"%PDF-"):
+            raise DeviceError("INVALID_DOCUMENT")
+        # Le document n'est pas gardé : seulement le nombre de copies.
+        self.printed.append(parameters.copies)
+
+
+def simulated_peripherals() -> list[Peripheral]:
     return [
-        SimulatedPeripheral(PeripheralType.SCANNER, "Scanner simulé", frozenset({"scan"})),
-        SimulatedPeripheral(PeripheralType.PRINTER, "Imprimante simulée", frozenset({"print"})),
-        SimulatedPeripheral(PeripheralType.CAMERA, "Caméra simulée", frozenset({"capture"})),
+        Scanner(PeripheralType.SCANNER, "Scanner simulé"),
+        Printer(PeripheralType.PRINTER, "Imprimante simulée"),
+        Camera(PeripheralType.CAMERA, "Caméra simulée"),
     ]
+
+
+Detection = Callable[[], list[Peripheral]]
+
+
+def simple_pdf(text: str) -> bytes:
+    """PDF d'une page, valide, avec une ligne de texte ASCII sans parenthèses."""
+    stream = f"BT /F1 14 Tf 60 780 Td ({text}) Tj ET".encode("ascii")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
+        b" /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    content = b"%PDF-1.4\n"
+    offsets = []
+    for number, item in enumerate(objects, start=1):
+        offsets.append(len(content))
+        content += b"%d 0 obj\n%s\nendobj\n" % (number, item)
+    table = b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return content + (
+        b"xref\n0 6\n0000000000 65535 f \n%strailer\n<< /Size 6 /Root 1 0 R >>\n"
+        b"startxref\n%d\n%%%%EOF\n" % (table, len(content))
+    )
+
+
+# Silhouette dessinée, et non le portrait d'une personne.
+SIMULATED_PHOTO = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVt"
+    "VkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/wAALCABgAGABAREA/8QAGgABAAMBAQEAAAAAAAAAAAAAAAQFBgMBAv/E"
+    "ADAQAAIBAwIEAwcEAwAAAAAAAAABAgMEEQUhEjFBYVFxoRMUIlKBkeEjMjPRQsHw/9oACAEBAAA/ANCAAAAAAAAc"
+    "K15b0HirVinnGOb+yPKV9bVpcNOtHOcYe2fLPMkAAAAFNquozVR29CTjwv4pp758EVALHTdRnRqRpVpOVKTSTb/Z"
+    "+C/AAAOV1W93tqlXbMY7Z8enqZQAGl0ut7axp8swXA8dvxglgAAiaqnLT6ySbeE9vNGaABf6GmrKTaaTqNrvsixA"
+    "AB8zhGpCUJLMZLDXYytejO3rSpVMcUXvg5g9hCVScYRWZSeEu5qrWj7vbU6W2Yx3x49fU6gAAES+sKd5FZfBUXKa"
+    "WdvApa2mXVF/xuazjMN/TmeUtOuqssKjKKzu5rhx9y4sNNhaPjm1OrjnjaPl/ZOAAABwubujaxzVmk8bRW7f0IFT"
+    "XIKX6dCUljnKWP7PIa5FyXHQaj1allk62v6F1tTnifyS2f5JIAABVapqXs80LeXx8pTX+PZdylbcpOUm228tvqeA"
+    "FtpuqOMlSuptxb+Gcny8+xdAAEHVrp29twwbVSo8Jrour/7xM6AAC80W6dSnKhNtygsxz8vh9P8AZaAAzWqVvbX1"
+    "TniD4Fnt+ckQAAHW1re73NOrviMt8eHX0NWADINuUnKTbbeW31PAAADV2rcrSjKTbbpxbb67HU//2Q=="
+)

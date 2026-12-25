@@ -1,5 +1,16 @@
 // Vérifie la pile sans rien y écrire : santé, connexion, rôles, WebSocket.
-import { api, call, check, env, equal, finish, login, pingPong, terminalToken } from './lib.mjs';
+import {
+  agentToken,
+  api,
+  call,
+  check,
+  env,
+  equal,
+  finish,
+  login,
+  pingPong,
+  terminalToken,
+} from './lib.mjs';
 
 await check("l'API et ses dépendances répondent", async () => {
   equal((await api('/health/ready')).status, 200, 'statut');
@@ -60,6 +71,14 @@ await check('une borne est reconnue, et refusée sur les routes du personnel', a
   terminal = await terminalToken(env.DEV_TERMINAL_SECRET);
   equal(JSON.parse((await api('/v1/access/me', terminal)).text).kind, 'terminal', 'identité');
   equal((await api('/v1/access/admin', terminal)).status, 403, 'back-office');
+});
+
+await check('l’interface de la borne et son agent n’ont pas les mêmes droits', async () => {
+  const agent = await agentToken(env.DEV_TERMINAL_SECRET);
+  equal((await api('/v1/terminal/session', agent)).status, 403, 'agent');
+  const claim = { method: 'POST', headers: { Authorization: `Bearer ${terminal}` } };
+  const answer = await call(`${env.PUBLIC_API_URL}/v1/agent/commands/claim`, claim);
+  equal(answer.status, 403, 'interface');
 });
 
 await check('une borne avec un mauvais secret est refusée', async () => {

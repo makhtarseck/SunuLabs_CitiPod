@@ -1,29 +1,26 @@
 import type { IncomingMessage } from 'node:http';
-import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from '@citipod/shared';
+import { ATTACHMENT_TYPES } from '@citipod/shared';
 import {
-  applyDecorators,
   Body,
   Controller,
   Delete,
   Get,
-  Header,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
-  PayloadTooLargeException,
   Post,
   Put,
   Query,
   Req,
-  StreamableFile,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { type Actor, CurrentActor } from '../../auth/principal.js';
 import { AllowTerminal, Roles } from '../../auth/roles.decorator.js';
+import { ApiFileBody, Download, readFile, stream } from '../../common/files.js';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod.js';
-import { Attachments, type StoredFile } from './attachments.service.js';
+import { Attachments } from './attachments.service.js';
 import {
   CasesService,
   type ListCases,
@@ -34,38 +31,6 @@ import {
 import { referenceSchema, SessionCases, submitSchema } from './session-cases.service.js';
 
 type Reference = z.infer<typeof referenceSchema>;
-
-/** Fichier envoyé tel quel dans le corps de la requête. */
-const ApiFileBody = () =>
-  applyDecorators(
-    ApiConsumes(...ATTACHMENT_TYPES),
-    ApiBody({ schema: { type: 'string', format: 'binary' } }),
-  );
-
-/** Fichier personnel : jamais gardé en cache, et téléchargé plutôt qu'ouvert dans la page. */
-const Download = (...types: string[]) =>
-  applyDecorators(ApiProduces(...types), Header('Cache-Control', 'no-store'));
-
-const stream = ({ content, contentType, name }: StoredFile) =>
-  new StreamableFile(content, {
-    type: contentType,
-    disposition: `attachment; filename="${name}"`,
-    length: content.length,
-  });
-
-/** Lu ici, et non par un intergiciel : l'identité est déjà contrôlée quand le fichier est reçu. */
-async function readFile(request: IncomingMessage): Promise<Buffer> {
-  const tooLarge = () => new PayloadTooLargeException('Dix mégaoctets au plus');
-  if (Number(request.headers['content-length'] ?? 0) > MAX_ATTACHMENT_BYTES) throw tooLarge();
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > MAX_ATTACHMENT_BYTES) throw tooLarge();
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
 
 /** Pièces et récépissé, côté citoyen. */
 @ApiTags('session de la borne')

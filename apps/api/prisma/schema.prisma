@@ -118,6 +118,7 @@ enum AttachmentKind {
   SUPPORTING
 }
 
+/// Doit rester identique à COMMAND_STATUSES dans @citipod/shared (vérifié par un test).
 enum CommandStatus {
   PENDING
   RECEIVED
@@ -174,8 +175,11 @@ model Terminal {
   keycloakClientId String @unique
   /// À false, la borne est refusée immédiatement, même avec un jeton encore valide.
   isActive   Boolean        @default(true)
+  /// Présence de l'interface citoyen, dont dépendent les sessions.
   status     TerminalStatus @default(OFFLINE)
   lastSeenAt DateTime?      @db.Timestamptz(3)
+  /// Présence du Device Agent, dont dépendent les périphériques.
+  agentSeenAt DateTime?     @db.Timestamptz(3)
   createdAt  DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
 
@@ -511,6 +515,7 @@ model Attachment {
   @@unique([caseId, kind, code])
 }
 
+/// Index partiel, écrit dans la migration : une seule commande en cours par périphérique.
 model DeviceCommand {
   id               String        @id @default(uuid(7)) @db.Uuid
   administrationId String        @db.Uuid

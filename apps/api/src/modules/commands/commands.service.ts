@@ -5,6 +5,7 @@ import {
   type Operation,
   operationSchema,
   PERIPHERAL_OPERATIONS,
+  PERIPHERAL_TYPES,
   WS_EVENTS,
 } from '@citipod/shared';
 import {
@@ -54,7 +55,7 @@ export const reportSchema = z.strictObject({
   peripherals: z
     .array(
       z.strictObject({
-        type: z.enum(['SCANNER', 'PRINTER', 'CAMERA', 'CARD_READER', 'FINGERPRINT_READER']),
+        type: z.enum(PERIPHERAL_TYPES),
         label,
         status: z.enum(['READY', 'UNAVAILABLE', 'ERROR']),
       }),

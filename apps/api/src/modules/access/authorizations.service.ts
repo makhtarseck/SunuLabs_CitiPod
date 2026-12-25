@@ -13,6 +13,8 @@ export const grantSchema = z.strictObject({
     .optional(),
 });
 export type GrantInput = z.infer<typeof grantSchema>;
+export const listAuthorizationsSchema = z.object({ userId: z.uuid().optional() });
+export type ListAuthorizations = z.infer<typeof listAuthorizationsSchema>;
 
 const VIEW = {
   id: true,
@@ -30,9 +32,14 @@ export class AuthorizationsService {
     private readonly audit: AuditService,
   ) {}
 
-  list({ principal }: Actor) {
+  list({ principal }: Actor, { userId }: ListAuthorizations = {}) {
     return this.db.run(managementScope(principal), (tx) =>
-      tx.operatorAuthorization.findMany({ select: VIEW, orderBy: { id: 'asc' }, take: 500 }),
+      tx.operatorAuthorization.findMany({
+        where: { ...(userId && { userId }) },
+        select: VIEW,
+        orderBy: { id: 'asc' },
+        take: 500,
+      }),
     );
   }
 

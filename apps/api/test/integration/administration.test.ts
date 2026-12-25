@@ -1,13 +1,31 @@
 import { randomUUID } from 'node:crypto';
-import type { Role } from '@citipod/shared';
+import {
+  administrationSchema,
+  authorizationsSchema,
+  centerSchema,
+  createdStaffSchema,
+  createdTerminalSchema,
+  formTemplateSchema,
+  formVersionSchema,
+  formDefinitionSchema,
+  pageOf,
+  type Role,
+  savedVersionSchema,
+  serviceSchema,
+  staffDetailSchema,
+  staffSchema,
+  terminalSchema,
+} from '@citipod/shared';
 import type { KeycloakAdmin } from '../../src/identity/keycloak-admin.service.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
+import { AuthorizationsService } from '../../src/modules/access/authorizations.service.js';
 import { createStaffSchema, StaffService } from '../../src/modules/access/staff.service.js';
 import {
   CatalogService,
   createServiceSchema,
   searchCatalogSchema,
 } from '../../src/modules/catalog/catalog.service.js';
+import { TemplatesService } from '../../src/modules/forms/templates.service.js';
 import { TerminalsService } from '../../src/modules/terminals/terminals.service.js';
 import type { RealtimeGateway } from '../../src/realtime/realtime.gateway.js';
 import { connect, lower, staffActor, upper } from './support.js';
@@ -248,4 +266,84 @@ describe('catalogue', () => {
     } while (cursor);
     expect(seen).toEqual(created);
   });
+});
+
+it('répond selon le contrat lu par le back-office', async () => {
+  /** Ce que reçoit vraiment un écran : du JSON. */
+  const received = async (answer: unknown): Promise<unknown> =>
+    JSON.parse(JSON.stringify(await answer));
+  const templates = new TemplatesService(db, audit);
+  const authorizations = new AuthorizationsService(db, audit);
+  const { id: administrationId } = await newAdministration();
+  const agency = staffActor('agency_admin', administrationId);
+  const all = { limit: 100 };
+
+  pageOf(administrationSchema).parse(await received(catalog.listAdministrations(agency, all)));
+  const service = serviceSchema.parse(
+    await received(
+      catalog.createService(
+        agency,
+        createServiceSchema.parse({
+          administrationId,
+          code: lower('service'),
+          category: 'etat-civil',
+          name: { fr: 'Acte' },
+        }),
+      ),
+    ),
+  );
+  pageOf(serviceSchema).parse(await received(catalog.listServices(agency, all)));
+
+  const center = centerSchema.parse(
+    await received(
+      terminals.createCenter(root, { code: upper('CTR'), name: 'Centre', city: 'Bargny' }),
+    ),
+  );
+  createdTerminalSchema.parse(
+    await received(terminals.create(root, { code: upper('BORNE'), centerId: center.id })),
+  );
+  const machines = await received(terminals.list(root, { ...all, centerId: center.id }));
+  expect(pageOf(terminalSchema).parse(machines).items).toHaveLength(1);
+
+  const [first, second] = [
+    createdStaffSchema.parse(await received(staff.create(agency, newStaff(['operator'])))),
+    createdStaffSchema.parse(await received(staff.create(agency, newStaff(['operator'])))),
+  ];
+  pageOf(staffSchema).parse(await received(staff.list(agency, all)));
+  staffDetailSchema.parse(await received(staff.get(agency, first.id)));
+  for (const { id: userId } of [first, second])
+    await authorizations.grant(agency, { userId, serviceId: service.id });
+  const granted = await received(authorizations.list(agency, { userId: second.id }));
+  expect(authorizationsSchema.parse(granted).map(({ userId }) => userId)).toEqual([second.id]);
+
+  const name = { fr: 'Demande' };
+  const { id } = await templates.create(agency, {
+    serviceId: service.id,
+    code: lower('formulaire'),
+    name,
+  });
+  const definition = formDefinitionSchema.parse({
+    sections: [
+      { key: 's', title: name, fields: [{ key: 'nom', type: 'text', label: { fr: 'Nom' } }] },
+    ],
+  });
+  // Trois versions : une remplacée, une en service et un brouillon.
+  for (let round = 0; round < 2; round++) {
+    savedVersionSchema.parse(await received(templates.saveDraft(agency, id, definition)));
+    savedVersionSchema.parse(await received(templates.publish(agency, id)));
+  }
+  await templates.saveDraft(agency, id, definition);
+  const [listed] = pageOf(formTemplateSchema).parse(
+    await received(templates.list(agency, { ...all, serviceId: service.id })),
+  ).items;
+  const states = (item: typeof listed) =>
+    item?.versions.map(({ version, status }) => [version, status]);
+  expect(states(listed)).toEqual([
+    [3, 'DRAFT'],
+    [2, 'PUBLISHED'],
+  ]);
+  expect(formTemplateSchema.parse(await received(templates.get(agency, id))).versions).toHaveLength(
+    3,
+  );
+  formVersionSchema.parse(await received(templates.version(agency, id, 3)));
 });

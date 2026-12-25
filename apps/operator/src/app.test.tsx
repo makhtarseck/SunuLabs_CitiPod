@@ -140,8 +140,10 @@ beforeEach(() => {
     '/v1/queues': [
       {
         id: uuid(7),
+        administrationId: uuid(8),
         isOpen: true,
         serviceName: { fr: 'Extrait de naissance' },
+        routingMode: 'DEDICATED',
         waiting: 2,
         oldestQueuedAt: NOW,
         operatorsOnDuty: 3,

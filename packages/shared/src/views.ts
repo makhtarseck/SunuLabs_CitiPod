@@ -74,14 +74,17 @@ export type ListedSession = z.infer<typeof sessionFields>;
 export const queuesSchema = z.array(
   z.object({
     id: z.uuid(),
+    administrationId: z.uuid(),
     isOpen: z.boolean(),
     serviceName: localized,
+    routingMode: z.enum(['DEDICATED', 'SHARED']),
     waiting: z.number(),
     oldestQueuedAt: date.nullable(),
     operatorsOnDuty: z.number(),
     operatorsFree: z.number(),
   }),
 );
+export type QueueView = z.infer<typeof queuesSchema>[number];
 
 export const colleaguesSchema = z.array(
   person.extend({ languages: z.array(z.string()), canTakeOver: z.boolean() }),

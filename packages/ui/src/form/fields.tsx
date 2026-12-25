@@ -1,15 +1,23 @@
 import {
   type FormField,
+  formFields,
   type FormView,
   isFileField,
   localize,
   missingFields,
   visibleFields,
 } from '@citipod/shared';
-import { type FocusEvent, Fragment, type ReactNode } from 'react';
+import { type FocusEvent, Fragment, type ReactNode, useState } from 'react';
 import { Check, Field, FieldGroup, SelectField, TextField } from '../field.js';
 import { shownValues } from './form-store.js';
-import { type AddressInput, type DateInput, type FormContent, toInput, valuesOf } from './input.js';
+import {
+  type AddressInput,
+  type DateInput,
+  type FormContent,
+  fromInput,
+  toInput,
+  valuesOf,
+} from './input.js';
 import type { SharedForm } from './use-form.js';
 
 export interface FormLabels {
@@ -84,6 +92,70 @@ export function FormFields({
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** Essai d'un formulaire en cours de conception. Rien n'est envoyé ni gardé. */
+export function FormPreview({
+  definition,
+  labels,
+}: {
+  definition: FormView['definition'];
+  labels: FormLabels;
+}) {
+  const [inputs, setInputs] = useState<Record<string, unknown>>({});
+  const parsed = (field: FormField) =>
+    field.key in inputs
+      ? fromInput(field, inputs[field.key])
+      : { ok: true as const, value: field.defaultValue };
+  const values = Object.fromEntries(
+    formFields(definition).flatMap((field) => {
+      const result = parsed(field);
+      return result.ok ? [[field.key, result.value]] : [];
+    }),
+  );
+  const visible = new Set(visibleFields(definition, values).map(({ key }) => key));
+  return (
+    <div className="cp-form">
+      {definition.sections.map((section) => (
+        <section key={section.key}>
+          <h3>{localize(section.title, labels.language)}</h3>
+          <div className="cp-form__grid">
+            {section.fields
+              .filter(({ key }) => visible.has(key))
+              .map((field) => {
+                if (isFileField(field.type))
+                  return (
+                    <p key={field.key} className="cp-form__wide">
+                      {localize(field.label, labels.language)} (pièce à fournir)
+                    </p>
+                  );
+                const result = parsed(field);
+                return (
+                  <div
+                    key={field.key}
+                    className={WIDE.has(field.type) ? 'cp-form__wide' : undefined}
+                  >
+                    <Editor
+                      field={field}
+                      labels={labels}
+                      error={
+                        result.ok
+                          ? undefined
+                          : (labels.errors[result.code] ?? labels.errors.invalid)
+                      }
+                      input={inputs[field.key] ?? toInput(field, field.defaultValue)}
+                      onInput={(input) =>
+                        setInputs((previous) => ({ ...previous, [field.key]: input }))
+                      }
+                    />
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

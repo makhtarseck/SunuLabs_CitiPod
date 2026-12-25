@@ -1,3 +1,4 @@
+import { CONNECTORS, ROUTING_MODES } from '@citipod/shared';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { Prisma } from '#prisma/client.js';
@@ -7,7 +8,6 @@ import { pageArgs, pageSchema, toPage } from '../../common/pagination.js';
 import { ENV, type Env } from '../../config/env.js';
 import { ScopedDatabase } from '../../database/scoped-database.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { CONNECTORS } from '../connectors/connector.js';
 
 export const createAdministrationSchema = z.strictObject({ code: upperCode, name: label });
 export type CreateAdministration = z.infer<typeof createAdministrationSchema>;
@@ -25,7 +25,7 @@ const serviceFields = z.strictObject({
   category: lowerCode,
   name: localizedText(),
   description: localizedText(1_000).nullable(),
-  routingMode: z.enum(['DEDICATED', 'SHARED']),
+  routingMode: z.enum(ROUTING_MODES),
   requiredDocuments: z
     .array(z.strictObject({ code: lowerCode, label: localizedText(), mandatory: z.boolean() }))
     .max(30)

@@ -142,8 +142,8 @@ describe('accès', () => {
     expect(lists).toEqual([]);
   });
 
-  it("montre l'état du service à qui ne traite pas de dossier", async () => {
-    renderAs('technician');
+  it("montre l'état du service à tous les rôles", async () => {
+    renderAs('technician', '/etat');
     expect(await screen.findByText("L'API répond")).toBeTruthy();
     expect(await screen.findByText("Rôle confirmé par l'API")).toBeTruthy();
   });

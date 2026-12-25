@@ -297,6 +297,8 @@ export class SessionEngine {
           guestId: null,
           guestInvitedAt: null,
           guestJoinedAt: null,
+          // Le nouvel opérateur vérifie lui-même l'identité avant de remettre un document.
+          deliveredCaseId: null,
         }),
         ...(to === 'CONNECTED' && !before.connectedAt && { connectedAt: now }),
         ...((to === 'IDLE' || to === 'SESSION_CANCELLED') && { endedAt: now }),

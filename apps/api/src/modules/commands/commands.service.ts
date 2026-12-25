@@ -47,6 +47,10 @@ export const consentSchema = z.strictObject({ accepted: z.boolean() });
 export type CreateCommand = z.infer<typeof createCommandSchema>;
 
 export const reportSchema = z.strictObject({
+  version: z
+    .string()
+    .regex(/^[\w.+-]{1,40}$/)
+    .optional(),
   peripherals: z
     .array(
       z.strictObject({
@@ -189,6 +193,13 @@ export class CommandsService {
         operation === 'scan' ? 'application/pdf' : 'image/jpeg',
       );
 
+    if ('document' in parameters)
+      await this.cases.assertPrintable(
+        tx,
+        session,
+        parameters.document === 'delivered' ? parameters.attachmentId : undefined,
+      );
+
     await this.expire(tx, now, { peripheralId: id });
     const command = await tx.deviceCommand.create({
       data: {
@@ -239,9 +250,14 @@ export class CommandsService {
   // --- Device Agent -------------------------------------------------------
 
   /** Périphériques détectés. Ceux qui ne sont plus signalés deviennent indisponibles. */
-  report(actor: Actor, { peripherals }: Report): Promise<void> {
+  report(actor: Actor, { version, peripherals }: Report): Promise<void> {
     const owner = terminalId(actor);
     return this.db.asSystem(async (tx) => {
+      if (version)
+        await tx.terminal.updateMany({
+          where: { id: owner, OR: [{ agentVersion: null }, { agentVersion: { not: version } }] },
+          data: { agentVersion: version },
+        });
       const known = await tx.peripheral.findMany({ where: { terminalId: owner } });
       const seen = new Map(peripherals.map((item) => [item.label, item]));
       for (const { id, label, type, status } of known) {
@@ -328,14 +344,18 @@ export class CommandsService {
 
   /** Document à imprimer. */
   async document(actor: Actor, id: string): Promise<StoredFile> {
-    await this.db.asSystem(async (tx) => {
+    const wanted = await this.db.asSystem(async (tx) => {
       const found = await this.locked(tx, actor, id);
-      if (parse(found).operation !== 'print') throw new ConflictException('Rien à imprimer');
+      const { parameters } = parse(found);
+      if (!('document' in parameters)) throw new ConflictException('Rien à imprimer');
       this.assertRunning(found);
       const session = await this.engine.ofTerminal({ tx }, found.terminalId);
       if (session?.id !== found.sessionId) throw new ConflictException('La session a changé');
+      return parameters;
     });
-    return this.cases.receipt(actor, 'terminal');
+    return wanted.document === 'delivered'
+      ? this.cases.document(actor, wanted.attachmentId)
+      : this.cases.receipt(actor, 'terminal');
   }
 
   // --- Technique ----------------------------------------------------------

@@ -21,6 +21,9 @@ flowchart LR
   R --> W[Worker BullMQ]
   K --> P
   API --> OCR[ocr] & V[voice]
+  W -- connecteurs --> X[Systèmes des administrations]
+  W --> P
+  W --> S
 ```
 
 | Dossier                 | Rôle                                                                   |
@@ -283,6 +286,54 @@ transcription ne sont enregistrés ou journalisés.
 Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture MRZ, QR et
 NFC avec les vrais moteurs.
 
+## Connecteurs vers les administrations
+
+`Administration.connector` nomme le connecteur d'une administration. Sans connecteur, elle traite ses
+dossiers dans le back-office et y dépose les documents délivrés (`PUT /v1/cases/:id/documents/:code`).
+
+**Envoi.** Le dépôt inscrit une ligne `Transmission` dans la même transaction ; si le service exige une
+validation, c'est elle qui l'inscrit. Le worker fait le reste : le citoyen n'attend jamais l'administration.
+
+1. Il réserve les envois à faire. La réservation expire en cinq minutes si le worker s'arrête.
+2. Il transmet les réponses affichées et les pièces, puis enregistre la référence reçue.
+3. Il consulte le statut jusqu'à la fin, et reçoit les documents délivrés avec le statut correspondant.
+
+- **Panne** : nouvel essai après 30 s, puis de plus en plus tard, une heure au plus. Après dix échecs de
+  suite, ou un refus définitif, l'envoi passe à `FAILED`. Il se relance avec
+  `POST /v1/cases/:id/transmission/retry`.
+- **Doublons** : un envoi dont la réponse se perd est refait. L'administration doit reconnaître la référence
+  CitiPod et répondre la même chose.
+- **Statuts** : tant que l'échange est en cours, le back-office ne peut pas modifier le dossier. Un statut
+  qui revient en arrière est refusé.
+
+**Ajouter un connecteur** : écrire une classe `Connector` (`submit` et `track`), l'ajouter à `CONNECTORS` et
+à `connectors.module.ts`. Il ne connaît ni la base, ni les sessions.
+
+`simulation` est une administration fictive : elle accepte tout et délivre un spécimen en quinze secondes.
+Elle n'existe que si `SIMULATED_CONNECTOR` vaut `true`, ce que `compose.dev.yaml` fait en développement.
+**Ne jamais l'activer avec de vrais dossiers.**
+
+**Remise au citoyen.** Il revient sur une borne avec sa référence. Elle ne prouve pas son identité :
+l'opérateur la vérifie, l'atteste (`identityVerified`) et ouvre la remise
+(`POST /v1/operator/session/case/deliver`). La borne peut alors afficher et imprimer les documents. L'accès
+se ferme avec la session, ou si l'opérateur change. Chaque remise est tracée.
+
+## Supervision
+
+| Route                           | Contenu                                                        | Rôles                                       |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| `GET /v1/monitoring/services`   | Disponibilité et temps de réponse des services, dont le worker | `super_admin`, `technician`                 |
+| `GET /v1/monitoring/terminals`  | Bornes, périphériques, version de l'agent, problèmes           | `super_admin`, `technician`                 |
+| `GET /v1/monitoring/activity`   | Sessions en cours, dossiers et envois à suivre                 | `super_admin`, `agency_admin`, `supervisor` |
+| `GET /v1/monitoring/statistics` | Fréquentation, abandons, attente et durée, par jour et service | `super_admin`, `agency_admin`, `supervisor` |
+
+Ces routes ne donnent que des nombres et des états techniques. `agency_admin` ne compte que son
+administration ; `supervisor` y ajoute les services où il est habilité.
+
+L'attente d'une session transférée n'est pas comptée : sa mise en file suit son premier accueil. Les erreurs
+applicatives se lisent dans les journaux. Les alertes automatiques et l'envoi de messages aux citoyens (SMS,
+e-mail) restent à faire.
+
 ## Audit
 
 `AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire
@@ -317,8 +368,9 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 7. Adapter la limite de débit de Nginx, par adresse IP, aux centres où de nombreux postes partagent la
    même adresse. Celle de l'API compte par jeton.
 8. Choisir et évaluer les vrais moteurs d'OCR et de voix, wolof compris, et régler le seuil d'incertitude.
-9. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
-10. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
+9. Écrire les connecteurs des administrations, avec elles, et vérifier que `SIMULATED_CONNECTOR` est absent.
+10. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
+11. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
 
 ## Production
 

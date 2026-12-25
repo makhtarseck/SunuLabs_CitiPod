@@ -11,11 +11,11 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
-async function upsertAdministration(code: string, name: string) {
+async function upsertAdministration(code: string, name: string, connector: string | null = null) {
   return prisma.administration.upsert({
     where: { code },
     update: { name },
-    create: { code, name },
+    create: { code, name, connector },
   });
 }
 
@@ -155,7 +155,7 @@ async function upsertForm(
 
 async function main() {
   const etatCivil = await upsertAdministration('DEMO-ETAT-CIVIL', 'État civil (démo)');
-  const justice = await upsertAdministration('DEMO-JUSTICE', 'Justice (démo)');
+  const justice = await upsertAdministration('DEMO-JUSTICE', 'Justice (démo)', 'simulation');
 
   // Un service par configuration organisationnelle. Libellés wolof à faire relire.
   const naissance = await upsertService(etatCivil.id, 'extrait-naissance', {
@@ -174,6 +174,14 @@ async function main() {
     'demande-extrait-naissance',
     { fr: 'Demande d’extrait de naissance', en: 'Birth certificate request' },
     formDefinitionSchema.parse(NAISSANCE),
+  );
+
+  // Dossiers transmis à une administration simulée, qui délivre un spécimen.
+  await upsertForm(
+    casier,
+    'demande-casier-judiciaire',
+    { fr: 'Demande de casier judiciaire', en: 'Criminal record request' },
+    formDefinitionSchema.parse({ sections: [NAISSANCE.sections[0]] }),
   );
 
   const center = await prisma.center.upsert({

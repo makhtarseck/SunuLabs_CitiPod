@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from citipod_device_agent import __version__
 from citipod_device_agent.identity import AccessToken, IdentityUnavailable, TerminalIdentity
 from citipod_device_agent.peripherals import Peripheral, PeripheralType
 
@@ -54,7 +55,9 @@ class ApiClient:
         items = [
             {"type": item.type, "label": item.label, "status": item.status} for item in peripherals
         ]
-        await self._send("PUT", "/v1/agent/peripherals", json={"peripherals": items})
+        await self._send(
+            "PUT", "/v1/agent/peripherals", json={"version": __version__, "peripherals": items}
+        )
 
     async def claim(self) -> list[Command]:
         response = await self._send("POST", "/v1/agent/commands/claim")

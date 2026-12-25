@@ -116,6 +116,15 @@ enum CaseStatus {
 enum AttachmentKind {
   FIELD
   SUPPORTING
+  /// Délivré par l'administration, à remettre au citoyen.
+  DELIVERED
+}
+
+enum TransmissionStatus {
+  PENDING
+  SENT
+  DONE
+  FAILED
 }
 
 /// Doit rester identique à COMMAND_STATUSES dans @citipod/shared (vérifié par un test).
@@ -134,6 +143,8 @@ enum CommandStatus {
 
 model Administration {
   id        String   @id @default(uuid(7)) @db.Uuid
+  /// Connecteur vers son système d'information ; null si les dossiers se traitent ici.
+  connector String?
   code      String   @unique
   name      String
   isActive  Boolean  @default(true)
@@ -151,6 +162,7 @@ model Administration {
   fieldChanges   FieldChange[]
   cases          Case[]
   attachments    Attachment[]
+  transmissions  Transmission[]
   deviceCommands DeviceCommand[]
   auditEvents    AuditEvent[]
   authorizations OperatorAuthorization[]
@@ -181,6 +193,7 @@ model Terminal {
   lastSeenAt DateTime?      @db.Timestamptz(3)
   /// Présence du Device Agent, dont dépendent les périphériques.
   agentSeenAt DateTime?     @db.Timestamptz(3)
+  agentVersion String?
   createdAt  DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
 
@@ -323,6 +336,8 @@ model Session {
   guestId          String?      @db.Uuid
   guestInvitedAt   DateTime?    @db.Timestamptz(3)
   guestJoinedAt    DateTime?    @db.Timestamptz(3)
+  /// Dossier dont les documents délivrés sont remis pendant cette session.
+  deliveredCaseId  String?      @db.Uuid
   queuedAt         DateTime?    @db.Timestamptz(3)
   connectedAt      DateTime?    @db.Timestamptz(3)
   endedAt          DateTime?    @db.Timestamptz(3)
@@ -336,9 +351,12 @@ model Session {
   operator       User?           @relation("operator", fields: [operatorId], references: [id], onDelete: SetNull)
   guest          User?           @relation("guest", fields: [guestId], references: [id], onDelete: SetNull)
   formInstances  FormInstance[]
-  cases          Case[]
+  cases          Case[]          @relation("session")
+  deliveredCase  Case?           @relation("delivery", fields: [deliveredCaseId], references: [id], onDelete: SetNull)
   deviceCommands DeviceCommand[]
 
+  @@index([deliveredCaseId])
+  @@index([createdAt])
   @@index([administrationId, state])
   @@index([queueId, state, queuedAt])
   @@index([terminalId])
@@ -487,9 +505,11 @@ model Case {
 
   administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
   service        Service        @relation(fields: [serviceId, administrationId], references: [id, administrationId], onDelete: Restrict)
-  session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  session        Session?       @relation("session", fields: [sessionId], references: [id], onDelete: SetNull)
+  deliveries     Session[]      @relation("delivery")
   form           FormInstance?
   attachments    Attachment[]
+  transmission   Transmission?
 
   @@index([administrationId, status])
   @@index([serviceId])
@@ -519,6 +539,29 @@ model Attachment {
 }
 
 /// Index partiel, écrit dans la migration : une seule commande en cours par périphérique.
+/// Envoi d'un dossier au système de l'administration. Sert de file d'attente au worker.
+model Transmission {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  administrationId String             @db.Uuid
+  caseId           String             @unique @db.Uuid
+  connector        String
+  status           TransmissionStatus @default(PENDING)
+  /// Échecs consécutifs.
+  attempts         Int                @default(0)
+  errorCode        String?
+  /// Prochain passage. Repoussé pendant le travail : sert aussi de réservation.
+  nextAttemptAt    DateTime           @default(now()) @db.Timestamptz(3)
+  sentAt           DateTime?          @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+
+  administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
+  case           Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([administrationId, status])
+  @@index([status, nextAttemptAt])
+}
+
 model DeviceCommand {
   id               String        @id @default(uuid(7)) @db.Uuid
   administrationId String        @db.Uuid

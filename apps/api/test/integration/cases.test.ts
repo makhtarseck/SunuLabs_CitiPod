@@ -28,8 +28,8 @@ import { lower, staffActor } from './support.js';
 const forms = new SessionForms(db, engine, audit, realtime);
 const templates = new TemplatesService(db, audit);
 const attachments = new Attachments(db, storage, forms, audit);
-const cases = new SessionCases(db, engine, forms, audit);
-const office = new CasesService(db, attachments, audit);
+const cases = new SessionCases(db, engine, forms, audit, storage);
+const office = new CasesService(db, attachments, audit, storage);
 const cleaner = new CaseCleaner(db, storage, audit);
 const root = staffActor('super_admin');
 

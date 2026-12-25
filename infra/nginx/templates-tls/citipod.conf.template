@@ -89,6 +89,13 @@ server {
         set $target http://api:3000;
         proxy_pass $target;
     }
+    # Document délivré par l'administration.
+    location ~ ^/v1/cases/[^/]+/documents/ {
+        limit_req zone=api burst=60 nodelay;
+        client_max_body_size 10m;
+        set $target http://api:3000;
+        proxy_pass $target;
+    }
     # Pièce numérisée par le Device Agent.
     location /v1/agent/commands/ {
         limit_req zone=api burst=60 nodelay;

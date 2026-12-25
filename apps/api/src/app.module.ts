@@ -14,7 +14,6 @@ import { AuditModule } from './modules/audit/audit.module.js';
 import { CasesModule } from './modules/cases/cases.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CommandsModule } from './modules/commands/commands.module.js';
-import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { ExtractionModule } from './modules/extraction/extraction.module.js';
 import { FormsModule } from './modules/forms/forms.module.js';
 import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
@@ -47,7 +46,6 @@ export class AppModule {
         CommandsModule,
         ExtractionModule,
         AccessModule,
-        ConnectorsModule,
         MonitoringModule,
         AuditModule,
       ],

@@ -50,7 +50,7 @@ class FakeAi extends AiServices {
 const forms = new SessionForms(db, engine, audit, realtime);
 const templates = new TemplatesService(db, audit);
 const attachments = new Attachments(db, storage, forms, audit);
-const cases = new SessionCases(db, engine, forms, audit);
+const cases = new SessionCases(db, engine, forms, audit, storage);
 const extraction = new SessionExtraction(
   db,
   forms,

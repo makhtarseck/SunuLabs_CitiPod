@@ -7,6 +7,7 @@ import type { Env } from './config/env.js';
 import { InfrastructureModule } from './database/infrastructure.module.js';
 import { HeartbeatService } from './jobs/heartbeat.service.js';
 import { bullRootModule, SYSTEM_QUEUE } from './jobs/jobs.js';
+import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { SystemProcessor } from './jobs/system.processor.js';
 
 @Module({})
@@ -19,6 +20,7 @@ export class WorkerModule {
         LoggerModule.forRoot(loggerParams(env)),
         InfrastructureModule,
         bullRootModule,
+        ConnectorsModule,
         BullModule.registerQueue({ name: SYSTEM_QUEUE }),
       ],
       providers: [SystemProcessor, HeartbeatService],

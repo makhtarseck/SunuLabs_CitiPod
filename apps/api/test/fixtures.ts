@@ -13,6 +13,10 @@ export const validEnv = {
   KEYCLOAK_ISSUER: 'http://auth.localhost:8080/realms/citipod',
   KEYCLOAK_JWKS_URL: 'http://keycloak:8080/realms/citipod/protocol/openid-connect/certs',
   KEYCLOAK_AUDIENCE: 'citipod-api',
+  KEYCLOAK_TOKEN_URL: 'http://keycloak:8080/realms/citipod/protocol/openid-connect/token',
+  KEYCLOAK_ADMIN_URL: 'http://keycloak:8080/admin/realms/citipod',
+  KEYCLOAK_API_CLIENT_ID: 'citipod-api',
+  KEYCLOAK_API_CLIENT_SECRET: 'secret-de-test-0123456789',
   KEYCLOAK_STAFF_CLIENT_ID: 'citipod-staff',
   CORS_ORIGINS: 'http://citoyen.localhost:8080,http://console.localhost:8080',
 };

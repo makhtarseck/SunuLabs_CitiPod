@@ -12,7 +12,7 @@ import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
 import type { Principal } from '../src/auth/principal.js';
 import { Roles } from '../src/auth/roles.decorator.js';
 import { RolesGuard } from '../src/auth/roles.guard.js';
-import { RealtimeGateway } from '../src/realtime/realtime.gateway.js';
+import { RealtimeGateway, terminalRoom } from '../src/realtime/realtime.gateway.js';
 import { TerminalPresence } from '../src/realtime/terminal-presence.service.js';
 
 @WebSocketGateway()
@@ -128,7 +128,7 @@ describe('passerelle Socket.IO', () => {
     const [first, second] = await Promise.all([connected('terminal'), connected('terminal')]);
     presence.length = 0;
     const lost = Promise.all([once(first, 'disconnect'), once(second, 'disconnect')]);
-    gateway.disconnect(principals.terminal as Principal);
+    gateway.disconnect(terminalRoom('t1'));
     await lost;
     for (const socket of sockets) socket.disconnect();
     await new Promise((resolve) => setTimeout(resolve, 100));

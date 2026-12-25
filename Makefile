@@ -12,7 +12,7 @@ export COMPOSE_PROFILES := $(subst $(space),$(comma),$(strip $(PROFILES)))
 ALL := COMPOSE_PROFILES='*'
 PY_SERVICES := ocr voice device-agent
 
-.PHONY: help setup build dev up down logs ps migrate migration seed accounts verify \
+.PHONY: help setup build dev up down logs ps migrate migration seed accounts verify e2e \
 	test test-node test-integration $(PY_SERVICES:%=test-%) format images check-images reset
 
 help: ## Affiche cette aide
@@ -57,6 +57,9 @@ accounts: ## Affiche les comptes de test
 
 verify: ## Vérifie la pile démarrée : santé, connexion, rôles, WebSocket
 	@sh infra/scripts/verify.sh
+
+e2e: ## Scénarios métier sur la pile démarrée ; ils y créent des données fictives
+	@for s in administration; do echo "== $$s"; sh infra/scripts/verify.sh $$s || exit 1; done
 
 test: ## Lint, types et tests de tout le dépôt, en parallèle
 	@$(MAKE) --no-print-directory -j4 --output-sync=target test-node $(PY_SERVICES:%=test-%)

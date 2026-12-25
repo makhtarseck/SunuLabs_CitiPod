@@ -96,6 +96,18 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "citipod-api",
+      "name": "API CitiPod (gestion des comptes et des bornes)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_API_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false
     }
   ],
   "users": [
@@ -206,6 +218,14 @@
       "enabled": true,
       "serviceAccountClientId": "terminal-demo-borne-01",
       "realmRoles": ["terminal"]
+    },
+    {
+      "username": "service-account-citipod-api",
+      "enabled": true,
+      "serviceAccountClientId": "citipod-api",
+      "clientRoles": {
+        "realm-management": ["manage-users", "manage-clients", "view-realm"]
+      }
     }
   ]
 }

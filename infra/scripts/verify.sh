@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vérifie la pile démarrée, de bout en bout. Utilisé par « make verify » et par la CI.
+# Exécute un scénario de infra/scripts/e2e sur la pile démarrée (« verify » par défaut).
 set -eu
 cd "$(dirname "$0")/../.."
 unhealthy=$(COMPOSE_PROFILES='*' docker compose -f compose.yaml -f compose.dev.yaml ps --format '{{.Service}} {{.Health}}' | grep -v ' healthy$' || true)
@@ -10,4 +10,4 @@ nginx=$(docker compose -f compose.yaml -f compose.dev.yaml ps -q nginx)
 # Le script partage le réseau de Nginx et passe donc par le proxy, comme un navigateur.
 running=$(docker compose -f compose.yaml -f compose.dev.yaml --profile frontend ps --services | tr '\n' ' ')
 docker run --rm --network "container:$nginx" --env-file .env -e RUNNING="$running" \
-  -v "$PWD/infra/scripts/verify.mjs:/verify.mjs:ro" citipod/api:dev node /verify.mjs
+  -v "$PWD/infra/scripts/e2e:/e2e:ro" citipod/api:dev node "/e2e/${1:-verify}.mjs"

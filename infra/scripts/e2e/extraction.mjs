@@ -25,7 +25,7 @@ const desk = '/v1/operator/session';
 const id = Date.now().toString(36);
 const agency = await login('agency_admin', env.PUBLIC_ADMIN_URL);
 const operator = await login('operator', env.PUBLIC_OPERATOR_URL);
-const citizen = await terminalToken();
+const citizen = await terminalToken(env.DEV_TERMINAL_SECRET);
 const sockets = await Promise.all([
   connect(env.PUBLIC_CITIZEN_URL, citizen),
   connect(env.PUBLIC_OPERATOR_URL, operator),

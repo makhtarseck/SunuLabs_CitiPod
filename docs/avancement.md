@@ -9,7 +9,7 @@ Situation au 25 décembre 2026.
 - **Les écrans métier ne sont pas commencés.** Les trois applications ont une page d'accueil ; la
   console opérateur et le back-office ont aussi la connexion et le contrôle des rôles.
 - **Les périphériques, l'OCR et la voix sont simulés.** Rien n'a encore été essayé sur une vraie borne.
-- **Il reste deux lots de backend** (extraction, puis connecteurs et supervision), avant les écrans.
+- **Il reste un lot de backend** (connecteurs et supervision), avant les écrans.
 
 ## Parcours couvert
 
@@ -19,9 +19,11 @@ Situation au 25 décembre 2026.
 4. L'opérateur ouvre un formulaire. Un seul des deux saisit à la fois, l'autre voit tout en direct.
 5. Les pièces sont envoyées depuis la borne, ou numérisées et photographiées à la demande de
    l'opérateur.
-6. Le citoyen donne son accord sur le contenu affiché, puis le dossier est déposé une seule fois.
-7. Le récépissé PDF est produit et peut être imprimé à la borne.
-8. L'administration traite le dossier déposé.
+6. Les informations lues sur une pièce ou dites à voix haute préremplissent le formulaire, puis le
+   citoyen ou l'opérateur les confirme.
+7. Le citoyen donne son accord sur le contenu affiché, puis le dossier est déposé une seule fois.
+8. Le récépissé PDF est produit et peut être imprimé à la borne.
+9. L'administration traite le dossier déposé.
 
 ## Lots
 
@@ -34,8 +36,8 @@ Situation au 25 décembre 2026.
 | B4 Visio                         | Mergé                    | #5       |
 | B5 Formulaires partagés          | Mergé                    | #6       |
 | B6 Dossiers et récépissé         | Mergé                    | #7       |
-| B7 Périphériques                 | Terminé, PR à ouvrir     | à ouvrir |
-| B8 Extraction                    | À faire                  |          |
+| B7 Périphériques                 | Mergé                    | #8       |
+| B8 Extraction                    | Terminé, PR à ouvrir     | à ouvrir |
 | B9 Connecteurs et supervision    | À faire                  |          |
 | Écrans borne, opérateur et admin | À faire après le backend |          |
 
@@ -69,31 +71,34 @@ sauvegarde d'un dossier incomplet et reprise dans une autre session.
 **B7 Périphériques.** Numérisation, photo et impression du récépissé, commandées à distance parmi une
 liste fermée. Chaque commande est exécutée une seule fois et expire après deux minutes.
 
+**B8 Extraction.** Le formulaire se préremplit à partir d'une pièce ou de la voix du citoyen. Rien n'est
+retenu sans confirmation humaine, et une saisie n'est jamais écrasée. La voix est activée par
+l'opérateur et n'est jamais enregistrée. Les moteurs sont simulés et interchangeables.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Dernière exécution sur le code du lot B7, le 25 décembre 2026 :
+Dernière exécution sur le code du lot B8, le 25 décembre 2026 :
 
-| Contrôle                                        | Résultat     |
-| ----------------------------------------------- | ------------ |
-| Format, lint, types et tests unitaires          | Réussi       |
-| Tests d'intégration avec PostgreSQL             | 103 sur 103  |
-| Tests du Device Agent                           | 24 sur 24    |
-| Scénarios métier sur une pile neuve, de B2 à B7 | Tous réussis |
-| Reconnexion de l'agent après une coupure        | Réussie      |
-| Recherche de jetons et d'e-mails dans les logs  | Aucun trouvé |
+| Contrôle                                                      | Résultat     |
+| ------------------------------------------------------------- | ------------ |
+| Format, lint, types et tests unitaires                        | Réussi       |
+| Tests d'intégration avec PostgreSQL                           | 116 sur 116  |
+| Tests du Device Agent                                         | 24 sur 24    |
+| Tests des services OCR et voix                                | 20 sur 20    |
+| Scénarios métier sur une pile neuve, de B2 à B8               | Tous réussis |
+| Reconnexion de l'agent après une coupure (vérifiée au lot B7) | Réussie      |
+| Recherche de jetons et d'e-mails dans les logs                | Aucun trouvé |
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **B8 Extraction** : préremplir le formulaire à partir d'une pièce ou de la voix, toujours avec une
-  validation humaine. L'OCR et la voix resteront simulés dans ce lot.
 - **B9 Connecteurs et supervision** : échange avec une administration simulée, remise des documents,
   état des bornes et statistiques.
 - **Écrans** de la borne, de la console opérateur et du back-office.
-- **Avant la production** : vrais pilotes de périphériques, OpenVidu, sauvegardes, certificats,
+- **Avant la production** : vrais pilotes de périphériques, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
   antivirus. La liste complète est dans
   [Architecture](architecture.md#à-faire-avant-toute-mise-en-production).
 
@@ -106,6 +111,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 | Combien de temps garder un dossier sauvegardé ?              | 30 jours                              |
 | Le `super_admin` doit-il voir les dossiers des citoyens ?    | Non                                   |
 | Suffit-il que l'agent retire ses commandes, sans signature ? | Oui, par requête authentifiée         |
+| À partir de quelle confiance une lecture est-elle signalée ? | En dessous de 80 %, à régler          |
 | Qui relit les textes en wolof ?                              | Seul l'accueil est traduit, non relu  |
 
 Les choix techniques déjà arrêtés sont dans [decisions](decisions/).

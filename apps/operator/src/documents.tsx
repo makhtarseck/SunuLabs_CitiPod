@@ -193,7 +193,8 @@ export function DocumentViewer({
       {!url && !error && <p role="status">Chargement…</p>}
       {url &&
         (data?.type === 'application/pdf' ? (
-          <iframe className="viewer" title={title} src={url} />
+          // Pleine largeur, sans les boutons d'enregistrement et d'impression du navigateur.
+          <iframe className="viewer" title={title} src={`${url}#toolbar=0&navpanes=0&view=FitH`} />
         ) : (
           <img className="viewer" alt={title} src={url} />
         ))}

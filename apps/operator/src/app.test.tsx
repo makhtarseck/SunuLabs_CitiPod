@@ -335,6 +335,20 @@ describe('dossier', () => {
     );
   });
 
+  it('n’avance pas avec une réponse fausse, et oublie l’erreur une fois corrigée', async () => {
+    const values = (revision: number) => ({ form: formIn({ holder: 'OPERATOR', revision }) });
+    answers['/v1/operator/session/form/values'] = values(4);
+    during('DATA_COLLECTION', { holder: 'OPERATOR' });
+    const day = await screen.findByLabelText('Jour');
+    fireEvent.change(day, { target: { value: '45' } });
+    await click('Vérifier le dossier');
+    expect(await screen.findByText('Une réponse est à corriger avant de continuer')).toBeTruthy();
+    expect(calls).toEqual([]);
+    fireEvent.change(day, { target: { value: '15' } });
+    fireEvent.blur(day);
+    await waitFor(() => expect(screen.queryByText(/Une réponse est à corriger/)).toBeNull());
+  });
+
   it('numérise une pièce', async () => {
     during('DATA_COLLECTION');
     await waitFor(async () =>

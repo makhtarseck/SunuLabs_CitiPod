@@ -77,6 +77,7 @@ const formIn = (extra: Partial<FormView> = {}): FormView => ({
         title: { fr: 'Demandeur' },
         fields: [
           { key: 'name', type: 'text', label: { fr: 'Nom' }, required: true },
+          { key: 'phone', type: 'phone', label: { fr: 'Téléphone' } },
           { key: 'birth', type: 'date', label: { fr: 'Naissance' }, required: true },
           { key: 'certified', type: 'confirmation', label: { fr: 'Je certifie' }, required: true },
         ],
@@ -286,6 +287,9 @@ describe('formulaire', () => {
     during('DATA_COLLECTION', { holder: 'OPERATOR' });
     expect(await screen.findByText('L’opérateur remplit le formulaire pour vous')).toBeTruthy();
     expect(screen.getByText('12 mai 1990')).toBeTruthy();
+    // Seul ce qui est obligatoire est « à remplir ».
+    expect(screen.getByText('Nom').nextElementSibling?.textContent).toBe('À remplir');
+    expect(screen.getByText('Téléphone').nextElementSibling?.textContent).toBe('–');
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 

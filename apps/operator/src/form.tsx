@@ -137,11 +137,18 @@ function OpenedForm({
   const { problem } = shared.state;
   const filling = FILLING.includes(state);
   const mine = form.holder === 'OPERATOR';
+  const [failedAt, setFailedAt] = useState<number>();
 
   /** Chaque étape attend que la saisie en cours soit enregistrée. */
   const act = async (api: ApiClient, method: 'POST' | 'PUT', path: string, body?: object) => {
-    await store.settle();
-    await api.send(method, `${PATH}/${path}`, body);
+    setFailedAt(undefined);
+    try {
+      await store.settle();
+      await api.send(method, `${PATH}/${path}`, body);
+    } catch (error) {
+      setFailedAt(store.state.form?.revision);
+      throw error;
+    }
   };
   const step = useAction(
     (api, name: 'review' | 'edit' | 'request-confirmation') => act(api, 'POST', `form/${name}`),
@@ -153,7 +160,8 @@ function OpenedForm({
   );
   const save = useAction((api) => act(api, 'POST', 'case/save'), reload);
   const busy = step.busy || control.busy || save.busy;
-  const error = step.error ?? control.error ?? save.error;
+  // Une erreur ne vaut que pour le contenu qui l'a causée : elle disparaît une fois corrigée.
+  const error = failedAt === form.revision && (step.error ?? control.error ?? save.error);
 
   return (
     <Card

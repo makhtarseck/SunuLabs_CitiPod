@@ -347,17 +347,9 @@ export function FormSummary({ form, labels }: { form: FormView; labels: FormLabe
                 const value = formatValue(field, values[field.key], labels);
                 return (
                   <Fragment key={field.key}>
-                    <dt>
-                      {localize(field.label, labels.language)}
-                      {field.required && (
-                        <span className="cp-field__required" aria-hidden="true">
-                          {' '}
-                          *
-                        </span>
-                      )}
-                    </dt>
+                    <dt>{localize(field.label, labels.language)}</dt>
                     <dd data-missing={missing.has(field.key) || undefined}>
-                      {value ?? labels.empty}
+                      {value ?? (missing.has(field.key) ? labels.empty : '–')}
                     </dd>
                   </Fragment>
                 );

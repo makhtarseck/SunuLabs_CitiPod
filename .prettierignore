@@ -4,3 +4,4 @@ coverage
 .turbo
 apps/api/generated
 services
+docs/maquettes

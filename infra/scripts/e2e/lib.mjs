@@ -10,8 +10,23 @@ const { io } = createRequire('/repo/apps/api/package.json')('socket.io-client');
 export const env = process.env;
 let failed = false;
 
+// Nginx accepte 20 requêtes par seconde et par adresse. Tous les scénarios partagent la même : sans
+// ce rythme, une machine rapide finit par recevoir des 429. Quelques requêtes peuvent rester
+// simultanées, car des scénarios vérifient justement ce cas.
+const INTERVAL_MS = 55;
+const SIMULTANEOUS = 5;
+let nextSlot = 0;
+async function pace() {
+  const now = performance.now();
+  const slot = Math.max(now, nextSlot);
+  nextSlot = slot + INTERVAL_MS;
+  const wait = slot - now - (SIMULTANEOUS - 1) * INTERVAL_MS;
+  if (wait > 0) await delay(wait);
+}
+
 // Les URL publiques visent le port de la machine ; dans le réseau de Nginx, c'est 8080.
-export function call(url, { method = 'GET', headers = {}, body } = {}) {
+export async function call(url, { method = 'GET', headers = {}, body } = {}) {
+  await pace();
   const target = new URL(url);
   return new Promise((resolve, reject) => {
     const request = http.request(
@@ -185,15 +200,15 @@ export async function pingPong(origin, token) {
   }
 }
 
-/** Relit jusqu'à obtenir l'état attendu. */
+/** Relit jusqu'à obtenir l'état attendu. L'horloge système peut sauter, celle-ci non. */
 export async function waitFor(read, expected, seconds) {
-  const end = Date.now() + seconds * 1_000;
+  const end = performance.now() + seconds * 1_000;
   let last;
   do {
     last = await read();
     if (last === expected) return;
     await delay(500);
-  } while (Date.now() < end);
+  } while (performance.now() < end);
   throw new Error(`${last} au lieu de ${expected} après ${seconds} s`);
 }
 

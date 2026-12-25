@@ -5,6 +5,7 @@ import { InvitationsService } from '../../src/modules/sessions/invitations.servi
 import { SessionEngine } from '../../src/modules/sessions/session-engine.service.js';
 import { SessionVideo } from '../../src/modules/sessions/session-video.service.js';
 import { SessionsService } from '../../src/modules/sessions/sessions.service.js';
+import { StorageService } from '../../src/storage/storage.service.js';
 import { VideoServer } from '../../src/modules/video/video-server.service.js';
 import type { RealtimeGateway } from '../../src/realtime/realtime.gateway.js';
 import { connect, lower, staffActor, upper } from './support.js';
@@ -12,14 +13,40 @@ import { connect, lower, staffActor, upper } from './support.js';
 export const { owner, db, env, close } = connect();
 
 export const emitted: { rooms: string[]; event: string; payload: object }[] = [];
-const realtime = {
+export const realtime = {
   emit: (rooms: string[], event: string, payload: object) =>
     void emitted.push({ rooms, event, payload }),
 } as unknown as RealtimeGateway;
 export const audit = new AuditService();
 /** Serveur vidéo en mémoire : salle → identités présentes. Les jetons, eux, sont réels. */
 export const rooms = new Map<string, string[]>();
-export const outage = { video: false };
+export const outage = { video: false, storage: false };
+/** Stockage en mémoire : clé → contenu. Le vrai S3 est couvert par les scénarios e2e. */
+export const files = new Map<string, Buffer>();
+class MemoryStorage extends StorageService {
+  private guard() {
+    if (outage.storage) throw new Error('stockage injoignable');
+  }
+  override async put(key: string, body: Buffer) {
+    this.guard();
+    files.set(key, body);
+  }
+  override async get(key: string) {
+    this.guard();
+    const found = files.get(key);
+    if (!found) throw new Error('objet absent');
+    return found;
+  }
+  override async remove(key: string) {
+    this.guard();
+    files.delete(key);
+  }
+  override async removeAll(prefix: string) {
+    this.guard();
+    for (const key of files.keys()) if (key.startsWith(prefix)) files.delete(key);
+  }
+}
+export const storage = new MemoryStorage(env);
 class FakeVideoServer extends VideoServer {
   private guard() {
     if (outage.video) throw new Error('serveur vidéo injoignable');
@@ -138,4 +165,6 @@ export async function reset() {
   emitted.length = 0;
   rooms.clear();
   outage.video = false;
+  outage.storage = false;
+  files.clear();
 }

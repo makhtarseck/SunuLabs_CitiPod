@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RealtimeModule } from '../../realtime/realtime.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
-import { FormCleaner } from './form-cleaner.service.js';
 import {
   OperatorFormController,
   TemplatesController,
@@ -14,6 +13,7 @@ import { TemplatesService } from './templates.service.js';
 @Module({
   imports: [RealtimeModule, SessionsModule],
   controllers: [TemplatesController, TerminalFormController, OperatorFormController],
-  providers: [TemplatesService, SessionForms, FormCleaner],
+  providers: [TemplatesService, SessionForms],
+  exports: [SessionForms],
 })
 export class FormsModule {}

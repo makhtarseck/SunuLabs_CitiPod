@@ -1,10 +1,9 @@
 import { type FormChanged, formDefinitionSchema } from '@citipod/shared';
-import { AuditService } from '../../src/modules/audit/audit.service.js';
-import { FormCleaner } from '../../src/modules/forms/form-cleaner.service.js';
+import { CaseCleaner } from '../../src/modules/cases/case-cleaner.service.js';
 import { type Party, SessionForms } from '../../src/modules/forms/session-forms.service.js';
 import { TemplatesService } from '../../src/modules/forms/templates.service.js';
-import type { RealtimeGateway } from '../../src/realtime/realtime.gateway.js';
 import {
+  audit,
   close,
   connected,
   db,
@@ -14,19 +13,16 @@ import {
   newOperator,
   newService,
   owner,
+  realtime,
   reset,
   sessions,
+  storage,
 } from './session-harness.js';
 import { lower, staffActor } from './support.js';
 
-const audit = new AuditService();
-const realtime = {
-  emit: (rooms: string[], event: string, payload: object) =>
-    void emitted.push({ rooms, event, payload }),
-} as unknown as RealtimeGateway;
 const forms = new SessionForms(db, engine, audit, realtime);
 const templates = new TemplatesService(db, audit);
-const cleaner = new FormCleaner(db);
+const cleaner = new CaseCleaner(db, storage, audit);
 const root = staffActor('super_admin');
 
 beforeEach(reset);

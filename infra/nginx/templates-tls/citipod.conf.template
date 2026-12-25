@@ -68,6 +68,13 @@ server {
         set $target http://api:3000;
         proxy_pass $target;
     }
+    # Dépôt d'une pièce : même limite que MAX_ATTACHMENT_BYTES dans @citipod/shared.
+    location /v1/terminal/session/attachments/ {
+        limit_req zone=api burst=60 nodelay;
+        client_max_body_size 10m;
+        set $target http://api:3000;
+        proxy_pass $target;
+    }
     location /socket.io/ {
         limit_req zone=api burst=60 nodelay;
         set $target http://api:3000;

@@ -172,10 +172,44 @@ Les formats de texte sont prédéfinis : une expression régulière libre pourra
 
 **Protection.** La borne ne voit rien tant que la reprise après une coupure n'est pas confirmée. Un
 transfert vers un autre service n'emporte pas les données. Une minute environ après la fin de la
-session, les saisies et leur historique sont supprimés, sauf s'ils appartiennent à un dossier.
+session, les saisies et leur historique sont supprimés si le dossier n'a été ni déposé ni sauvegardé.
 
-Les champs `document` et `photo` se définissent, mais ne se remplissent pas encore : les fichiers
-arrivent avec les dossiers.
+## Dossiers
+
+Le dossier (`Case`) est créé avec le formulaire et reçoit aussitôt sa référence, aléatoire. Les
+statuts et leurs transitions sont dans `packages/shared/src/cases.ts`.
+
+**Pièces.** La borne envoie chaque fichier à l'API, tel quel dans le corps de la requête
+(`PUT /v1/terminal/session/attachments/...`). S3 reste injoignable de l'extérieur.
+
+- PDF, JPEG ou PNG, reconnus à leur contenu, et dix mégaoctets au plus. La limite est aussi dans
+  Nginx.
+- Un fichier par champ ou par justificatif : un nouvel envoi remplace le précédent. Une pièce
+  recto verso s'envoie en un seul PDF, ou se définit comme deux justificatifs.
+- L'empreinte SHA-256 est contrôlée à chaque lecture. Toute pièce ajoutée ou retirée annule l'accord
+  du citoyen.
+- Les fichiers ne passent pas par un antivirus.
+
+**Dépôt.** Il exige l'accord du citoyen, tous les champs et tous les justificatifs obligatoires. Le
+client choisit une `submissionKey` avant le premier envoi et la reprend à chaque nouvel essai : la
+réponse est la même et le dossier n'est déposé qu'une fois. Le contenu du récépissé est figé à ce
+moment, et le PDF est produit à la demande. Il ne contient aucune donnée saisie par le citoyen.
+
+**Sauvegarde.** L'opérateur peut garder un dossier incomplet. Avec la référence, un opérateur
+habilité sur le même service le rouvre dans une autre session.
+
+**Traitement.** `agency_admin` et `supervisor` voient les dossiers déposés de leur périmètre, jamais
+ceux en préparation. `super_admin` n'y a pas accès. Si le service exige une validation
+(`validationRequired`), le dossier attend celle d'un responsable. Chaque consultation est tracée, et
+le journal d'audit sert d'historique au dossier.
+
+| Dossier                 | Conservation                                              |
+| ----------------------- | --------------------------------------------------------- |
+| Ni déposé ni sauvegardé | Supprimé une minute environ après la session              |
+| Sauvegardé              | Supprimé 30 jours après la dernière sauvegarde            |
+| Déposé                  | Jamais supprimé : durée légale à fixer par administration |
+
+La suppression emporte le formulaire, l'historique de saisie et les fichiers.
 
 ## Audit
 
@@ -205,7 +239,8 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
    `citipod-api` (droits, portée et rôle `access` décrits plus haut) et son secret
    `KEYCLOAK_API_SECRET`.
 4. Fournir les certificats TLS (`TLS_CERTS_DIR`, avec `fullchain.pem` et `privkey.pem`).
-5. Définir les sauvegardes, le chiffrement des volumes et les durées de conservation.
+5. Définir les sauvegardes, le chiffrement des volumes (dont celui de S3) et la durée de conservation
+   des dossiers déposés, puis analyser les pièces reçues avec un antivirus.
 6. Déployer et tester OpenVidu (`LIVEKIT_INTERNAL_URL`, `PUBLIC_LIVEKIT_URL` en `wss://`).
 7. Adapter la limite de débit de Nginx, par adresse IP, aux centres où de nombreux postes partagent la
    même adresse. Celle de l'API compte par jeton.

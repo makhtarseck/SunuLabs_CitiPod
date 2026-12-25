@@ -1,10 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
+  EDITABLE_CASE_STATUSES,
   type FormChanged,
   type FormDefinition,
   formFields,
   type FormHolder,
   isAssisted,
+  isEditableCase,
   isFileField,
   missingFields,
   parseFieldValue,
@@ -23,6 +25,7 @@ import { type Actor, staffId, terminalId } from '../../auth/principal.js';
 import { ScopedDatabase, type Transaction } from '../../database/scoped-database.service.js';
 import { RealtimeGateway, terminalRoom, userRoom } from '../../realtime/realtime.gateway.js';
 import { AuditService } from '../audit/audit.service.js';
+import { missingDocuments, newReference, requiredDocuments } from '../cases/case-policy.js';
 import { requireState, SessionEngine, type Unit } from '../sessions/session-engine.service.js';
 
 export const openFormSchema = z.strictObject({ templateId: z.uuid() });
@@ -47,12 +50,13 @@ export type Changes = z.infer<typeof writeSchema>['changes'];
 export type Party = 'terminal' | 'operator' | 'guest';
 
 const FORM = {
-  formVersion: { include: { template: true } },
+  formVersion: { include: { template: { include: { service: true } } } },
   values: true,
+  case: { include: { attachments: { orderBy: { id: 'asc' } } } },
 } as const satisfies Prisma.FormInstanceInclude;
-type Form = Prisma.FormInstanceGetPayload<{ include: typeof FORM }>;
+export type Form = Prisma.FormInstanceGetPayload<{ include: typeof FORM }>;
 
-const EDITABLE = ['FORM_ACTIVE', 'DATA_COLLECTION'] as const;
+export const EDITABLE = ['FORM_ACTIVE', 'DATA_COLLECTION'] as const;
 
 /**
  * Formulaire partagé d'une session (§4.7). Un seul détenteur saisit à la fois, et chaque champ a
@@ -129,9 +133,22 @@ export class SessionForms {
       const { tx } = unit;
       const session = await this.session(tx, actor, 'operator');
       requireState(session, 'CONNECTED', ...EDITABLE, 'DOCUMENT_DELIVERY');
-      let form = await this.current(tx, session);
-      if (form?.formVersion.templateId !== templateId || form.caseId)
-        form = await this.create(tx, actor, session, templateId);
+      const started = await tx.formInstance.findFirst({
+        where: {
+          sessionId: session.id,
+          formVersion: { templateId, template: { serviceId: session.serviceId ?? '' } },
+          case: { status: { in: [...EDITABLE_CASE_STATUSES] } },
+        },
+        select: { id: true },
+        orderBy: { openedAt: 'desc' },
+      });
+      const form = started
+        ? await tx.formInstance.update({
+            where: { id: started.id },
+            data: { openedAt: new Date() },
+            include: FORM,
+          })
+        : await this.create(tx, actor, session, templateId);
       if (session.state !== 'FORM_ACTIVE')
         await this.engine.step(unit, session, 'FORM_ACTIVE', { reason: 'form_opened' });
       return { form: describe(form) };
@@ -152,13 +169,7 @@ export class SessionForms {
   review(actor: Actor): Promise<void> {
     return this.advance(actor, 'operator', async (unit, session, form) => {
       requireState(session, ...EDITABLE);
-      const missing = missingFields(definitionOf(form), valuesOf(form));
-      if (missing.length > 0)
-        throw new ConflictException({
-          statusCode: 409,
-          message: 'Des champs obligatoires sont vides',
-          missing,
-        });
+      assertComplete(form);
       const filled =
         session.state === 'FORM_ACTIVE'
           ? await this.engine.step(unit, session, 'DATA_COLLECTION', { reason: 'form_filled' })
@@ -203,16 +214,25 @@ export class SessionForms {
 
   // --- Saisie -------------------------------------------------------------
 
-  async write(actor: Actor, as: 'terminal' | 'operator', changes: Changes) {
-    const session = await this.db.asSystem((tx) => this.session(tx, actor, as));
-    const result = await this.change(actor, as, (tx, fresh, form) =>
-      this.applyChanges(tx, actor, as, fresh, form, changes),
+  write(actor: Actor, as: 'terminal' | 'operator', changes: Changes) {
+    return this.fill(actor, as, (tx, session, form) =>
+      this.applyChanges(tx, actor, as, session, form, changes),
     );
+  }
+
+  /** Modifie le contenu du formulaire : saisie, ou pièce déposée. */
+  async fill(actor: Actor, as: 'terminal' | 'operator', work: Work) {
+    let state: Session['state'] | undefined;
+    const result = await this.change(actor, as, (tx, session, form) => {
+      requireState(session, ...EDITABLE);
+      state = session.state;
+      return work(tx, session, form);
+    });
     // Seule la première saisie change l'état de la session, donc passe par son moteur.
-    if (session.state === 'FORM_ACTIVE') {
-      await this.advance(actor, as, async (unit, fresh) => {
-        if (fresh.state === 'FORM_ACTIVE')
-          await this.engine.step(unit, fresh, 'DATA_COLLECTION', { reason: 'form_filled' });
+    if (state === 'FORM_ACTIVE') {
+      await this.advance(actor, as, async (unit, session) => {
+        if (session.state === 'FORM_ACTIVE')
+          await this.engine.step(unit, session, 'DATA_COLLECTION', { reason: 'form_filled' });
       });
     }
     return result;
@@ -222,11 +242,10 @@ export class SessionForms {
     tx: Transaction,
     actor: Actor,
     as: 'terminal' | 'operator',
-    session: Session,
+    _session: Session,
     form: Form,
     changes: Changes,
   ): Promise<Outcome | null> {
-    requireState(session, ...EDITABLE);
     const author: FormHolder = as === 'terminal' ? 'CITIZEN' : 'OPERATOR';
     if (form.holder !== author)
       throw new ConflictException(
@@ -292,37 +311,48 @@ export class SessionForms {
 
     const values: FormChanged['values'] = {};
     for (const { key, value, revision: base } of accepted) {
-      const revision = base + 1;
-      const entry = {
-        value: value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue),
-        source: author,
-        confidence: null,
-        validationStatus: 'CONFIRMED' as const,
-        revision,
-      };
-      await tx.fieldValue.upsert({
-        where: { formInstanceId_fieldKey: { formInstanceId: form.id, fieldKey: key } },
-        create: { ...identity(form, key), ...entry },
-        update: { ...entry, acquiredAt: new Date() },
-        select: { id: true },
-      });
-      await tx.fieldChange.createMany({
-        data: [
-          {
-            ...identity(form, key),
-            ...entry,
-            actorId: actor.principal.kind === 'staff' ? actor.principal.userId : null,
-          },
-        ],
-      });
-      values[key] = { value, source: author, revision };
+      values[key] = await this.setValue(tx, actor, form, key, { value, source: author, base });
     }
     return { data: { confirmedAt: null }, values };
   }
 
+  /** Enregistre une valeur déjà contrôlée, avec son historique. */
+  async setValue(
+    tx: Transaction,
+    actor: Actor,
+    form: Form,
+    key: string,
+    { value, source, base }: { value: unknown; source: FormHolder; base: number },
+  ) {
+    const revision = base + 1;
+    const entry = {
+      value: value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue),
+      source,
+      confidence: null,
+      validationStatus: 'CONFIRMED' as const,
+      revision,
+    };
+    await tx.fieldValue.upsert({
+      where: { formInstanceId_fieldKey: { formInstanceId: form.id, fieldKey: key } },
+      create: { ...identity(form, key), ...entry },
+      update: { ...entry, acquiredAt: new Date() },
+      select: { id: true },
+    });
+    await tx.fieldChange.createMany({
+      data: [
+        {
+          ...identity(form, key),
+          ...entry,
+          actorId: actor.principal.kind === 'staff' ? actor.principal.userId : null,
+        },
+      ],
+    });
+    return { value, source, revision };
+  }
+
   // --- Technique ----------------------------------------------------------
 
-  private async session(tx: Transaction, actor: Actor, as: Party): Promise<Session> {
+  async session(tx: Transaction, actor: Actor, as: Party): Promise<Session> {
     const session =
       as === 'terminal'
         ? await this.engine.ofTerminal({ tx }, terminalId(actor))
@@ -347,32 +377,30 @@ export class SessionForms {
         formVersion: { template: { serviceId: session.serviceId } },
       },
       include: FORM,
-      orderBy: { id: 'desc' },
+      orderBy: [{ openedAt: 'desc' }, { id: 'desc' }],
     });
   }
 
-  private async required(tx: Transaction, session: Session): Promise<Form> {
+  async required(tx: Transaction, session: Session): Promise<Form> {
     const form = await this.current(tx, session);
     if (!form) throw new NotFoundException('Aucun formulaire ouvert');
     return form;
   }
 
   /** Formulaire verrouillé, avec la session relue ensuite : son état ne peut plus surprendre. */
-  private async locked(tx: Transaction, actor: Actor, as: Party) {
+  async locked(tx: Transaction, actor: Actor, as: Party) {
     const { id } = await this.required(tx, await this.session(tx, actor, as));
     await tx.$queryRaw`SELECT 1 FROM "FormInstance" WHERE "id" = ${id}::uuid FOR UPDATE`;
     const session = await this.session(tx, actor, as);
     const form = await this.required(tx, session);
     if (form.id !== id) throw new ConflictException('Un autre formulaire vient d’être ouvert');
+    if (!isEditableCase(form.case.status))
+      throw new ConflictException('Le dossier est déjà déposé');
     return { session, form };
   }
 
   /** Modifie le formulaire sans toucher à l'état de la session. */
-  private async change(
-    actor: Actor,
-    as: Party,
-    work: (tx: Transaction, session: Session, form: Form) => Promise<Outcome | null>,
-  ) {
+  async change(actor: Actor, as: Party, work: Work) {
     const { view, publish } = await this.db.asSystem(async (tx) => {
       const { session, form } = await this.locked(tx, actor, as);
       const outcome = await work(tx, session, form);
@@ -385,7 +413,7 @@ export class SessionForms {
   }
 
   /** Fait avancer la session, en tenant aussi le formulaire. */
-  private async advance(
+  async advance(
     actor: Actor,
     as: 'terminal' | 'operator',
     work: (
@@ -443,6 +471,16 @@ export class SessionForms {
     if (!session.serviceId || !version)
       throw new NotFoundException('Formulaire introuvable pour ce service');
     const { administrationId } = version;
+    // Le dossier existe dès l'ouverture : les pièces et la sauvegarde s'y rattachent.
+    const { id: caseId, reference } = await tx.case.create({
+      data: {
+        administrationId,
+        serviceId: session.serviceId,
+        sessionId: session.id,
+        reference: newReference(),
+      },
+      select: { id: true, reference: true },
+    });
     const defaults = formFields(version.definition as unknown as FormDefinition).flatMap((field) =>
       field.defaultValue === undefined
         ? []
@@ -456,7 +494,13 @@ export class SessionForms {
           ],
     );
     const form = await tx.formInstance.create({
-      data: { administrationId, formVersionId: version.id, sessionId: session.id },
+      data: {
+        administrationId,
+        caseId,
+        formVersionId: version.id,
+        sessionId: session.id,
+        openedAt: new Date(),
+      },
     });
     await tx.fieldValue.createMany({
       data: defaults.map((item) => ({ ...item, administrationId, formInstanceId: form.id })),
@@ -465,7 +509,7 @@ export class SessionForms {
       where: { id: form.id },
       include: FORM,
     });
-    await this.trace(tx, actor, created, 'form.opened', { version: version.version });
+    await this.trace(tx, actor, created, 'form.opened', { version: version.version, reference });
     return created;
   }
 
@@ -487,14 +531,29 @@ export class SessionForms {
   }
 }
 
-interface Outcome {
+export interface Outcome {
   data: Prisma.FormInstanceUncheckedUpdateInput;
   values?: FormChanged['values'];
 }
+type Work = (tx: Transaction, session: Session, form: Form) => Promise<Outcome | null>;
 
-const definitionOf = (form: Form) => form.formVersion.definition as unknown as FormDefinition;
+/** Refuse un dossier auquel il manque un champ ou un justificatif obligatoire. */
+export function assertComplete(form: Form): void {
+  const missing = missingFields(definitionOf(form), valuesOf(form));
+  const documents = missingDocuments(form.formVersion.template.service, form.case.attachments);
+  if (missing.length + documents.length > 0)
+    throw new ConflictException({
+      statusCode: 409,
+      message: 'Le dossier est incomplet',
+      missing,
+      missingDocuments: documents,
+    });
+}
 
-const valuesOf = (form: Form): Record<string, unknown> =>
+export const definitionOf = (form: Form) =>
+  form.formVersion.definition as unknown as FormDefinition;
+
+export const valuesOf = (form: Form): Record<string, unknown> =>
   Object.fromEntries(form.values.map((item) => [item.fieldKey, item.value]));
 
 const identity = (form: Form, fieldKey: string) => ({
@@ -521,5 +580,23 @@ function describe(form: Form) {
       ]),
     ),
     missing: missingFields(definition, valuesOf(form)),
+    case: {
+      reference: form.case.reference,
+      status: form.case.status,
+      savedAt: form.case.savedAt,
+      submittedAt: form.case.submittedAt,
+      requiredDocuments: requiredDocuments(template.service),
+      missingDocuments: missingDocuments(template.service, form.case.attachments),
+      attachments: form.case.attachments.map(describeAttachment),
+    },
   };
 }
+
+export const describeAttachment = ({
+  id,
+  kind,
+  code,
+  contentType,
+  sizeBytes,
+  createdAt,
+}: Form['case']['attachments'][number]) => ({ id, kind, code, contentType, sizeBytes, createdAt });

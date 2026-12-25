@@ -4,9 +4,10 @@ Guichet administratif à distance pour le Sénégal. Depuis une borne, un citoye
 démarche en visio avec un opérateur distant. Ils partagent un formulaire en temps réel, et
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
-**État actuel : socle et sécurité.** Structure, Docker, CI, authentification du personnel et des
-bornes, cloisonnement entre administrations et audit sont en place. Aucune fonction métier (visio,
-formulaires, OCR, voix, paiement) n'est encore développée.
+**État actuel : le backend avant les écrans.** L'API couvre la sécurité, l'administration, les
+sessions et files d'attente, la visio, les formulaires partagés et les dossiers, jusqu'au récépissé.
+Restent à développer les périphériques, l'extraction (OCR, voix), les connecteurs, puis les écrans.
+Le paiement et la biométrie sont hors du premier périmètre.
 
 ## Prérequis
 

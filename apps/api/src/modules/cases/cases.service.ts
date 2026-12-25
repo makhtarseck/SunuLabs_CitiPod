@@ -105,7 +105,7 @@ export class CasesService {
         select: {
           ...SUMMARY,
           administrationId: true,
-          attachments: { orderBy: { id: 'asc' } },
+          attachments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
           form: { include: { formVersion: { include: { template: true } }, values: true } },
         },
       });

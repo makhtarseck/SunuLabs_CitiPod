@@ -392,7 +392,8 @@ describe('traitement par l’administration', () => {
     const found = await office.get(call.agency, call.caseId);
     expect(found.form.values).toMatchObject({ name: { value: 'Awa', source: 'CITIZEN' } });
     expect(found.form.values).not.toHaveProperty('guardian');
-    expect(found.attachments.map((item) => item.code).sort()).toEqual(['cni', 'portrait']);
+    // Dans l'ordre de dépôt.
+    expect(found.attachments.map((item) => item.code)).toEqual(['cni', 'portrait']);
     expect(found.history.map((item) => item.action)).toContain('case.submitted');
     const file = await office.attachment(call.agency, call.caseId, found.attachments[0]!.id);
     expect(file.contentType).toBe('application/pdf');

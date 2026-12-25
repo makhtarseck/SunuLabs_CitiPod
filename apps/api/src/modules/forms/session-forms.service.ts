@@ -52,7 +52,7 @@ export type Party = 'terminal' | 'operator' | 'guest';
 const FORM = {
   formVersion: { include: { template: { include: { service: true } } } },
   values: true,
-  case: { include: { attachments: { orderBy: { id: 'asc' } } } },
+  case: { include: { attachments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } } },
 } as const satisfies Prisma.FormInstanceInclude;
 export type Form = Prisma.FormInstanceGetPayload<{ include: typeof FORM }>;
 

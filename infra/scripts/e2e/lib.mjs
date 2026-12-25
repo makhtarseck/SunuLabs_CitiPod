@@ -138,10 +138,10 @@ export async function send(method, path, token, status, body) {
   return answer.text ? JSON.parse(answer.text) : null;
 }
 
-/** Dépose un fichier, envoyé tel quel dans le corps de la requête. */
-export const upload = (path, token, content, type) =>
+/** Envoie un fichier, tel quel dans le corps de la requête. */
+export const upload = (path, token, content, type, method = 'PUT') =>
   call(`${env.PUBLIC_API_URL}${path}`, {
-    method: 'PUT',
+    method,
     headers: {
       ...(token && { Authorization: `Bearer ${token}` }),
       'Content-Type': type,

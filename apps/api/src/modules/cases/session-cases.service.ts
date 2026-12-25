@@ -68,6 +68,7 @@ export class SessionCases {
           sessionId: session.id,
           openedAt: new Date(),
           holder: 'CITIZEN',
+          voiceEnabled: false,
           confirmedAt: null,
           revision: { increment: 1 },
         },

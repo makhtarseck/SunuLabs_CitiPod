@@ -5,8 +5,8 @@ démarche en visio avec un opérateur distant. Ils partagent un formulaire en te
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
 **État actuel : le backend avant les écrans.** L'API couvre une démarche complète : file d'attente,
-visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques sont simulés. Restent
-l'extraction (OCR, voix), les connecteurs et la supervision, puis les écrans : les trois applications
+visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques, l'OCR
+et la voix sont simulés. Restent les connecteurs et la supervision, puis les écrans : les trois applications
 n'ont pour l'instant qu'une page d'accueil. Détail dans [Avancement](docs/avancement.md).
 
 ## Prérequis

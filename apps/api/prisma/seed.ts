@@ -51,7 +51,10 @@ const NAISSANCE = {
           voicePrompt: { fr: 'Quel est votre nom de famille ?', en: 'What is your last name?' },
           required: true,
           rules: { format: 'letters', maxLength: 80 },
-          prefill: [{ source: 'IDENTITY_DOCUMENT', name: 'lastName' }],
+          prefill: [
+            { source: 'IDENTITY_DOCUMENT', name: 'lastName' },
+            { source: 'VOICE', name: 'lastName' },
+          ],
         },
         {
           key: 'firstName',
@@ -59,7 +62,10 @@ const NAISSANCE = {
           label: { fr: 'Prénoms', en: 'First names' },
           required: true,
           rules: { format: 'letters', maxLength: 120 },
-          prefill: [{ source: 'IDENTITY_DOCUMENT', name: 'firstName' }],
+          prefill: [
+            { source: 'IDENTITY_DOCUMENT', name: 'firstName' },
+            { source: 'VOICE', name: 'firstName' },
+          ],
         },
         {
           key: 'birthDate',
@@ -67,7 +73,10 @@ const NAISSANCE = {
           label: { fr: 'Date de naissance', en: 'Date of birth' },
           required: true,
           rules: { notFuture: true },
-          prefill: [{ source: 'IDENTITY_DOCUMENT', name: 'birthDate' }],
+          prefill: [
+            { source: 'IDENTITY_DOCUMENT', name: 'birthDate' },
+            { source: 'VOICE', name: 'birthDate' },
+          ],
         },
         { key: 'phone', type: 'phone', label: { fr: 'Téléphone', en: 'Phone' } },
       ],

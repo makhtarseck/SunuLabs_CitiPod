@@ -164,7 +164,17 @@ describe('saisie partagée', () => {
       revision: 2,
       holder: 'CITIZEN',
       confirmed: false,
-      values: { name: { value: 'Awa', source: 'CITIZEN', revision: 1 } },
+      voiceEnabled: false,
+      values: {
+        name: {
+          value: 'Awa',
+          source: 'CITIZEN',
+          confidence: null,
+          validationStatus: 'CONFIRMED',
+          uncertain: false,
+          revision: 1,
+        },
+      },
     } satisfies FormChanged);
 
     await forms.setHolder(operator, 'OPERATOR');

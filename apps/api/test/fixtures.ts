@@ -20,6 +20,8 @@ export const validEnv = {
   KEYCLOAK_STAFF_CLIENT_ID: 'citipod-staff',
   KIOSK_TOKEN_SECRET: 'jeton-de-test-0123456789-0123456789-ab',
   LIVEKIT_URL: 'http://livekit:7880',
+  OCR_URL: 'http://ocr:8000',
+  VOICE_URL: 'http://voice:8000',
   LIVEKIT_PUBLIC_URL: 'ws://localhost:7880',
   LIVEKIT_API_KEY: 'citipod',
   LIVEKIT_API_SECRET: 'secret-de-test-0123456789-0123456789',

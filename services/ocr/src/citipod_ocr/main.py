@@ -1,11 +1,17 @@
-"""Identity Reader simulé : fixe le contrat d'interface, sans aucun traitement d'image."""
+"""Lecture de documents simulée : fixe le contrat attendu par l'API, sans traiter l'image.
 
-from datetime import UTC, datetime
+Un vrai moteur se branche en respectant ce contrat. Il lit et structure ; l'API associe ensuite les
+informations aux champs, les contrôle et les fait confirmer par une personne.
+"""
+
 from enum import StrEnum
 from typing import Literal
 
-from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
+
+MAX_BYTES = 10 * 1024 * 1024
+SIGNATURES = (b"%PDF-", b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
 
 
 class DocumentType(StrEnum):
@@ -13,32 +19,37 @@ class DocumentType(StrEnum):
     ECOWAS_ID = "ECOWAS_ID"
     PASSPORT = "PASSPORT"
     DRIVING_LICENCE = "DRIVING_LICENCE"
+    OTHER = "OTHER"
 
 
-class ExtractionRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Reading(BaseModel):
+    """Information lue. Les dates sont au format AAAA-MM-JJ, les adresses « voie, ville »."""
 
-    documentType: DocumentType
-
-
-class ExtractedField(BaseModel):
-    """Format commun de donnée extraite (cahier des charges, §4.10)."""
-
-    fieldKey: str
+    name: str
     value: str
-    type: Literal["text", "date"]
-    source: Literal["IDENTITY_DOCUMENT"] = "IDENTITY_DOCUMENT"
     confidence: float = Field(ge=0, le=1)
-    acquiredAt: datetime
-    # Une valeur extraite doit toujours être confirmée par une personne.
-    validationStatus: Literal["PENDING"] = "PENDING"
 
 
-class ExtractionResponse(BaseModel):
+class ReadResponse(BaseModel):
     simulated: Literal[True] = True
-    documentType: DocumentType
-    fields: list[ExtractedField]
+    readings: list[Reading]
 
+
+# Personne fictive ; la confiance basse permet de tester le signalement d'incertitude.
+IDENTITY = [
+    Reading(name="lastName", value="EXEMPLE", confidence=0.98),
+    Reading(name="firstName", value="Personne", confidence=0.95),
+    Reading(name="birthDate", value="2000-01-01", confidence=0.52),
+    Reading(name="birthPlace", value="Dakar", confidence=0.91),
+    Reading(name="nationality", value="Sénégalaise", confidence=0.97),
+    Reading(name="documentNumber", value="X00000000", confidence=0.93),
+    Reading(name="issueDate", value="2020-01-01", confidence=0.9),
+    Reading(name="expiryDate", value="2030-01-01", confidence=0.9),
+]
+OTHER = [
+    Reading(name="documentNumber", value="X00000000", confidence=0.88),
+    Reading(name="issueDate", value="2020-01-01", confidence=0.84),
+]
 
 app = FastAPI(title="CitiPod Identity Reader", docs_url=None, redoc_url=None)
 
@@ -48,25 +59,14 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/v1/identity/extract")
-async def extract(request: ExtractionRequest) -> ExtractionResponse:
-    now = datetime.now(UTC)
-    # Personne fictive ; la confiance basse permet de tester le signalement d'incertitude.
-    return ExtractionResponse(
-        documentType=request.documentType,
-        fields=[
-            ExtractedField(
-                fieldKey="lastName", value="EXEMPLE", type="text", confidence=0.98, acquiredAt=now
-            ),
-            ExtractedField(
-                fieldKey="firstName", value="Personne", type="text", confidence=0.95, acquiredAt=now
-            ),
-            ExtractedField(
-                fieldKey="birthDate",
-                value="2000-01-01",
-                type="date",
-                confidence=0.52,
-                acquiredAt=now,
-            ),
-        ],
-    )
+@app.post("/v1/documents/read")
+async def read(documentType: DocumentType, request: Request) -> ReadResponse:
+    """Le fichier est le corps de la requête. Il reste en mémoire et n'est jamais enregistré."""
+    content = bytearray()
+    async for chunk in request.stream():
+        content += chunk
+        if len(content) > MAX_BYTES:
+            raise HTTPException(413, "fichier trop lourd")
+    if not content.startswith(SIGNATURES):
+        raise HTTPException(422, "document illisible")
+    return ReadResponse(readings=OTHER if documentType is DocumentType.OTHER else IDENTITY)

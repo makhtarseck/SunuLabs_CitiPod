@@ -21,6 +21,7 @@ import {
   holderSchema,
   openFormSchema,
   SessionForms,
+  validateSchema,
   writeSchema,
 } from './session-forms.service.js';
 import {
@@ -121,6 +122,17 @@ export class TerminalFormController {
     return this.forms.confirm(actor, revision);
   }
 
+  /** Confirme des valeurs lues ou entendues, après relecture. */
+  @Post('validate')
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(validateSchema)
+  validate(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(validateSchema)) { fields }: z.infer<typeof validateSchema>,
+  ) {
+    return this.forms.validate(actor, 'terminal', fields);
+  }
+
   /** Le citoyen demande une correction au lieu de confirmer. */
   @Post('edit')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -166,6 +178,17 @@ export class OperatorFormController {
   @ApiZodBody(writeSchema)
   write(@CurrentActor() actor: Actor, @Body(new ZodPipe(writeSchema)) { changes }: Write) {
     return this.forms.write(actor, 'operator', changes);
+  }
+
+  /** Confirme des valeurs lues ou entendues, après relecture. */
+  @Post('session/form/validate')
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(validateSchema)
+  validate(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(validateSchema)) { fields }: z.infer<typeof validateSchema>,
+  ) {
+    return this.forms.validate(actor, 'operator', fields);
   }
 
   /** Prend le contrôle de la saisie, ou le rend au citoyen. */

@@ -1,5 +1,6 @@
 export * from './cases.js';
 export * from './devices.js';
+export * from './extraction.js';
 export * from './forms.js';
 export * from './health.js';
 export * from './localized.js';

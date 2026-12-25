@@ -40,6 +40,9 @@ export const envSchema = z.object({
   LIVEKIT_PUBLIC_URL: z.url({ protocol: /^wss?$/ }),
   LIVEKIT_API_KEY: z.string().min(1),
   LIVEKIT_API_SECRET: z.string().min(32),
+  /** Services d'IA : lecture de documents et voix. Interchangeables, à contrat égal. */
+  OCR_URL: z.url({ protocol: /^https?$/ }),
+  VOICE_URL: z.url({ protocol: /^https?$/ }),
   CORS_ORIGINS: originList,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 });

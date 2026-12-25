@@ -56,7 +56,6 @@ accounts: ## Affiche les comptes de test
 	@sh infra/scripts/urls.sh --accounts
 
 verify: ## Vérifie la pile démarrée : santé, connexion, rôles, WebSocket
-	@docker build -q -f infra/checks.Dockerfile -t citipod-checks . >/dev/null
 	@sh infra/scripts/verify.sh
 
 test: ## Lint, types et tests de tout le dépôt, en parallèle

@@ -4,8 +4,9 @@ Guichet administratif à distance pour le Sénégal. Depuis une borne, un citoye
 démarche en visio avec un opérateur distant. Ils partagent un formulaire en temps réel, et
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
-**État actuel : le socle.** Structure, Docker, base de données, authentification et CI sont en
-place. Aucune fonction métier (visio, formulaires, OCR, voix, paiement) n'est encore développée.
+**État actuel : socle et sécurité.** Structure, Docker, CI, authentification du personnel et des
+bornes, cloisonnement entre administrations et audit sont en place. Aucune fonction métier (visio,
+formulaires, OCR, voix, paiement) n'est encore développée.
 
 ## Prérequis
 
@@ -33,37 +34,41 @@ La première construction prend plusieurs minutes. Sur une machine modeste, limi
 
 ## Comptes de test
 
-Un compte par rôle, en développement uniquement. `make accounts` affiche le mot de passe, commun
-aux cinq comptes et généré sur votre machine.
+Un compte par rôle, plus un opérateur mutualisé, en développement uniquement. `make accounts` affiche le mot de passe, commun
+à tous les comptes et généré sur votre machine.
 
-| Compte         | Console opérateur | Back-office |
-| -------------- | :---------------: | :---------: |
-| `operator`     |        oui        |     non     |
-| `supervisor`   |        oui        |     non     |
-| `agency_admin` |        non        |     oui     |
-| `technician`   |        non        |     oui     |
-| `super_admin`  |        non        |     oui     |
+| Compte               | Console opérateur | Back-office |
+| -------------------- | :---------------: | :---------: |
+| `operator`           |        oui        |     non     |
+| `operator_mutualise` |        oui        |     non     |
+| `supervisor`         |        oui        |     non     |
+| `agency_admin`       |        non        |     oui     |
+| `technician`         |        non        |     oui     |
+| `super_admin`        |        non        |     oui     |
 
 ## Au quotidien
 
-| Commande                      | Effet                                           |
-| ----------------------------- | ----------------------------------------------- |
-| `make logs s=api`             | Suit les journaux d'un service                  |
-| `make ps`                     | État des conteneurs                             |
-| `make test`                   | Format, lint, types et tests, dans Docker       |
-| `make format`                 | Met en forme le code TypeScript                 |
-| `make migration name=ajout_x` | Crée une migration après modification du schéma |
-| `make migrate`, `make seed`   | Applique les migrations, recharge les données   |
-| `make build`                  | À relancer après un changement de dépendance    |
-| `make images check-images`    | Construit et contrôle les images de production  |
-| `make down`                   | Arrête tout, en conservant les données          |
-| `make reset`                  | Supprime toutes les données locales             |
+| Commande                      | Effet                                            |
+| ----------------------------- | ------------------------------------------------ |
+| `make logs s=api`             | Suit les journaux d'un service                   |
+| `make ps`                     | État des conteneurs                              |
+| `make test`                   | Format, lint, types et tests, dans Docker        |
+| `make test-integration`       | Teste le cloisonnement sur un PostgreSQL jetable |
+| `make format`                 | Met en forme le code TypeScript                  |
+| `make migration name=ajout_x` | Crée une migration après modification du schéma  |
+| `make migrate`, `make seed`   | Applique les migrations, recharge les données    |
+| `make build`                  | À relancer après un changement de dépendance     |
+| `make images check-images`    | Construit et contrôle les images de production   |
+| `make down`                   | Arrête tout, en conservant les données           |
+| `make reset`                  | Supprime toutes les données locales              |
 
 Le code de `src/` est rechargé à chaud. Un changement de `package.json`, de `pyproject.toml` ou
 du schéma Prisma demande `make build` puis `make dev`.
 
 ## Dépannage
 
+- **Après la mise à jour « sécurité »** : la base a un nouveau rôle et Keycloak de nouveaux comptes.
+  Lancez `make setup`, `make reset` (efface les données locales), puis `make dev`.
 - **Port déjà utilisé** : changez-le dans `.env`. Pour `HTTP_PORT`, changez aussi les adresses
   `PUBLIC_*`, puis lancez `make reset` : Keycloak a enregistré les anciennes adresses.
 - **`*.localhost` introuvable** : Chrome, Edge et Firefox le gèrent. Pour un autre outil, ajoutez

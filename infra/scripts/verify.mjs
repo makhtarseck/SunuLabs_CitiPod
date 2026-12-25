@@ -116,6 +116,10 @@ for (const [name, url] of [
   ['operator', env.PUBLIC_OPERATOR_URL],
   ['admin', env.PUBLIC_ADMIN_URL],
 ]) {
+  if (!env.RUNNING.split(' ').includes(name)) {
+    console.log(`-      ${name} n'est pas démarré : ignoré`);
+    continue;
+  }
   await check(`${name} est servi, avec la bonne adresse d'API`, async () => {
     equal((await call(`${url}/`)).status, 200, 'page');
     const config = JSON.parse((await call(`${url}/config.json`)).text);

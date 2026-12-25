@@ -11,7 +11,7 @@ flowchart LR
     D[Device Agent]
   end
   B & O & A --> N[Nginx]
-  D -. à venir .-> N
+  D -- jeton --> K
   N --> API[API NestJS]
   N --> K[Keycloak]
   API --> P[(PostgreSQL)]
@@ -45,11 +45,45 @@ flowchart LR
 L'émetteur des jetons est l'URL publique de Keycloak (`KEYCLOAK_ISSUER`). L'API lit les clés sur
 son URL interne (`KEYCLOAK_JWKS_URL`), car `auth.localhost` ne mène nulle part depuis un conteneur.
 
-Toute route HTTP est protégée par défaut. `@Public()` l'ouvre, `@Roles(...)` la restreint.
-Les frontends masquent les écrans non autorisés, mais seul le contrôle de l'API fait foi.
+- **Personnel** : connexion Keycloak avec PKCE. Le compte doit aussi exister et être actif dans la
+  table `User`.
+- **Bornes** : un client Keycloak confidentiel par borne, avec le rôle `terminal`, relié à
+  `Terminal.keycloakClientId`. Le secret reste dans le Device Agent. L'interface citoyen lui
+  demande un jeton de cinq minutes au plus, et l'agent ne répond qu'à l'origine de cette interface.
+- **Révocation** : l'API relit la base à chaque requête. Passer `isActive` à `false` bloque un compte
+  ou une borne sans attendre l'expiration du jeton. Une connexion temps réel déjà ouverte se ferme
+  au plus tard à l'expiration du jeton.
 
-La passerelle Socket.IO vérifie l'origine, pas encore l'identité. Les gardes globales s'y appliquent
-aussi : tout événement est refusé, sauf le ping/pong, marqué `@Public()`.
+Toute route est protégée par défaut. `@Public()` l'ouvre, `@Roles(...)` la restreint, et
+`@AllowTerminal()` l'ouvre aux bornes, refusées partout ailleurs. Les frontends masquent les écrans
+non autorisés, mais seul le contrôle de l'API fait foi.
+
+Une connexion Socket.IO exige un jeton (`auth: { token }`) et une origine connue. Elle est coupée à
+l'expiration du jeton : le client se reconnecte avec un jeton neuf.
+
+## Cloisonnement entre administrations
+
+Deux contrôles indépendants :
+
+1. L'API déduit le périmètre de l'identité (`scopeOf`) et passe par `ScopedDatabase.run(scope, ...)`.
+2. PostgreSQL applique des politiques Row-Level Security à ce périmètre. L'API se connecte avec
+   `citipod_app`, qui ne possède aucune table. Sans périmètre, elle ne lit aucune donnée métier.
+
+| Identité      | Périmètre                                                    |
+| ------------- | ------------------------------------------------------------ |
+| `super_admin` | Toutes les administrations                                   |
+| Autre membre  | Son administration et celles des services où il est habilité |
+| Borne         | Services actifs, et ses propres sessions et commandes        |
+
+La base cloisonne par administration, pas par service : chaque module doit aussi vérifier
+`principal.serviceIds` quand une donnée dépend d'un service.
+
+**Toute nouvelle table propre à une administration doit recevoir sa politique RLS dans sa migration.**
+
+## Audit
+
+`AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire
+des traces, mais ni les modifier ni les supprimer.
 
 ## Données
 
@@ -68,9 +102,8 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 
 ## À faire avant toute mise en production
 
-1. Authentifier les bornes et la passerelle Socket.IO.
-2. Appliquer le cloisonnement par administration dans chaque requête : le modèle le permet, mais
-   aucun code ne l'impose encore.
+1. Distinguer le jeton du navigateur de celui de l'agent : aujourd'hui, les deux ont les mêmes droits.
+2. Installer le Device Agent et son secret sur chaque borne.
 3. Créer un realm Keycloak de production, avec double authentification des administrateurs.
 4. Fournir les certificats TLS (`TLS_CERTS_DIR`, avec `fullchain.pem` et `privkey.pem`).
 5. Définir les sauvegardes, le chiffrement des volumes et les durées de conservation.

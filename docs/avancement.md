@@ -8,8 +8,8 @@ Situation au 25 décembre 2026.
   document délivré par l'administration.
   Des scénarios automatiques le vérifient sur une pile Docker complète, sans passer par les écrans.
 - **Une démarche complète se fait maintenant à l'écran** : choix du service, visio, formulaire à deux,
-  numérisation, accord du citoyen, dépôt et récépissé. Le back-office suit, à partir des
-  [maquettes](ecrans.md).
+  numérisation, accord du citoyen, dépôt et récépissé. L'administration traite ensuite le dossier dans le
+  back-office. Le reste suit, à partir des [maquettes](ecrans.md).
 - **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
   essayé sur une vraie borne ni avec une vraie administration.
 - **Les neuf lots de backend sont terminés.** La suite, ce sont les écrans.
@@ -46,8 +46,10 @@ Situation au 25 décembre 2026.
 | B9 Connecteurs et supervision  | Mergé                | #10      |
 | E1 Base commune des écrans     | Mergé                | #11      |
 | E2 Accueil et visio            | Mergé                | #12      |
-| E3 Formulaire partagé          | Terminé, PR à ouvrir | à ouvrir |
-| E5, E4 puis E6                 | À faire              |          |
+| E3 Formulaire partagé          | Mergé                | #13      |
+| E5 Back-office : dossiers      | Terminé, PR à ouvrir | à ouvrir |
+| E5 Back-office : le reste      | À faire              |          |
+| E4 puis E6                     | À faire              |          |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -103,17 +105,22 @@ files de ses services.
 en direct. L'opérateur fait numériser les pièces et les consulte. Le citoyen relit, donne son accord, puis
 voit son numéro de dossier. Un dossier incomplet se sauvegarde et se reprend dans une autre session.
 
+**E5 Back-office, dossiers.** L'administration voit ses dossiers à traiter, consulte les réponses et les
+pièces, accepte ou refuse avec un motif, puis ajoute le document à remettre au citoyen. Le superviseur y
+accède pour ses services.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Le 25 décembre 2026. Les lots E2 et E3 ne changent pas le code de l'API : les contrôles marqués E2 ou B9 n'ont
-pas été relancés.
+Le 25 décembre 2026. Les contrôles marqués E2, E3 ou B9 n'ont pas été relancés pour le lot E5.
 
 | Contrôle                                                          | Lot | Résultat     |
 | ----------------------------------------------------------------- | --- | ------------ |
-| Format, lint, types et tests unitaires                            | E3  | Réussi       |
-| Tests d'intégration avec PostgreSQL                               | E3  | 135 sur 135  |
+| Format, lint, types et tests unitaires                            | E5  | Réussi       |
+| Tests d'intégration avec PostgreSQL                               | E5  | 136 sur 136  |
+| Traitement d'un dossier au navigateur, jusqu'au document délivré  | E5  | Réussi       |
+| Accessibilité du traitement des dossiers (contrôle automatique)   | E5  | Aucun défaut |
 | Démarche complète au navigateur, du choix au récépissé            | E3  | Réussie      |
 | Coupure, sauvegarde, reprise et collègue invité au navigateur     | E3  | Réussis      |
 | Accessibilité des écrans E3 (contrôle automatique)                | E3  | Aucun défaut |
@@ -131,7 +138,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **Écrans métier**, lots E5, E4 et E6, puis les écarts notés dans [Écrans](ecrans.md).
+- **Écrans métier**, fin du lot E5, puis E4 et E6, puis les écarts notés dans [Écrans](ecrans.md).
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.

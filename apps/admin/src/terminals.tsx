@@ -117,7 +117,7 @@ export function Terminals() {
                             <Button
                               variant="secondary"
                               aria-pressed={chosen}
-                              aria-label={`Voir seulement les bornes de ${center.name}`}
+                              aria-label={chosen ? undefined : `Ses bornes : ${center.name}`}
                               onClick={() => setParams(chosen ? {} : { centre: center.id })}
                             >
                               {chosen ? 'Toutes les bornes' : 'Ses bornes'}

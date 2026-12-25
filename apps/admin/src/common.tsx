@@ -246,20 +246,22 @@ export function SecretDialog({
         {Object.entries(values).map(([name, value]) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd className="cp-reference">{value}</dd>
-            <Button
-              variant="secondary"
-              icon="content_copy"
-              aria-label={`Copier : ${name}`}
-              onClick={() =>
-                void navigator.clipboard.writeText(value).then(
-                  () => setCopied(name),
-                  () => setCopied(null),
-                )
-              }
-            >
-              {copied === name ? 'Copié' : 'Copier'}
-            </Button>
+            <dd>
+              <span className="cp-reference">{value}</span>
+              <Button
+                variant="secondary"
+                icon="content_copy"
+                aria-label={`Copier : ${name}`}
+                onClick={() =>
+                  void navigator.clipboard.writeText(value).then(
+                    () => setCopied(name),
+                    () => setCopied(null),
+                  )
+                }
+              >
+                {copied === name ? 'Copié' : 'Copier'}
+              </Button>
+            </dd>
           </div>
         ))}
       </dl>

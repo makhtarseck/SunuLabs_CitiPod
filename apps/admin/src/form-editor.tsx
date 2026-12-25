@@ -259,6 +259,7 @@ function Editor({
           </div>
           {field ? (
             <FieldProperties
+              // Chaque champ s'ouvre avec ses propres réglages dépliés.
               key={`${place.section}-${place.field}`}
               {...properties}
               field={field}

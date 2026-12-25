@@ -88,7 +88,7 @@ export function StaffAccounts() {
   const state = params.get('etat') ?? '';
   const nameOf = (value: string | null) =>
     value === null
-      ? 'Toutes (mutualisé)'
+      ? 'Aucune'
       : (administrations.data?.find((item) => item.id === value)?.name ?? '');
   const shown = (items: readonly Staff[]) =>
     byName(items, ({ displayName }) => displayName).filter(
@@ -218,21 +218,25 @@ function RolesField({
 }) {
   return (
     <FieldGroup label="Rôles" required error={error}>
-      {ROLES.filter((role) => allowed.includes(role) || value.includes(role)).map((role) => (
-        <Check
-          key={role}
-          type="checkbox"
-          label={ROLE_NAMES[role]}
-          disabled={!allowed.includes(role)}
-          checked={value.includes(role)}
-          // L'ordre reste celui de la liste : seul un vrai changement compte.
-          onChange={(event) =>
-            onChange(
-              ROLES.filter((item) => (item === role ? event.target.checked : value.includes(item))),
-            )
-          }
-        />
-      ))}
+      <div className="desk__checks">
+        {ROLES.filter((role) => allowed.includes(role) || value.includes(role)).map((role) => (
+          <Check
+            key={role}
+            type="checkbox"
+            label={ROLE_NAMES[role]}
+            disabled={!allowed.includes(role)}
+            checked={value.includes(role)}
+            // L'ordre reste celui de la liste : seul un vrai changement compte.
+            onChange={(event) =>
+              onChange(
+                ROLES.filter((item) =>
+                  item === role ? event.target.checked : value.includes(item),
+                ),
+              )
+            }
+          />
+        ))}
+      </div>
     </FieldGroup>
   );
 }
@@ -248,22 +252,24 @@ function LanguagesField({
 }) {
   return (
     <FieldGroup label="Langues parlées" help="Un citoyen est mis en relation dans sa langue.">
-      {LANGUAGE_CODES.map((code) => (
-        <Check
-          key={code}
-          type="checkbox"
-          label={LANGUAGE_NAMES[code]}
-          disabled={disabled}
-          checked={value.includes(code)}
-          onChange={(event) =>
-            onChange(
-              LANGUAGE_CODES.filter((item) =>
-                item === code ? event.target.checked : value.includes(item),
-              ),
-            )
-          }
-        />
-      ))}
+      <div className="desk__checks">
+        {LANGUAGE_CODES.map((code) => (
+          <Check
+            key={code}
+            type="checkbox"
+            label={LANGUAGE_NAMES[code]}
+            disabled={disabled}
+            checked={value.includes(code)}
+            onChange={(event) =>
+              onChange(
+                LANGUAGE_CODES.filter((item) =>
+                  item === code ? event.target.checked : value.includes(item),
+                ),
+              )
+            }
+          />
+        ))}
+      </div>
     </FieldGroup>
   );
 }

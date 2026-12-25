@@ -1,5 +1,6 @@
 import type { FieldType, FormDefinition, FormField, PREFILL_SOURCES } from '@citipod/shared';
 import { Button, Check, FieldGroup, SelectField, TextField } from '@citipod/ui';
+import { type ReactNode, useState } from 'react';
 import { freeCode, LocalizedField } from './common.js';
 import {
   type Condition,
@@ -86,40 +87,71 @@ export function FieldProperties({
       {isChoice(type) && <Options field={field} onChange={(options) => set({ options })} />}
       <Rules field={field} onChange={(rules) => set({ rules })} />
       <DefaultValue field={field} onChange={(defaultValue) => set({ defaultValue })} />
-      <LocalizedField
-        label="Aide"
-        help="Affichée sous le champ."
-        maxLength={500}
-        value={field.help}
-        onChange={(help) => set({ help })}
-      />
-      {!isFile && (
+      <Fold title="Aide et question lue" filled={!!field.help || !!field.voicePrompt}>
         <LocalizedField
-          label="Question lue au citoyen"
+          label="Aide"
+          help="Affichée sous le champ."
           maxLength={500}
-          value={field.voicePrompt}
-          onChange={(voicePrompt) => set({ voicePrompt })}
+          value={field.help}
+          onChange={(help) => set({ help })}
         />
-      )}
+        {!isFile && (
+          <LocalizedField
+            label="Question lue au citoyen"
+            maxLength={500}
+            value={field.voicePrompt}
+            onChange={(voicePrompt) => set({ voicePrompt })}
+          />
+        )}
+      </Fold>
       {!isFile && type !== 'confirmation' && (
-        <Prefill field={field} onChange={(prefill) => set({ prefill })} />
+        <Fold title="Préremplissage" filled={!!field.prefill}>
+          <Prefill field={field} onChange={(prefill) => set({ prefill })} />
+        </Fold>
       )}
-      <Conditions
-        definition={definition}
-        place={place}
-        value={field.visibleWhen ?? []}
-        onChange={(visibleWhen) => set({ visibleWhen })}
-      />
-      <TextField
-        label="Identifiant technique"
-        help="Nom du champ pour le système de l’administration."
-        maxLength={40}
-        autoComplete="off"
-        spellCheck={false}
-        value={field.key}
-        onChange={(event) => onChange(renameField(definition, place, event.target.value))}
-      />
+      <Fold title="Afficher sous condition" filled={!!field.visibleWhen}>
+        <Conditions
+          definition={definition}
+          place={place}
+          value={field.visibleWhen ?? []}
+          onChange={(visibleWhen) => set({ visibleWhen })}
+        />
+      </Fold>
+      <Fold title="Réglage technique" filled={false}>
+        <TextField
+          label="Identifiant technique"
+          help="Nom du champ pour le système de l’administration."
+          maxLength={40}
+          autoComplete="off"
+          spellCheck={false}
+          value={field.key}
+          onChange={(event) => onChange(renameField(definition, place, event.target.value))}
+        />
+      </Fold>
     </div>
+  );
+}
+
+/** Réglage secondaire, replié tant qu'il ne sert pas. */
+function Fold({
+  title,
+  filled,
+  children,
+}: {
+  title: string;
+  filled: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(filled);
+  return (
+    <details
+      className="editor__fold"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{title}</summary>
+      <div className="desk__form">{children}</div>
+    </details>
   );
 }
 
@@ -381,7 +413,7 @@ function Prefill({
   onChange: (prefill: NonNullable<FormField['prefill']>) => void;
 }) {
   return (
-    <FieldGroup label="Préremplissage" help="Le citoyen vérifie toujours la valeur proposée.">
+    <FieldGroup label="D’où vient la valeur" help="Le citoyen vérifie toujours la valeur proposée.">
       {SOURCES.map(({ source, label, names }) => {
         const current = prefill.find((item) => item.source === source)?.name ?? '';
         // Un nom inconnu ici, posé par l'API, reste affiché et conservé.

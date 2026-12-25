@@ -12,7 +12,7 @@ import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
 import type { Principal } from '../src/auth/principal.js';
 import { Roles } from '../src/auth/roles.decorator.js';
 import { RolesGuard } from '../src/auth/roles.guard.js';
-import { RealtimeGateway, terminalRoom } from '../src/realtime/realtime.gateway.js';
+import { RealtimeGateway, serviceRoom, terminalRoom } from '../src/realtime/realtime.gateway.js';
 import { TerminalPresence } from '../src/realtime/terminal-presence.service.js';
 
 @WebSocketGateway()
@@ -24,7 +24,12 @@ class ProtectedGateway {
   }
 }
 
-const staff = { userId: 'u1', administrationId: null, administrationIds: [], serviceIds: [] };
+const staff = {
+  userId: 'u1',
+  administrationId: null,
+  administrationIds: [],
+  serviceIds: ['s1'],
+};
 const principals: Record<string, Principal> = {
   operator: { kind: 'staff', roles: ['operator'], ...staff },
   technician: { kind: 'staff', roles: ['technician'], ...staff },
@@ -52,6 +57,9 @@ const presence: string[] = [];
       useValue: {
         set: async ({ terminalId }: { terminalId: string }, status: string) => {
           presence.push(`${terminalId}:${status}`);
+        },
+        beat: async (items: Principal[]) => {
+          for (const item of items) if (item.kind === 'staff') presence.push(item.userId);
         },
       },
     },
@@ -133,6 +141,18 @@ describe('passerelle Socket.IO', () => {
     for (const socket of sockets) socket.disconnect();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(presence).toContain('t1:OFFLINE');
+  });
+
+  it('prévient le personnel habilité sur le service, mais pas les bornes', async () => {
+    const [operator, terminal] = await Promise.all([connected('operator'), connected('terminal')]);
+    let leaked = false;
+    terminal.on('queue.changed', () => (leaked = true));
+    const received = once(operator, 'queue.changed');
+    // La salle est rejointe juste après la connexion.
+    while (!presence.includes('u1')) await new Promise((resolve) => setTimeout(resolve, 10));
+    gateway.emit([serviceRoom('s1')], 'queue.changed', { serviceId: 's1' });
+    expect(await received).toEqual({ serviceId: 's1' });
+    expect(leaked).toBe(false);
   });
 
   it('coupe la connexion quand le jeton expire', async () => {

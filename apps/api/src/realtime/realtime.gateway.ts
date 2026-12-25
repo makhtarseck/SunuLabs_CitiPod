@@ -1,5 +1,5 @@
 import { pingSchema, type PongPayload, WS_EVENTS } from '@citipod/shared';
-import { Logger } from '@nestjs/common';
+import { Logger, type OnModuleDestroy } from '@nestjs/common';
 import {
   type OnGatewayConnection,
   type OnGatewayDisconnect,
@@ -18,9 +18,14 @@ import { TerminalPresence } from './terminal-presence.service.js';
 
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 200;
+/** Nettement plus court que le délai au-delà duquel une identité est considérée absente. */
+const BEAT_MS = 10_000;
 
 export const userRoom = (userId: string) => `user:${userId}`;
 export const terminalRoom = (terminalId: string) => `terminal:${terminalId}`;
+
+/** Personnel habilité sur un service. */
+export const serviceRoom = (serviceId: string) => `service:${serviceId}`;
 
 export function roomOf(principal: Principal): string {
   return principal.kind === 'staff'
@@ -30,8 +35,11 @@ export function roomOf(principal: Principal): string {
 
 /** Point d'entrée temps réel. Aucune connexion anonyme : le jeton est vérifié à l'ouverture. */
 @WebSocketGateway()
-export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class RealtimeGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy
+{
   private readonly logger = new Logger(RealtimeGateway.name);
+  private timer?: NodeJS.Timeout;
 
   @WebSocketServer()
   private readonly server!: Server;
@@ -42,6 +50,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   ) {}
 
   afterInit(server: Server): void {
+    this.timer = setInterval(() => void this.beat(this.connected()), BEAT_MS);
     server.use((socket, next) => {
       const token: unknown = socket.handshake.auth.token;
       if (typeof token !== 'string') return next(new Error('unauthorized'));
@@ -54,6 +63,10 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
         () => next(new Error('unauthorized')),
       );
     });
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.timer);
   }
 
   async handleConnection(socket: Socket): Promise<void> {
@@ -69,7 +82,13 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     socket.once('disconnect', () => clearTimeout(timer));
 
     await socket.join(roomOf(principal));
-    if (principal.kind === 'terminal') await this.updatePresence(principal, 'ONLINE');
+    if (principal.kind === 'terminal') {
+      await this.updatePresence(principal, 'ONLINE');
+      return;
+    }
+    // Signaux sans contenu : une habilitation retirée depuis ne révèle rien.
+    await socket.join(principal.serviceIds.map(serviceRoom));
+    await this.beat([principal]);
   }
 
   async handleDisconnect(socket: Socket): Promise<void> {
@@ -82,6 +101,11 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     } catch {
       this.logger.warn('Présence de la borne non mise à jour');
     }
+  }
+
+  /** Prévient des salons, sur toutes les instances de l'API. */
+  emit(rooms: string[], event: string, payload: object): void {
+    this.server.to(rooms).emit(event, payload);
   }
 
   /** Coupe toutes les connexions d'une identité, sur toutes les instances de l'API. */
@@ -98,6 +122,21 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       event: WS_EVENTS.PONG,
       data: { sentAt: result.data.sentAt, receivedAt: Date.now() },
     };
+  }
+
+  /** Identités connectées à cette instance ; chaque instance signale les siennes. */
+  private connected(): Principal[] {
+    return [...this.server.sockets.sockets.values()].flatMap(
+      (socket) => socketPrincipal(socket) ?? [],
+    );
+  }
+
+  private async beat(principals: readonly Principal[]): Promise<void> {
+    try {
+      await this.presence.beat(principals);
+    } catch {
+      this.logger.warn('Signe de vie non enregistré');
+    }
   }
 
   private limitRate(socket: Socket): void {

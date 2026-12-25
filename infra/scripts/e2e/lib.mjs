@@ -1,6 +1,11 @@
 // Outils communs aux vérifications de bout en bout, à travers Nginx.
 import { createHash, randomBytes } from 'node:crypto';
 import http from 'node:http';
+import { createRequire } from 'node:module';
+import { setTimeout as delay } from 'node:timers/promises';
+
+// Client officiel, déjà présent dans l'image de développement de l'API.
+const { io } = createRequire('/repo/apps/api/package.json')('socket.io-client');
 
 export const env = process.env;
 let failed = false;
@@ -121,64 +126,51 @@ export async function send(method, path, token, status, body) {
   return answer.text ? JSON.parse(answer.text) : null;
 }
 
-/** Dialogue Socket.IO minimal, en WebSocket pur, à travers Nginx. */
-export function pingPong(origin, token) {
-  return new Promise((resolve, reject) => {
-    const url = new URL('/socket.io/?EIO=4&transport=websocket', env.PUBLIC_API_URL);
-    const request = http.request({
-      host: '127.0.0.1',
-      port: 8080,
-      path: url.pathname + url.search,
-      headers: {
-        Host: url.host,
-        Origin: origin,
-        Connection: 'Upgrade',
-        Upgrade: 'websocket',
-        'Sec-WebSocket-Version': '13',
-        'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
-      },
-    });
-    const timer = setTimeout(() => {
-      request.destroy();
-      reject(new Error('pas de réponse en 5 s'));
-    }, 5_000);
-    const finish = (settle, value) => {
-      clearTimeout(timer);
-      request.destroy();
-      settle(value);
-    };
-    const send = (socket, text) => {
-      const data = Buffer.from(text);
-      const mask = randomBytes(4);
-      socket.write(
-        Buffer.concat([
-          data.length < 126
-            ? Buffer.from([0x81, 0x80 | data.length])
-            : Buffer.from([0x81, 0x80 | 126, data.length >> 8, data.length & 0xff]),
-          mask,
-          data.map((byte, index) => byte ^ mask[index % 4]),
-        ]),
-      );
-    };
-    request.on('response', (response) =>
-      finish(reject, new Error(`connexion refusée (HTTP ${response.statusCode})`)),
-    );
-    request.on('error', (error) => finish(reject, error));
-    request.on('upgrade', (_response, socket, head) => {
-      let received = '';
-      const read = (chunk) => {
-        received += chunk.toString('latin1');
-        if (received.includes('42["pong"')) finish(resolve, undefined);
-        else if (received.includes('40{')) send(socket, '42["ping",{"sentAt":1}]');
-        else if (received.includes('44{')) finish(reject, new Error('non autorisé'));
-        else if (received.includes('0{')) send(socket, `40${JSON.stringify({ token })}`);
-      };
-      socket.on('data', read);
-      socket.on('error', () => {});
-      if (head.length) read(head);
-    });
-    request.end();
+/** Connexion temps réel ouverte et tenue, en WebSocket pur, à travers Nginx. */
+export function connect(origin, token) {
+  const socket = io('http://127.0.0.1:8080', {
+    transports: ['websocket'],
+    forceNew: true,
+    reconnection: false,
+    timeout: 5_000,
+    auth: { token },
+    extraHeaders: { Host: new URL(env.PUBLIC_API_URL).host, Origin: origin },
   });
+  return new Promise((resolve, reject) => {
+    socket.once('connect', () => resolve(socket));
+    socket.once('connect_error', (error) => {
+      socket.disconnect();
+      reject(new Error(error.message === 'unauthorized' ? 'non autorisé' : 'connexion refusée'));
+    });
+  });
+}
+
+export async function pingPong(origin, token) {
+  const socket = await connect(origin, token);
+  try {
+    const pong = new Promise((resolve) => socket.once('pong', resolve));
+    socket.emit('ping', { sentAt: 1 });
+    await Promise.race([
+      pong,
+      delay(5_000, undefined, { ref: false }).then(() => {
+        throw new Error('pas de réponse en 5 s');
+      }),
+    ]);
+  } finally {
+    socket.disconnect();
+  }
+}
+
+/** Relit jusqu'à obtenir l'état attendu. */
+export async function waitFor(read, expected, seconds) {
+  const end = Date.now() + seconds * 1_000;
+  let last;
+  do {
+    last = await read();
+    if (last === expected) return;
+    await delay(500);
+  } while (Date.now() < end);
+  throw new Error(`${last} au lieu de ${expected} après ${seconds} s`);
 }
 
 export function finish() {

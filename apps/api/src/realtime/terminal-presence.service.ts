@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { Actor, TerminalPrincipal } from '../auth/principal.js';
+import type { Actor, Principal, TerminalPrincipal } from '../auth/principal.js';
 import { ScopedDatabase } from '../database/scoped-database.service.js';
 import { AuditService } from '../modules/audit/audit.service.js';
 
-/** État en ligne ou hors ligne des bornes, déduit de leur connexion temps réel. */
+/** Présence des bornes et du personnel, déduite de leur connexion temps réel. */
 @Injectable()
 export class TerminalPresence {
   constructor(
@@ -30,6 +30,21 @@ export class TerminalPresence {
         resourceType: 'Terminal',
         resourceId: principal.terminalId,
       });
+    });
+  }
+
+  /** Signe de vie des connexions ouvertes. La base permet de survivre à un arrêt brutal de l'API. */
+  async beat(principals: readonly Principal[]): Promise<void> {
+    const users = principals.flatMap((item) => (item.kind === 'staff' ? [item.userId] : []));
+    const terminals = principals.flatMap((item) =>
+      item.kind === 'terminal' ? [item.terminalId] : [],
+    );
+    if (users.length + terminals.length === 0) return;
+    const data = { lastSeenAt: new Date() };
+    await this.db.asSystem(async (tx) => {
+      if (users.length) await tx.user.updateMany({ where: { id: { in: users } }, data });
+      if (terminals.length)
+        await tx.terminal.updateMany({ where: { id: { in: terminals } }, data });
     });
   }
 }

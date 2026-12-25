@@ -23,5 +23,8 @@ docker run --rm --network "$name" --memory 2g -w /repo/apps/api \
   citipod-checks sh -c '
     pnpm --dir /repo turbo run generate build --filter=@citipod/api --output-logs=errors-only &&
     DATABASE_URL=$OWNER_DATABASE_URL node_modules/.bin/prisma migrate deploy >/dev/null &&
+    { DATABASE_URL=$OWNER_DATABASE_URL node_modules/.bin/prisma migrate diff --exit-code \
+        --from-config-datasource --to-schema prisma/schema.prisma ||
+      { echo "Les migrations ne correspondent pas à schema.prisma"; exit 1; }; } &&
     NODE_OPTIONS="--experimental-vm-modules --disable-warning=ExperimentalWarning" \
       node_modules/.bin/jest --config jest.integration.config.js --runInBand'

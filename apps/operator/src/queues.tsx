@@ -34,7 +34,7 @@ export function WaitingList() {
       }
     >
       {error && <Notice status="error" title="File d’attente non mise à jour" />}
-      {data && items.length === 0 && <p>Personne n’attend.</p>}
+      {data && items.length === 0 && <p>Personne n’attend pour vos services.</p>}
       <ul className="waiting">
         {items.map((item) => (
           <li key={item.id}>

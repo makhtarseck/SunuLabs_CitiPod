@@ -365,7 +365,7 @@ describe('réponses lues par les écrans', () => {
     expect(operatorStatusSchema.parse(status).session?.operator?.id).toBe(operator.id);
     colleaguesSchema.parse(await received(sessions.colleagues(operator)));
 
-    const supervisor = staffActor('supervisor');
+    const supervisor = staffActor('supervisor', service.administrationId);
     const list = await received(sessions.list(supervisor, { limit: 100, state: 'QUEUED' }));
     expect(sessionListSchema.parse(list).items.map(({ id }) => id)).toContain(waiting.session.id);
     expect(queuesSchema.parse(await received(queues.overview(supervisor)))).not.toEqual([]);

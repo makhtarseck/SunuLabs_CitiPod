@@ -276,6 +276,22 @@ html {
   gap: 1rem;
 }
 
+.kiosk__success {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  color: var(--cp-primary);
+  background: var(--cp-success-soft);
+  border: 2px solid var(--cp-success);
+  border-radius: var(--cp-radius-lg);
+  text-align: center;
+}
+
+.kiosk__success .cp-reference {
+  font-size: var(--cp-text-lg);
+}
+
 .kiosk__center {
   display: grid;
   justify-items: center;

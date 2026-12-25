@@ -1,10 +1,11 @@
-import { localize } from '@citipod/shared';
+import { isAssisted, localize, type SessionView } from '@citipod/shared';
 import { Button, Card, Dialog, Notice, useAction } from '@citipod/ui';
 import { CallView } from '@citipod/ui/video';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Steps } from '../layout.js';
 import { Requirements } from './browse.js';
+import { FormPanel } from './form.js';
 import type { SessionScreenProps } from './waiting.js';
 
 const INTERRUPTED = {
@@ -12,6 +13,8 @@ const INTERRUPTED = {
   CONNECTION_LOST: 'call.recovering',
   SESSION_RECOVERY: 'call.recovering',
 } as const;
+
+const SENT: readonly SessionView['state'][] = ['SUBMISSION', 'DOCUMENT_DELIVERY'];
 
 export function CallScreen({ session, service, onChange }: SessionScreenProps) {
   const { t, i18n } = useTranslation();
@@ -36,6 +39,8 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
     }),
     [t],
   );
+  // Après le dépôt, seul l'opérateur peut terminer.
+  const submitted = SENT.includes(session.state);
   const interruption = INTERRUPTED[session.state as keyof typeof INTERRUPTED];
   const name = session.service
     ? localize(session.service.name, i18n.resolvedLanguage ?? 'fr')
@@ -43,7 +48,7 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
 
   return (
     <>
-      <Steps current={3} />
+      <Steps current={submitted ? 4 : 3} />
       <div>
         <h1>{t('call.title')}</h1>
         <p>
@@ -61,10 +66,16 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
           onEnd={() => setLeaving(true)}
         />
         <div className="kiosk__panel">
-          <Card title={t('call.guideTitle')}>
-            <p>{t('call.guide')}</p>
-          </Card>
-          {service && <Requirements service={service} />}
+          {session.state === 'CONNECTED' && (
+            <>
+              <Card title={t('call.guideTitle')}>
+                <p>{t('call.guide')}</p>
+              </Card>
+              {service && <Requirements service={service} />}
+            </>
+          )}
+          {/* Après une coupure, quelqu'un d'autre a pu s'installer : rien ne reste affiché. */}
+          {isAssisted(session.state) && <FormPanel session={session} />}
         </div>
       </div>
       {leaving && (
@@ -76,13 +87,15 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
               <Button variant="secondary" onClick={() => setLeaving(false)}>
                 {t('call.stay')}
               </Button>
-              <Button variant="danger" disabled={end.busy} onClick={() => end.run()}>
-                {t('call.leave')}
-              </Button>
+              {!submitted && (
+                <Button variant="danger" disabled={end.busy} onClick={() => end.run()}>
+                  {t('call.leave')}
+                </Button>
+              )}
             </>
           }
         >
-          <p>{t('call.leaveHint')}</p>
+          <p>{t(submitted ? 'call.submitted' : 'call.leaveHint')}</p>
           {end.error && (
             <Notice
               status="error"

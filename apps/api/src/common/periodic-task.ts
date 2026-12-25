@@ -12,7 +12,7 @@ export abstract class PeriodicTask implements OnApplicationBootstrap, OnModuleDe
     private readonly intervalMs: number,
   ) {}
 
-  protected abstract run(): Promise<void>;
+  abstract run(): Promise<void>;
 
   onApplicationBootstrap(): void {
     this.schedule(this.firstDelayMs);

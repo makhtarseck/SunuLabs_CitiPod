@@ -1,3 +1,4 @@
+import { FORM_HOLDERS } from './forms.js';
 import { SESSION_STATES } from './session.js';
 import { z } from './zod.js';
 
@@ -9,6 +10,8 @@ export const WS_EVENTS = {
   SESSION_CHANGED: 'session.changed',
   /** Vers le personnel du service : relire les files. */
   QUEUE_CHANGED: 'queue.changed',
+  /** Vers les participants d'une session : saisie, contrôle ou étape du formulaire. */
+  FORM_CHANGED: 'form.changed',
 } as const;
 
 export const pingSchema = z.strictObject({ sentAt: z.number().int().nonnegative() });
@@ -30,3 +33,23 @@ export type SessionChanged = z.infer<typeof sessionChangedSchema>;
 
 export const queueChangedSchema = z.strictObject({ serviceId: z.uuid() });
 export type QueueChanged = z.infer<typeof queueChangedSchema>;
+
+/**
+ * Contient les valeurs modifiées, pour un affichage immédiat des deux côtés. Si `revision` ne suit
+ * pas celle déjà connue, le client a manqué un message : il relit le formulaire.
+ */
+export const formChangedSchema = z.strictObject({
+  formId: z.uuid(),
+  revision: z.number().int().positive(),
+  holder: z.enum(FORM_HOLDERS),
+  confirmed: z.boolean(),
+  values: z.record(
+    z.string(),
+    z.strictObject({
+      value: z.unknown(),
+      source: z.string(),
+      revision: z.number().int().positive(),
+    }),
+  ),
+});
+export type FormChanged = z.infer<typeof formChangedSchema>;

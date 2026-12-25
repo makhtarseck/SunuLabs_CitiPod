@@ -1,3 +1,4 @@
+import { type FormDefinition, formDefinitionSchema } from '@citipod/shared';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '#prisma/client.js';
 
@@ -36,6 +37,113 @@ async function upsertService(
   return service;
 }
 
+/** Formulaire de démonstration : une condition, une règle de date, une confirmation. */
+const NAISSANCE = {
+  sections: [
+    {
+      key: 'demandeur',
+      title: { fr: 'Demandeur', en: 'Applicant' },
+      fields: [
+        {
+          key: 'lastName',
+          type: 'text',
+          label: { fr: 'Nom', en: 'Last name' },
+          voicePrompt: { fr: 'Quel est votre nom de famille ?', en: 'What is your last name?' },
+          required: true,
+          rules: { format: 'letters', maxLength: 80 },
+          prefill: [{ source: 'IDENTITY_DOCUMENT', name: 'lastName' }],
+        },
+        {
+          key: 'firstName',
+          type: 'text',
+          label: { fr: 'Prénoms', en: 'First names' },
+          required: true,
+          rules: { format: 'letters', maxLength: 120 },
+          prefill: [{ source: 'IDENTITY_DOCUMENT', name: 'firstName' }],
+        },
+        {
+          key: 'birthDate',
+          type: 'date',
+          label: { fr: 'Date de naissance', en: 'Date of birth' },
+          required: true,
+          rules: { notFuture: true },
+          prefill: [{ source: 'IDENTITY_DOCUMENT', name: 'birthDate' }],
+        },
+        { key: 'phone', type: 'phone', label: { fr: 'Téléphone', en: 'Phone' } },
+      ],
+    },
+    {
+      key: 'demande',
+      title: { fr: 'Demande', en: 'Request' },
+      fields: [
+        {
+          key: 'copies',
+          type: 'number',
+          label: { fr: 'Nombre d’exemplaires', en: 'Number of copies' },
+          required: true,
+          rules: { integer: true, min: 1, max: 5 },
+          defaultValue: 1,
+        },
+        {
+          key: 'reason',
+          type: 'select',
+          label: { fr: 'Motif', en: 'Reason' },
+          required: true,
+          options: [
+            {
+              value: 'administratif',
+              label: { fr: 'Démarche administrative', en: 'Administrative' },
+            },
+            { value: 'scolaire', label: { fr: 'Inscription scolaire', en: 'School enrolment' } },
+            { value: 'autre', label: { fr: 'Autre', en: 'Other' } },
+          ],
+        },
+        {
+          key: 'reasonDetail',
+          type: 'text',
+          label: { fr: 'Précisez le motif', en: 'Specify the reason' },
+          required: true,
+          visibleWhen: [{ field: 'reason', operator: 'equals', value: 'autre' }],
+        },
+        {
+          key: 'certified',
+          type: 'confirmation',
+          label: {
+            fr: 'Je certifie l’exactitude de ces informations',
+            en: 'I certify that this information is accurate',
+          },
+          required: true,
+        },
+      ],
+    },
+  ],
+};
+
+async function upsertForm(
+  service: { id: string; administrationId: string },
+  code: string,
+  name: Record<string, string>,
+  definition: FormDefinition,
+) {
+  const { id: serviceId, administrationId } = service;
+  const template = await prisma.formTemplate.upsert({
+    where: { administrationId_code: { administrationId, code } },
+    update: {},
+    create: { administrationId, serviceId, code, name },
+  });
+  if (await prisma.formVersion.count({ where: { templateId: template.id } })) return;
+  await prisma.formVersion.create({
+    data: {
+      administrationId,
+      templateId: template.id,
+      version: 1,
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      definition: JSON.parse(JSON.stringify(definition)),
+    },
+  });
+}
+
 async function main() {
   const etatCivil = await upsertAdministration('DEMO-ETAT-CIVIL', 'État civil (démo)');
   const justice = await upsertAdministration('DEMO-JUSTICE', 'Justice (démo)');
@@ -51,6 +159,13 @@ async function main() {
     name: { fr: 'Casier judiciaire', en: 'Criminal record' },
     routingMode: 'SHARED',
   });
+
+  await upsertForm(
+    naissance,
+    'demande-extrait-naissance',
+    { fr: 'Demande d’extrait de naissance', en: 'Birth certificate request' },
+    formDefinitionSchema.parse(NAISSANCE),
+  );
 
   const center = await prisma.center.upsert({
     where: { code: 'DEMO-CENTRE-01' },

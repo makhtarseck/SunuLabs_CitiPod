@@ -88,17 +88,17 @@ export class SessionEngine {
 
   // --- Lecture ------------------------------------------------------------
 
-  ofTerminal({ tx }: Unit, terminalId: string): Promise<Session | null> {
+  ofTerminal({ tx }: Pick<Unit, 'tx'>, terminalId: string): Promise<Session | null> {
     return tx.session.findFirst({ where: { terminalId, endedAt: null } });
   }
 
-  ofOperator({ tx }: Unit, operatorId: string): Promise<Session | null> {
+  ofOperator({ tx }: Pick<Unit, 'tx'>, operatorId: string): Promise<Session | null> {
     return tx.session.findFirst({
       where: { operatorId, endedAt: null, state: { not: 'SESSION_CLOSING' } },
     });
   }
 
-  ofGuest({ tx }: Unit, guestId: string): Promise<Session | null> {
+  ofGuest({ tx }: Pick<Unit, 'tx'>, guestId: string): Promise<Session | null> {
     return tx.session.findFirst({ where: { guestId, endedAt: null } });
   }
 

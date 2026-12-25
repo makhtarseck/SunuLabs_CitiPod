@@ -59,7 +59,7 @@ verify: ## Vérifie la pile démarrée : santé, connexion, rôles, WebSocket
 	@sh infra/scripts/verify.sh
 
 e2e: ## Scénarios métier sur la pile démarrée ; ils y créent des données fictives
-	@for s in administration sessions video; do echo "== $$s"; sh infra/scripts/verify.sh $$s || exit 1; done
+	@for s in administration sessions video forms; do echo "== $$s"; sh infra/scripts/verify.sh $$s || exit 1; done
 
 test: ## Lint, types et tests de tout le dépôt, en parallèle
 	@$(MAKE) --no-print-directory -j4 --output-sync=target test-node $(PY_SERVICES:%=test-%)

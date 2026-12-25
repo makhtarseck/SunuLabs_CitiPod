@@ -1,9 +1,21 @@
-import { CASE_STATUSES, COMMAND_STATUSES, FORM_HOLDERS, SESSION_STATES } from '@citipod/shared';
+import {
+  CASE_STATUSES,
+  COMMAND_STATUSES,
+  FORM_HOLDERS,
+  SESSION_STATES,
+  TRANSMISSION_STATUSES,
+} from '@citipod/shared';
 import { scopeOf } from '../src/auth/principal.js';
 import { resolveRequestId, safePath } from '../src/common/logging.js';
 import { detectType, newReference, parseReference } from '../src/modules/cases/case-policy.js';
 import { renderReceipt } from '../src/modules/cases/receipt.js';
-import { CaseStatus, CommandStatus, FormHolder, SessionState } from '#prisma/enums.js';
+import {
+  CaseStatus,
+  CommandStatus,
+  FormHolder,
+  SessionState,
+  TransmissionStatus,
+} from '#prisma/enums.js';
 import { isOriginAllowed } from '../src/realtime/redis-io.adapter.js';
 
 describe('modèle de données', () => {
@@ -13,6 +25,10 @@ describe('modèle de données', () => {
 
   it('garde les mêmes statuts de commande que les contrats partagés', () => {
     expect(Object.values(CommandStatus)).toEqual([...COMMAND_STATUSES]);
+  });
+
+  it('garde les mêmes statuts d’envoi que les contrats partagés', () => {
+    expect(Object.values(TransmissionStatus)).toEqual([...TRANSMISSION_STATUSES]);
   });
 
   it('garde les mêmes détenteurs de formulaire que les contrats partagés', () => {

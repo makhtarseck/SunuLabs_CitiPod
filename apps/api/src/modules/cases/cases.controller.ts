@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { ATTACHMENT_TYPES } from '@citipod/shared';
+import { ATTACHMENT_TYPES, CASE_ROLES } from '@citipod/shared';
 import {
   Body,
   Controller,
@@ -195,7 +195,7 @@ export class OperatorCaseController {
 /** Dossiers déposés. Le super_admin gère la plateforme, pas les données des citoyens. */
 @ApiTags('dossiers')
 @ApiBearerAuth()
-@Roles('agency_admin', 'supervisor')
+@Roles(...CASE_ROLES)
 @Controller('v1/cases')
 export class CasesController {
   constructor(private readonly cases: CasesService) {}

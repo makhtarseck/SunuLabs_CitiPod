@@ -50,6 +50,9 @@ export function canReachCase(from: CaseStatus, to: CaseStatus): boolean {
   return false;
 }
 
+export const TRANSMISSION_STATUSES = ['PENDING', 'SENT', 'DONE', 'FAILED'] as const;
+export type TransmissionStatus = (typeof TRANSMISSION_STATUSES)[number];
+
 /** Taille maximale d'une pièce. Nginx applique la même limite sur la route de dépôt. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;

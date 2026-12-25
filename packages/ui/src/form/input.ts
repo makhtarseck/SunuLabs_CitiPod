@@ -12,6 +12,12 @@ export interface AddressInput {
   region: string;
 }
 
+/** Formulaire à lire : celui d'une session, ou celui d'un dossier déposé. */
+export interface FormContent {
+  definition: FormView['definition'];
+  values: Record<string, { value: unknown }>;
+}
+
 const two = (text: string) => text.padStart(2, '0');
 
 /** Valeur enregistrée, sous la forme que le champ affiche. */
@@ -64,7 +70,7 @@ export function fromInput(field: FormField, input: unknown): ParsedValue {
   }
 }
 
-export const valuesOf = (form: FormView): Record<string, unknown> =>
+export const valuesOf = (form: FormContent): Record<string, unknown> =>
   Object.fromEntries(Object.entries(form.values).map(([key, { value }]) => [key, value]));
 
 /** Pièces obligatoires qui manquent encore. */

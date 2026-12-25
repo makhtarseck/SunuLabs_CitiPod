@@ -60,7 +60,7 @@ export function QueueTable() {
   return (
     <Card title="Services">
       {error && <Notice status="error" title="Files non mises à jour" />}
-      <div className="table-scroll">
+      <div className="cp-table">
         <table>
           <thead>
             <tr>

@@ -166,6 +166,7 @@ describe('API HTTP', () => {
     await get('/v1/access/operator', await token(['operator'])).expect(204);
     await get('/v1/access/admin', await token(['operator'])).expect(403);
     await get('/v1/access/admin', await token(['agency_admin'])).expect(204);
+    await get('/v1/access/admin', await token(['supervisor'])).expect(204);
     await get('/v1/access/operator', await token(['technician'])).expect(403);
   });
 

@@ -21,28 +21,36 @@ Les écarts côté backend viennent après.
 
 ## Maquettes reçues
 
-| Maquette               | Application | Lot        |
-| ---------------------- | ----------- | ---------- |
-| `borne/01-accueil`     | Borne       | E2         |
-| `borne/02-demarche`    | Borne       | E2         |
-| `borne/03-attente`     | Borne       | E2         |
-| `borne/04-traitement`  | Borne       | E3, E4     |
-| `borne/05-recepisse`   | Borne       | E3, E4     |
-| `operateur/01-session` | Opérateur   | E2, E3, E4 |
-| `admin/01-supervision` | Back-office | E6         |
-| `admin/02-formulaires` | Back-office | E5         |
-| `admin/03-services`    | Back-office | E5         |
+| Maquette                     | Application | Lot        |
+| ---------------------------- | ----------- | ---------- |
+| `borne/01-accueil`           | Borne       | E2         |
+| `borne/02-demarche`          | Borne       | E2         |
+| `borne/03-attente`           | Borne       | E2         |
+| `borne/04-traitement`        | Borne       | E3, E4     |
+| `borne/05-recepisse`         | Borne       | E3, E4     |
+| `borne/06-accord-photo`      | Borne       | E4         |
+| `borne/07-confirmation`      | Borne       | E3, E4     |
+| `borne/08-coupure`           | Borne       | E4         |
+| `borne/09-hors-service`      | Borne       | E6         |
+| `borne/10-remise`            | Borne       | E4         |
+| `borne/11-suivi`             | Borne       | à décider  |
+| `operateur/01-session`       | Opérateur   | E2, E3, E4 |
+| `operateur/02-attente`       | Opérateur   | E2         |
+| `operateur/03-appel-entrant` | Opérateur   | E2         |
+| `operateur/04-transfert`     | Opérateur   | E2         |
+| `operateur/05-invitation`    | Opérateur   | E2         |
+| `admin/01-supervision`       | Back-office | E6         |
+| `admin/02-formulaires`       | Back-office | E5         |
+| `admin/03-services`          | Back-office | E5         |
+| `admin/04-dossiers`          | Back-office | E5         |
+| `admin/05-centres-bornes`    | Back-office | E5         |
+| `admin/06-comptes`           | Back-office | E5         |
+| `admin/07-files`             | Back-office | E5         |
 
 Les maquettes `admin/` ne sont pas dans Git : elles affichent un nom de personne, à remplacer.
 
-Maquettes attendues :
-
-- **Borne** : accord avant une photo, confirmation des données, coupure et reprise, borne hors
-  service, suivi de dossier, remise d'un document.
-- **Opérateur** : attente et disponibilité, appel entrant, transfert, invitation d'un collègue. Ces
-  écrans existent, construits avec la charte ; ils seront ajustés si les maquettes diffèrent.
-- **Back-office**, pour le prochain lot : liste et détail d'un dossier, centres et bornes, comptes du
-  personnel, files.
+Sans maquette, construits avec la charte : décisions sur un dossier, création d'un compte et d'une
+borne, liste des formulaires, administrations.
 
 ## Écarts à corriger côté backend, après les écrans
 
@@ -57,6 +65,12 @@ Maquettes attendues :
 | Recherche vocale à l'accueil     | La voix ne fonctionne que dans un formulaire ouvert                                | Une recherche dans le catalogue à partir de la voix              |
 | Journaux dans la supervision     | Les actions sont tracées, sans route pour les lire                                 | Une route de consultation, selon le rôle                         |
 | Détail des bornes en supervision | Ni latence réseau, ni état précis de la session                                    | Les ajouter, sans donnée du citoyen                              |
+
+| Suivi par le citoyen seul | L'opérateur consulte le dossier pour lui | Décider comment vérifier l'identité : le numéro ne suffit pas |
+| Actions sur un dossier | Ni réaffectation, ni message au citoyen, ni export | Décider lesquelles sont utiles à une administration |
+| Compteurs de dossiers | La liste ne donne pas de total par statut | Une route de comptage, sans donnée du citoyen |
+| Files d'attente | Une file par service, sans règle de débordement | Décider si plusieurs files et des priorités sont nécessaires |
+| Redémarrage d'une borne | Aucune commande de ce type | À étudier avec les vraies bornes |
 
 En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qui fonctionne.
 
@@ -93,12 +107,28 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 Limites avant E4 : un formulaire qui exige une photo ne peut pas être terminé, et le récépissé se lit à
 l'écran sans s'imprimer.
 
+## Comportement du traitement des dossiers
+
+- **Accès** : l'administrateur de l'agence et le superviseur, chacun pour ses dossiers. Le super
+  administrateur gère la plateforme et ne voit pas les données des citoyens.
+- **Liste sans nom de citoyen.** Le nom n'apparaît qu'à l'ouverture d'un dossier, qui est tracée. La
+  recherche se fait donc par numéro.
+- **À traiter** : du plus ancien au plus récent. Les autres listes commencent par le plus récent.
+- **Refus** : un motif est obligatoire, car il est transmis au citoyen.
+- **Administration connectée** : tant que son système suit le dossier, aucune décision n'est proposée
+  ici. Un envoi en échec peut être relancé, ou le dossier traité à la main.
+- **Document délivré** : un PDF par dossier ; le suivant le remplace.
+- **Actualisation** : la liste est relue toutes les 30 secondes.
+
 ## À retirer ou reporter
 
 | Élément des maquettes                   | Raison                                                          |
 | --------------------------------------- | --------------------------------------------------------------- |
 | Empreinte digitale                      | Hors du premier périmètre                                       |
 | Envoi par SMS                           | Aucun service d'envoi                                           |
+| Satisfaction du citoyen                 | Aucun avis n'est recueilli                                      |
+| « Prendre l'appel » dans la file        | L'affectation est automatique                                   |
+| Identité avant de décrocher             | Elle n'est pas encore connue, et la visio attend l'accord       |
 | Signature électronique                  | Pas de champ de ce type                                         |
 | « Synchronisé avec Odoo »               | Odoo est écarté                                                 |
 | « Actions de l'opérateur » sur la borne | Dans la console ; la borne montre seulement ce qui est en cours |

@@ -160,7 +160,7 @@ function Invitation({ session, onChange }: Props) {
 }
 
 const RequestFacts = ({ session }: { session: SessionView }) => (
-  <dl className="facts">
+  <dl className="cp-facts">
     <dt>Service</dt>
     <dd>{serviceOf(session)}</dd>
     <dt>Centre</dt>

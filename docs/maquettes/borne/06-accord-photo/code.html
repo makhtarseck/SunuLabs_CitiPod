@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accord avant photo — CitiPod</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent-gold': '#FACC15',
+        'on-accent-gold': '#191C19',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#064E29',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'badge-indigo-bg': '#E8E8FF',
+        'badge-indigo-fg': '#3730A3',
+        'badge-green-bg': '#DCFCE7',
+        'badge-green-fg': '#15803D',
+        'badge-amber-bg': '#FEF3C7',
+        'badge-amber-fg': '#B45309',
+        'badge-blue-bg': '#E0F2FE',
+        'badge-blue-fg': '#0369A1',
+        'badge-pink-bg': '#FCE7F3',
+        'badge-pink-fg': '#BE185D',
+        'badge-purple-bg': '#F3E8FF',
+        'badge-purple-fg': '#7E22CE',
+        'badge-orange-bg': '#FFEDD5',
+        'badge-orange-fg': '#C2410C',
+        'badge-cyan-bg': '#E0F2FE',
+        'badge-cyan-fg': '#0284C7',
+        'light-primary': '#064E29',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#003519',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#4C6451',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CEEAD1',
+        'light-on-secondary-container': '#064E29',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6F9F7',
+        'light-on-background': '#191C19',
+        'light-surface': '#F6F9F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4F0',
+        'light-surface-container': '#E6EFE9',
+        'light-surface-container-high': '#DCE5DA',
+        'light-on-surface': '#191C19',
+        'light-on-surface-variant': '#404941',
+        'light-outline': '#707970',
+        'light-outline-variant': '#C0C9BF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[1024px] flex flex-col justify-between antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <header class="relative bg-light-primary text-light-on-primary overflow-hidden">
+    <div class="relative z-10 px-gutter-xl py-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex flex-col items-start">
+          <svg class="w-24 h-7" viewBox="0 0 120 34" fill="none" aria-label="SunuCorp">
+            <path d="M12 10C28 2 48 2 64 9" stroke="#FACC15" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M44 9C52 6 60 6 68 10" stroke="#BA1A1A" stroke-width="2.5" stroke-linecap="round"></path>
+            <text x="4" y="28" fill="#FFFFFF" font-family="Poppins, sans-serif" font-weight="700" font-size="16">SunuCorp</text>
+          </svg>
+        </div>
+        <div class="w-px h-9 bg-light-on-primary opacity-30" aria-hidden="true"></div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-10 rounded-sm border border-light-on-primary flex flex-col items-center justify-center p-gutter-xs" aria-hidden="true">
+            <span class="material-symbols-outlined text-light-on-primary text-title-md">person</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-accent-gold leading-none">CitiPod</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary opacity-90">Guichet Administratif Numérique de Proximité</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <svg class="w-10 h-7 rounded-sm shadow-sm shrink-0" viewBox="0 0 36 24" aria-label="Drapeau du Sénégal">
+          <rect width="12" height="24" x="0" fill="#00853F"></rect>
+          <rect width="12" height="24" x="12" fill="#FDEF42"></rect>
+          <rect width="12" height="24" x="24" fill="#E31B23"></rect>
+          <polygon points="18,7 19.3,11 23.5,11 20.1,13.4 21.4,17.4 18,15 14.6,17.4 15.9,13.4 12.5,11 16.7,11" fill="#00853F"></polygon>
+        </svg>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-primary">Sénégal</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary opacity-90">Services publics à votre portée</span>
+        </div>
+      </div>
+    </div>
+    <div class="h-1.5 w-full bg-accent-gold"></div>
+  </header>
+
+  <main class="flex-1 px-gutter-xl py-gutter-lg flex flex-col justify-between gap-gutter-lg max-w-4xl w-full mx-auto">
+
+    <div class="flex items-center justify-between gap-gutter-md flex-wrap">
+      <a href="../traitement-demande/TraitementDemande.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-sm hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Retour</span>
+      </a>
+      <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-badge-blue-bg text-badge-blue-fg">Demande de l&#39;opérateur · Caméra</span>
+    </div>
+
+    <section class="flex items-center gap-gutter-lg">
+      <div class="w-16 h-16 rounded-lg bg-badge-green-bg text-badge-green-fg flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-display-lg" aria-hidden="true">photo_camera</span>
+      </div>
+      <div class="flex flex-col">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Autorisation de capture photo</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant">Votre opérateur souhaite prendre une photographie pour joindre à votre dossier.</p>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-12 gap-gutter-lg items-stretch">
+      <div class="col-span-6 bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+        <div class="relative rounded-lg overflow-hidden bg-light-surface-container-high border border-light-outline-variant">
+          <img src="images/image_1.png" alt="Aperçu caméra pour la photo" class="w-full h-64 object-cover object-top">
+          <div class="absolute inset-4 border-2 border-dashed border-accent-gold rounded-lg pointer-events-none" aria-hidden="true"></div>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-center">Placez votre visage dans le cadre doré et retirez vos lunettes si nécessaire.</p>
+      </div>
+
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-6 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Utilisation de votre image</h2>
+          <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+            <li class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-success text-title-md shrink-0" aria-hidden="true">check_circle</span>
+              <span>Uniquement utilisée pour le dossier <strong class="text-light-on-surface">Extrait de naissance</strong>.</span>
+            </li>
+            <li class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-success text-title-md shrink-0" aria-hidden="true">check_circle</span>
+              <span>Aucune copie conservée sur ce terminal après la clôture de session.</span>
+            </li>
+            <li class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-success text-title-md shrink-0" aria-hidden="true">check_circle</span>
+              <span>Vous pourrez vérifier et reprendre la photo si elle ne vous convient pas.</span>
+            </li>
+          </ul>
+        </div>
+
+        <label class="p-gutter-md rounded bg-success-container border border-success flex items-center gap-gutter-md cursor-pointer">
+          <input type="checkbox" checked class="rounded text-success focus:ring-light-primary">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-success-container">J&#39;accepte la prise de photographie par l&#39;opérateur.</span>
+        </label>
+      </article>
+    </section>
+
+    <div class="flex items-center justify-between gap-gutter-lg">
+      <a href="../traitement-demande/TraitementDemande.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-sm hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-light-error" aria-hidden="true">close</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Refuser la capture</span>
+      </a>
+      <a href="../traitement-demande/TraitementDemande.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary shadow-md hover:bg-light-primary-container">
+        <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Autoriser et prendre la photo</span>
+      </a>
+    </div>
+
+  </main>
+
+  <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
+    <div class="flex items-center gap-gutter-lg flex-wrap">
+      <div class="flex items-center gap-gutter-xs text-success">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">wifi</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Connecté</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Imprimante Prête</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">scanner</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Scanner Prêt</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-success">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Caméra Active</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-gutter-xs shrink-0">
+      <span class="material-symbols-outlined text-success text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Données protégées et confidentielles</span>
+    </div>
+  </footer>
+
+
+
+</body></html>

@@ -5,6 +5,7 @@ export * from './bootstrap.js';
 export * from './app-header.js';
 export * from './button.js';
 export * from './card.js';
+export * from './document-viewer.js';
 export * from './feedback.js';
 export * from './field.js';
 export * from './hooks.js';

@@ -12,12 +12,15 @@ import {
   Button,
   Card,
   Chip,
+  DocumentViewer,
   Notice,
   TextField,
   useAction,
   useResource,
 } from '@citipod/ui';
 import {
+  CASE_STATES,
+  FORM_LABELS,
   FormFields,
   FormSummary,
   missingDocuments,
@@ -25,8 +28,6 @@ import {
   shownValues,
 } from '@citipod/ui/form';
 import { useState } from 'react';
-import { DocumentViewer } from './documents.js';
-import { CASE_STATES, FORM } from './labels.js';
 
 const PATH = '/v1/operator/session';
 const FILLING: readonly SessionView['state'][] = ['FORM_ACTIVE', 'DATA_COLLECTION'];
@@ -190,9 +191,9 @@ function OpenedForm({
         />
       )}
       {filling && mine ? (
-        <FormFields shared={shared} labels={FORM} />
+        <FormFields shared={shared} labels={FORM_LABELS} />
       ) : (
-        <FormSummary form={form} labels={FORM} />
+        <FormSummary form={form} labels={FORM_LABELS} />
       )}
       {error && <Notice status="error" title={error.message} />}
       {filling && (

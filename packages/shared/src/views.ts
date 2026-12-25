@@ -1,4 +1,4 @@
-import { CASE_STATUSES } from './cases.js';
+import { CASE_STATUSES, TRANSMISSION_STATUSES } from './cases.js';
 import { COMMAND_STATUSES } from './devices.js';
 import { FORM_HOLDERS, formDefinitionSchema } from './forms.js';
 import { SESSION_STATES } from './session.js';
@@ -173,3 +173,48 @@ export const commandsSchema = z.array(
   }),
 );
 export type CommandView = z.infer<typeof commandsSchema>[number];
+
+const caseSummary = z.object({
+  id: z.uuid(),
+  reference: z.string(),
+  status: z.enum(CASE_STATUSES),
+  /** Motif d'un refus, transmis au citoyen. */
+  statusNote: z.string().nullable(),
+  externalReference: z.string().nullable(),
+  submittedAt: date,
+  service: z.object({ id: z.uuid(), name: localized }),
+  /** Null : aucun système connecté, le dossier se traite à la main. */
+  transmission: z
+    .object({
+      status: z.enum(TRANSMISSION_STATUSES),
+      attempts: z.number(),
+      errorCode: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type CaseSummary = z.infer<typeof caseSummary>;
+
+export const caseListSchema = z.object({
+  items: z.array(caseSummary),
+  nextCursor: z.uuid().nullable(),
+});
+
+export const caseDetailSchema = caseSummary.extend({
+  form: z.object({
+    name: localized,
+    definition: formDefinitionSchema,
+    values: z.record(z.string(), z.object({ value: z.unknown() })),
+  }),
+  requiredDocuments: z.array(z.object({ code: z.string(), label: localized })),
+  attachments: z.array(attachment),
+  history: z.array(
+    z.object({
+      action: z.string(),
+      metadata: z.record(z.string(), z.unknown()).nullable(),
+      at: date,
+      /** Null : le système, ou un opérateur d'une autre administration. */
+      by: z.string().nullable(),
+    }),
+  ),
+});
+export type CaseDetail = z.infer<typeof caseDetailSchema>;

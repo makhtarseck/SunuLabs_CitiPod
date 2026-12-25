@@ -1,4 +1,4 @@
-import { type AuthenticatedConfig, ADMIN_APP_ROLES } from '@citipod/shared';
+import { ADMIN_APP_ROLES, type AuthenticatedConfig, CASE_ROLES, hasAnyRole } from '@citipod/shared';
 import {
   ApiStatus,
   AppHeader,
@@ -9,13 +9,14 @@ import {
   Icon,
 } from '@citipod/ui';
 import { AccessCheck, RequireRole, useAuth } from '@citipod/ui/auth';
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
+import { Cases } from './cases.js';
 
-function Home({ config }: { config: AuthenticatedConfig }) {
+function ServiceStatus({ config }: { config: AuthenticatedConfig }) {
   return (
     <main className="cp-main">
-      <h1>Back-office</h1>
-      <Card title="État du service">
+      <h1>État du service</h1>
+      <Card>
         <AccessCheck url={`${config.apiUrl}/v1/access/admin`} />
         <ApiStatus apiUrl={config.apiUrl} showDetails />
       </Card>
@@ -23,17 +24,14 @@ function Home({ config }: { config: AuthenticatedConfig }) {
   );
 }
 
-function Restricted() {
-  return (
-    <main className="cp-main">
-      <h1>Administration de la plateforme</h1>
-      <p>Espace réservé, à construire dans un prochain lot.</p>
-    </main>
-  );
-}
-
 export function App({ config }: { config: AuthenticatedConfig }) {
   const { username, roles, getToken, logout } = useAuth();
+  const handlesCases = hasAnyRole(roles, CASE_ROLES);
+  const cases = (
+    <RequireRole allowed={CASE_ROLES}>
+      <Cases />
+    </RequireRole>
+  );
   return (
     <BrowserRouter>
       <RequireRole allowed={ADMIN_APP_ROLES}>
@@ -47,26 +45,23 @@ export function App({ config }: { config: AuthenticatedConfig }) {
           </AppHeader>
           <div className="cp-layout">
             <nav className="cp-nav" aria-label="Menu">
-              <NavLink to="/" end>
-                <Icon name="monitoring" /> Accueil
-              </NavLink>
-              {roles.includes('super_admin') && (
-                <NavLink to="/plateforme">
-                  <Icon name="settings" /> Plateforme
+              {handlesCases && (
+                <NavLink to="/dossiers">
+                  <Icon name="folder_managed" /> Dossiers
                 </NavLink>
               )}
+              <NavLink to="/etat">
+                <Icon name="monitoring" /> État du service
+              </NavLink>
             </nav>
             <Routes>
-              <Route path="/" element={<Home config={config} />} />
+              <Route path="/dossiers" element={cases} />
+              <Route path="/dossiers/:id" element={cases} />
+              <Route path="/etat" element={<ServiceStatus config={config} />} />
               <Route
-                path="/plateforme"
-                element={
-                  <RequireRole allowed={['super_admin']}>
-                    <Restricted />
-                  </RequireRole>
-                }
+                path="*"
+                element={<Navigate to={handlesCases ? '/dossiers' : '/etat'} replace />}
               />
-              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         </BackendProvider>

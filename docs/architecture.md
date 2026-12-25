@@ -149,6 +149,34 @@ directement entre les navigateurs et LiveKit. `VideoServer` n'utilise que l'API 
 Micro, caméra et adaptation au débit se règlent dans les interfaces, avec le SDK LiveKit. Il faudra
 alors autoriser l'adresse de LiveKit dans leur politique CSP.
 
+## Formulaires
+
+Les règles de saisie sont dans `packages/shared/src/forms.ts` : l'API et les interfaces contrôlent et
+normalisent les valeurs avec le même code. L'API reste seule juge.
+
+**Modèles.** Un modèle a au plus un brouillon et une version publiée. Publier archive la précédente ;
+les formulaires déjà ouverts gardent leur version. Une définition publiée est figée par la base.
+Les formats de texte sont prédéfinis : une expression régulière libre pourrait bloquer l'API.
+
+**Saisie partagée.**
+
+- Un seul détenteur saisit à la fois. L'opérateur prend le contrôle ou le rend ; l'autre voit tout.
+- Chaque champ a sa révision. Une saisie fondée sur une valeur périmée est refusée (409, avec la
+  valeur actuelle), et un envoi répété après une coupure est sans effet.
+- Chaque saisie est enregistrée aussitôt, avec sa source et son auteur, puis diffusée par
+  `form.changed`. Si une révision manque, le client relit le formulaire.
+- Une saisie ne verrouille que son formulaire. Seules les étapes passent par `SessionEngine`.
+
+**Accord du citoyen.** Il porte sur la révision affichée, et toute correction l'annule. Les champs
+`confirmation` ne peuvent être remplis que par le citoyen.
+
+**Protection.** La borne ne voit rien tant que la reprise après une coupure n'est pas confirmée. Un
+transfert vers un autre service n'emporte pas les données. Une minute environ après la fin de la
+session, les saisies et leur historique sont supprimés, sauf s'ils appartiennent à un dossier.
+
+Les champs `document` et `photo` se définissent, mais ne se remplissent pas encore : les fichiers
+arrivent avec les dossiers.
+
 ## Audit
 
 `AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire
@@ -179,8 +207,10 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 4. Fournir les certificats TLS (`TLS_CERTS_DIR`, avec `fullchain.pem` et `privkey.pem`).
 5. Définir les sauvegardes, le chiffrement des volumes et les durées de conservation.
 6. Déployer et tester OpenVidu (`LIVEKIT_INTERNAL_URL`, `PUBLIC_LIVEKIT_URL` en `wss://`).
-7. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
-8. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
+7. Adapter la limite de débit de Nginx, par adresse IP, aux centres où de nombreux postes partagent la
+   même adresse. Celle de l'API compte par jeton.
+8. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
+9. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
 
 ## Production
 

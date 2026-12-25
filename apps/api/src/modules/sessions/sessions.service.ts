@@ -1,9 +1,9 @@
 import { canTransition } from '@citipod/shared';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import type { Prisma, Session } from '#prisma/client.js';
 import { SessionState } from '#prisma/enums.js';
-import { type Actor, type Principal, scopeOf } from '../../auth/principal.js';
+import { type Actor, type Principal, scopeOf, staffId, terminalId } from '../../auth/principal.js';
 import { pageArgs, pageSchema, toPage } from '../../common/pagination.js';
 import { ScopedDatabase } from '../../database/scoped-database.service.js';
 import { requireState, SessionEngine, type Transfer, type Unit } from './session-engine.service.js';
@@ -23,6 +23,7 @@ export const transferSchema = z.union([
   z.strictObject({ serviceId: z.uuid() }),
   z.strictObject({ operatorId: z.uuid() }),
 ]);
+export const inviteSchema = z.strictObject({ operatorId: z.uuid() });
 export const listSessionsSchema = pageSchema.extend({
   serviceId: z.uuid().optional(),
   state: z.enum(SessionState).optional(),
@@ -50,6 +51,8 @@ const VIEW = {
     },
   },
   operator: { select: { id: true, displayName: true } },
+  guest: { select: { id: true, displayName: true } },
+  guestJoinedAt: true,
   terminal: { select: { id: true, code: true, center: { select: { name: true, city: true } } } },
 } as const satisfies Prisma.SessionSelect;
 
@@ -63,6 +66,7 @@ export function visibleSessions(principal: Principal): Prisma.SessionWhereInput 
   return {
     OR: [
       { operatorId: principal.userId },
+      { guestId: principal.userId },
       ...(manages && own ? [{ administrationId: own }] : []),
       ...(assists ? [{ serviceId: { in: [...principal.serviceIds] } }] : []),
     ],
@@ -130,19 +134,21 @@ export class SessionsService {
   // --- Opérateur ----------------------------------------------------------
 
   async operatorStatus(actor: Actor) {
-    const id = operatorId(actor);
-    const [user, { session }] = await Promise.all([
+    const id = staffId(actor);
+    const [user, { session }, { session: invitation }] = await Promise.all([
       this.db.asSystem((tx) =>
         tx.user.findUniqueOrThrow({ where: { id }, select: { availableSince: true } }),
       ),
       this.current({ operatorId: id, state: { not: 'SESSION_CLOSING' } }),
+      this.current({ guestId: id }),
     ]);
-    return { available: user.availableSince !== null, session };
+    // `invitation` : session d'un collègue, rejointe si guestJoinedAt est renseigné.
+    return { available: user.availableSince !== null, session, invitation };
   }
 
   async setAvailability(actor: Actor, available: boolean) {
     await this.engine.run(actor, async (unit) => {
-      await this.engine.setAvailability(unit, operatorId(actor), available);
+      await this.engine.setAvailability(unit, staffId(actor), available);
       await this.engine.assign(unit);
     });
     return this.operatorStatus(actor);
@@ -170,7 +176,7 @@ export class SessionsService {
   }
 
   async colleagues(actor: Actor) {
-    const id = operatorId(actor);
+    const id = staffId(actor);
     const found = await this.db.asSystem(async (tx) => {
       const session = await tx.session.findFirst({
         where: { operatorId: id, endedAt: null, state: { not: 'SESSION_CLOSING' } },
@@ -222,7 +228,7 @@ export class SessionsService {
   }
 
   private onOperator(actor: Actor, work: (unit: Unit, session: Session) => Promise<Session>) {
-    return this.change(actor, (unit) => this.engine.ofOperator(unit, operatorId(actor)), work);
+    return this.change(actor, (unit) => this.engine.ofOperator(unit, staffId(actor)), work);
   }
 
   private async supervise(
@@ -315,13 +321,3 @@ export class SessionsService {
 }
 
 const noSession = () => new NotFoundException('Aucune session en cours');
-
-function terminalId({ principal }: Actor): string {
-  if (principal.kind !== 'terminal') throw new ConflictException('Réservé aux bornes');
-  return principal.terminalId;
-}
-
-function operatorId({ principal }: Actor): string {
-  if (principal.kind !== 'staff') throw new ConflictException('Réservé au personnel');
-  return principal.userId;
-}

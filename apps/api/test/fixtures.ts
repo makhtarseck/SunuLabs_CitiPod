@@ -18,6 +18,10 @@ export const validEnv = {
   KEYCLOAK_API_CLIENT_ID: 'citipod-api',
   KEYCLOAK_API_CLIENT_SECRET: 'secret-de-test-0123456789',
   KEYCLOAK_STAFF_CLIENT_ID: 'citipod-staff',
+  LIVEKIT_URL: 'http://livekit:7880',
+  LIVEKIT_PUBLIC_URL: 'ws://localhost:7880',
+  LIVEKIT_API_KEY: 'citipod',
+  LIVEKIT_API_SECRET: 'secret-de-test-0123456789-0123456789',
   CORS_ORIGINS: 'http://citoyen.localhost:8080,http://console.localhost:8080',
 };
 

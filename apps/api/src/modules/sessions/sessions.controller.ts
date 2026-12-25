@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -16,11 +17,14 @@ import type { z } from 'zod';
 import { type Actor, CurrentActor } from '../../auth/principal.js';
 import { AllowTerminal, Roles } from '../../auth/roles.decorator.js';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod.js';
+import { InvitationsService } from './invitations.service.js';
 import type { Transfer } from './session-engine.service.js';
+import { SessionVideo } from './session-video.service.js';
 import {
   availabilitySchema,
   type Enqueue,
   enqueueSchema,
+  inviteSchema,
   type ListSessions,
   listSessionsSchema,
   SessionsService,
@@ -34,7 +38,10 @@ import {
 @AllowTerminal()
 @Controller('v1/terminal/session')
 export class TerminalSessionController {
-  constructor(private readonly sessions: SessionsService) {}
+  constructor(
+    private readonly sessions: SessionsService,
+    private readonly video: SessionVideo,
+  ) {}
 
   @Get()
   current(@CurrentActor() actor: Actor) {
@@ -68,6 +75,14 @@ export class TerminalSessionController {
     return this.sessions.resumeOnTerminal(actor);
   }
 
+  /** Accès à la visio, à demander juste avant d'entrer, et de nouveau après un transfert. */
+  @Post('video')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  joinVideo(@CurrentActor() actor: Actor) {
+    return this.video.join(actor, 'terminal');
+  }
+
   @Post('cancel')
   @HttpCode(HttpStatus.NO_CONTENT)
   async cancel(@CurrentActor() actor: Actor): Promise<void> {
@@ -88,7 +103,11 @@ export class TerminalSessionController {
 @Roles('operator')
 @Controller('v1/operator')
 export class OperatorController {
-  constructor(private readonly sessions: SessionsService) {}
+  constructor(
+    private readonly sessions: SessionsService,
+    private readonly invitations: InvitationsService,
+    private readonly video: SessionVideo,
+  ) {}
 
   @Get()
   status(@CurrentActor() actor: Actor) {
@@ -115,6 +134,52 @@ export class OperatorController {
   @HttpCode(HttpStatus.OK)
   resume(@CurrentActor() actor: Actor) {
     return this.sessions.resumeOnOperator(actor);
+  }
+
+  /** Accès à la visio, à demander juste avant d'entrer, et de nouveau après un transfert. */
+  @Post('session/video')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  joinVideo(@CurrentActor() actor: Actor) {
+    return this.video.join(actor, 'operator');
+  }
+
+  /** Invite un collègue libre et habilité à rejoindre l'appel. */
+  @Put('session/guest')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiZodBody(inviteSchema)
+  invite(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(inviteSchema)) { operatorId }: z.infer<typeof inviteSchema>,
+  ): Promise<void> {
+    return this.invitations.invite(actor, operatorId);
+  }
+
+  @Delete('session/guest')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeGuest(@CurrentActor() actor: Actor): Promise<void> {
+    return this.invitations.remove(actor);
+  }
+
+  @Post('invitation/accept')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  acceptInvitation(@CurrentActor() actor: Actor): Promise<void> {
+    return this.invitations.accept(actor);
+  }
+
+  /** Refuse l'invitation, ou quitte l'appel. */
+  @Delete('invitation')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  leaveInvitation(@CurrentActor() actor: Actor): Promise<void> {
+    return this.invitations.leave(actor);
+  }
+
+  /** Accès à la visio, à demander juste avant d'entrer, et de nouveau après un transfert. */
+  @Post('invitation/video')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  joinVideoAsGuest(@CurrentActor() actor: Actor) {
+    return this.video.join(actor, 'guest');
   }
 
   @Get('session/colleagues')

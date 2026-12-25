@@ -10,7 +10,16 @@ import {
   userRoom,
 } from '../../realtime/realtime.gateway.js';
 import { AuditService } from '../audit/audit.service.js';
-import { type Candidate, DELAYS, isEligible, nextStep, speaks } from './session-policy.js';
+import {
+  type Candidate,
+  DELAYS,
+  elapsed,
+  isEligible,
+  isPresent,
+  nextStep,
+  speaks,
+} from './session-policy.js';
+import { newVideoRoom, SessionVideo } from './session-video.service.js';
 
 /** Clé du verrou PostgreSQL qui ordonne les changements de session entre instances de l'API. */
 const LOCK = 20261225;
@@ -61,6 +70,7 @@ export class SessionEngine {
     private readonly db: ScopedDatabase,
     private readonly audit: AuditService,
     private readonly realtime: RealtimeGateway,
+    private readonly video: SessionVideo,
   ) {}
 
   async run<T>(actor: Actor | null, work: (unit: Unit) => Promise<T>): Promise<T> {
@@ -85,6 +95,10 @@ export class SessionEngine {
     });
   }
 
+  ofGuest({ tx }: Unit, guestId: string): Promise<Session | null> {
+    return tx.session.findFirst({ where: { guestId, endedAt: null } });
+  }
+
   async operators({ tx, now }: Pick<Unit, 'tx' | 'now'>): Promise<Operator[]> {
     const rows = await tx.user.findMany({
       where: {
@@ -107,14 +121,15 @@ export class SessionEngine {
           select: { id: true },
           take: 1,
         },
+        guestSessions: { where: { endedAt: null }, select: { id: true }, take: 1 },
       },
       // Celui qui attend depuis le plus longtemps est servi d'abord.
       orderBy: [{ availableSince: 'asc' }, { id: 'asc' }],
     });
-    return rows.map(({ authorizations, sessions, ...user }) => ({
+    return rows.map(({ authorizations, sessions, guestSessions, ...user }) => ({
       ...user,
       serviceIds: authorizations.map((item) => item.serviceId),
-      busy: sessions.length > 0,
+      busy: sessions.length + guestSessions.length > 0,
     }));
   }
 
@@ -165,7 +180,8 @@ export class SessionEngine {
         throw new ConflictException('La session est déjà dans ce service');
       return this.enqueue(unit, session, target.serviceId, 'transferred', data);
     }
-    const colleague = (await this.colleagues(unit, session)).find(
+    // L'invité connaît déjà le dossier : il peut prendre la suite.
+    const colleague = (await this.colleagues(unit, session, session.guestId)).find(
       ({ id }) => id === target.operatorId,
     );
     if (!colleague) throw new ConflictException('Cet opérateur n’est pas disponible');
@@ -177,10 +193,16 @@ export class SessionEngine {
   }
 
   /** Opérateurs habilités et libres, à qui la session peut être confiée directement. */
-  async colleagues(unit: Pick<Unit, 'tx' | 'now'>, session: Session): Promise<Operator[]> {
+  async colleagues(
+    unit: Pick<Unit, 'tx' | 'now'>,
+    session: Session,
+    guestId: string | null = null,
+  ): Promise<Operator[]> {
     const service = await this.service(unit.tx, session.serviceId);
     return (await this.operators(unit)).filter(
-      (operator) => !operator.busy && isEligible(operator, session.serviceId, service),
+      (operator) =>
+        (!operator.busy || operator.id === guestId) &&
+        isEligible(operator, session.serviceId, service),
     );
   }
 
@@ -202,6 +224,33 @@ export class SessionEngine {
     return this.step(unit, current, current.resumeState ?? 'SERVICE_SELECTION', {
       reason: 'resumed',
     });
+  }
+
+  /** Invite un collègue, enregistre son arrivée, ou le retire si `guestId` est null. */
+  async setGuest(
+    { tx, actor, now, changes }: Unit,
+    before: Session,
+    reason: 'guest_invited' | 'guest_joined' | 'guest_left' | 'guest_removed' | 'guest_absent',
+    guestId: string | null,
+    joined = false,
+  ): Promise<void> {
+    const after = await tx.session.update({
+      where: { id: before.id },
+      data: {
+        revision: { increment: 1 },
+        ...(joined
+          ? { guestJoinedAt: now }
+          : { guestId, guestInvitedAt: guestId && now, guestJoinedAt: null }),
+      },
+    });
+    await this.audit.record(tx, actor, {
+      action: `session.${reason}`,
+      resourceType: 'Session',
+      resourceId: before.id,
+      administrationId: before.administrationId,
+      metadata: { guestId: guestId ?? before.guestId },
+    });
+    changes.push({ before, after });
   }
 
   /** Applique une transition, avec toutes ses conséquences sur la session et l'opérateur. */
@@ -228,6 +277,11 @@ export class SessionEngine {
             : before.state
         : null;
 
+    const ended = to === 'SESSION_CLOSING' || to === 'SESSION_CANCELLED' || to === 'IDLE';
+    const operatorId =
+      data.operatorId !== undefined ? data.operatorId : proposed ? null : before.operatorId;
+    const handedOver = operatorId !== before.operatorId;
+
     const after = await tx.session.update({
       where: { id: before.id },
       data: {
@@ -235,18 +289,21 @@ export class SessionEngine {
         stateChangedAt: now,
         resumeState,
         revision: { increment: 1 },
-        ...(proposed && { operatorId: null }),
+        operatorId,
+        // Nouvelle salle à chaque changement d'opérateur : un ancien jeton n'ouvre plus rien.
+        ...((ended || handedOver) && {
+          videoRoom: ended || !operatorId ? null : newVideoRoom(),
+          guestId: null,
+          guestInvitedAt: null,
+          guestJoinedAt: null,
+        }),
         ...(to === 'CONNECTED' && !before.connectedAt && { connectedAt: now }),
         ...((to === 'IDLE' || to === 'SESSION_CANCELLED') && { endedAt: now }),
         ...data,
       },
     });
     const released =
-      before.operatorId !== null &&
-      before.state !== 'SESSION_CLOSING' &&
-      (after.operatorId !== before.operatorId ||
-        to === 'SESSION_CLOSING' ||
-        to === 'SESSION_CANCELLED');
+      before.operatorId !== null && before.state !== 'SESSION_CLOSING' && (handedOver || ended);
     if (released) await this.release(tx, before.operatorId!, pauseOperator ? null : now);
     // La trace va à l'administration qui avait la session, même après un transfert.
     await this.trace(
@@ -316,6 +373,7 @@ export class SessionEngine {
           }),
         });
       }
+      await this.dropAbsentGuests(unit);
       const gone = new Date(now.getTime() - DELAYS.operatorReturn);
       await tx.user.updateMany({
         where: {
@@ -363,6 +421,19 @@ export class SessionEngine {
   }
 
   // --- Interne ------------------------------------------------------------
+
+  private async dropAbsentGuests(unit: Unit): Promise<void> {
+    const hosting = await unit.tx.session.findMany({
+      where: { guestId: { not: null }, endedAt: null },
+      include: { guest: { select: { lastSeenAt: true } } },
+    });
+    for (const { guest, ...session } of hosting) {
+      const silent =
+        !session.guestJoinedAt && elapsed(session.guestInvitedAt, unit.now) > DELAYS.answer;
+      if (silent || !isPresent(guest?.lastSeenAt ?? null, unit.now))
+        await this.setGuest(unit, session, 'guest_absent', null);
+    }
+  }
 
   private assignTo(unit: Unit, session: Session, operatorId: string): Promise<Session> {
     return this.step(unit, session, 'CONNECTING', { reason: 'assigned', data: { operatorId } });
@@ -413,14 +484,16 @@ export class SessionEngine {
       { session: Session; rooms: Set<string>; services: Set<string> }
     >();
     for (const { before, after } of changes) {
+      void this.video.apply(before, after);
       const entry = latest.get(after.id) ?? {
         session: after,
         rooms: new Set([terminalRoom(after.terminalId)]),
         services: new Set<string>(),
       };
       entry.session = after;
-      for (const { operatorId, serviceId } of [before, after]) {
+      for (const { operatorId, guestId, serviceId } of [before, after]) {
         if (operatorId) entry.rooms.add(userRoom(operatorId));
+        if (guestId) entry.rooms.add(userRoom(guestId));
         if (serviceId) entry.services.add(serviceId);
       }
       latest.set(after.id, entry);

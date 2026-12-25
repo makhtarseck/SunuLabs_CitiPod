@@ -89,6 +89,21 @@ async function login(username, appUrl) {
   return JSON.parse(token.text).access_token;
 }
 
+/** Jeton d'une borne, comme l'obtient le Device Agent. */
+async function terminalToken(secret) {
+  const answer = await call(`${realm}/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: 'terminal-demo-borne-01',
+      client_secret: secret,
+    }).toString(),
+  });
+  if (answer.status !== 200) throw new Error(`borne refusée (HTTP ${answer.status})`);
+  return JSON.parse(answer.text).access_token;
+}
+
 const api = (path, token) =>
   call(`${env.PUBLIC_API_URL}${path}`, token && { headers: { Authorization: `Bearer ${token}` } });
 
@@ -126,8 +141,39 @@ await check('agency_admin accède au back-office, pas à la console', async () =
   equal((await api('/v1/access/operator', token)).status, 403, 'console');
 });
 
+await check('un opérateur mutualisé couvre deux administrations', async () => {
+  const token = await login('operator_mutualise', env.PUBLIC_OPERATOR_URL);
+  const me = JSON.parse((await api('/v1/access/me', token)).text);
+  equal(me.administrationId, null, 'rattachement');
+  equal(me.administrationIds.length, 2, 'administrations');
+});
+
+await check('agency_admin ne voit que les habilitations de son administration', async () => {
+  const count = async (user) => {
+    const answer = await api('/v1/access/authorizations', await login(user, env.PUBLIC_ADMIN_URL));
+    return new Set(JSON.parse(answer.text).map((item) => item.administrationId)).size;
+  };
+  equal(await count('super_admin'), 2, 'super_admin');
+  equal(await count('agency_admin'), 1, 'agency_admin');
+});
+
+let terminal;
+await check('une borne est reconnue, et refusée sur les routes du personnel', async () => {
+  terminal = await terminalToken(env.DEV_TERMINAL_SECRET);
+  equal(JSON.parse((await api('/v1/access/me', terminal)).text).kind, 'terminal', 'identité');
+  equal((await api('/v1/access/admin', terminal)).status, 403, 'back-office');
+});
+
+await check('une borne avec un mauvais secret est refusée', async () => {
+  const refused = await terminalToken('faux').then(
+    () => false,
+    () => true,
+  );
+  equal(refused, true, 'refus');
+});
+
 /** Dialogue Socket.IO minimal, en WebSocket pur, à travers Nginx. */
-function pingPong(origin) {
+function pingPong(origin, token) {
   return new Promise((resolve, reject) => {
     const url = new URL('/socket.io/?EIO=4&transport=websocket', env.PUBLIC_API_URL);
     const request = http.request({
@@ -157,7 +203,9 @@ function pingPong(origin) {
       const mask = randomBytes(4);
       socket.write(
         Buffer.concat([
-          Buffer.from([0x81, 0x80 | data.length]),
+          data.length < 126
+            ? Buffer.from([0x81, 0x80 | data.length])
+            : Buffer.from([0x81, 0x80 | 126, data.length >> 8, data.length & 0xff]),
           mask,
           data.map((byte, index) => byte ^ mask[index % 4]),
         ]),
@@ -173,7 +221,8 @@ function pingPong(origin) {
         received += chunk.toString('latin1');
         if (received.includes('42["pong"')) finish(resolve, undefined);
         else if (received.includes('40{')) send(socket, '42["ping",{"sentAt":1}]');
-        else if (received.includes('0{')) send(socket, '40');
+        else if (received.includes('44{')) finish(reject, new Error('non autorisé'));
+        else if (received.includes('0{')) send(socket, `40${JSON.stringify({ token })}`);
       };
       socket.on('data', read);
       socket.on('error', () => {});
@@ -183,9 +232,18 @@ function pingPong(origin) {
   });
 }
 
-await check('ping/pong WebSocket à travers Nginx', () => pingPong(env.PUBLIC_CITIZEN_URL));
+await check('ping/pong WebSocket de la borne à travers Nginx', () =>
+  pingPong(env.PUBLIC_CITIZEN_URL, terminal),
+);
+await check('WebSocket refusé sans jeton valide', async () => {
+  const reason = await pingPong(env.PUBLIC_CITIZEN_URL, 'faux').then(
+    () => 'accepté',
+    (error) => error.message,
+  );
+  equal(reason, 'non autorisé', 'réponse');
+});
 await check('WebSocket refusé depuis une origine inconnue', async () => {
-  const refused = await pingPong('http://pirate.test').then(
+  const refused = await pingPong('http://pirate.test', terminal).then(
     () => false,
     () => true,
   );

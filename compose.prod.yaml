@@ -1,3 +1,4 @@
+# Le Device Agent n'est pas ici : il s'installe sur chaque borne, avec son propre secret.
 # Production : images finales, aucune base exposée, redémarrage automatique, limites.
 # Les secrets viennent de l'environnement ou d'un --env-file protégé, jamais du dépôt.
 x-prod-env: &prod-env
@@ -74,13 +75,6 @@ services:
     read_only: true
     tmpfs: [/tmp]
     deploy: *medium
-
-  device-agent:
-    build: { target: production }
-    restart: unless-stopped
-    read_only: true
-    tmpfs: [/tmp]
-    deploy: *small
 
   nginx:
     ports: ['${HTTP_PORT:-80}:8080', '${HTTPS_PORT:-443}:8443']

@@ -36,6 +36,10 @@
       {
         "name": "operator",
         "description": "Accompagnement des citoyens à distance"
+      },
+      {
+        "name": "terminal",
+        "description": "Borne CitiPod (compte de service)"
       }
     ]
   },
@@ -68,6 +72,30 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "terminal-demo-borne-01",
+      "name": "Borne de démonstration",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${DEV_TERMINAL_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience-citipod-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "citipod-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -85,7 +113,8 @@
           "value": "${DEV_USERS_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "id": "0b7e9a52-0000-4000-8000-000000000001"
     },
     {
       "username": "agency_admin",
@@ -101,7 +130,8 @@
           "value": "${DEV_USERS_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "id": "0b7e9a52-0000-4000-8000-000000000002"
     },
     {
       "username": "supervisor",
@@ -117,7 +147,8 @@
           "value": "${DEV_USERS_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "id": "0b7e9a52-0000-4000-8000-000000000003"
     },
     {
       "username": "technician",
@@ -133,7 +164,8 @@
           "value": "${DEV_USERS_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "id": "0b7e9a52-0000-4000-8000-000000000004"
     },
     {
       "username": "operator",
@@ -149,7 +181,31 @@
           "value": "${DEV_USERS_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "id": "0b7e9a52-0000-4000-8000-000000000005"
+    },
+    {
+      "username": "operator_mutualise",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "operator-mutualise@citipod.test",
+      "firstName": "Ousmane",
+      "lastName": "Démo",
+      "realmRoles": ["operator"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USERS_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "id": "0b7e9a52-0000-4000-8000-000000000006"
+    },
+    {
+      "username": "service-account-terminal-demo-borne-01",
+      "enabled": true,
+      "serviceAccountClientId": "terminal-demo-borne-01",
+      "realmRoles": ["terminal"]
     }
   ]
 }

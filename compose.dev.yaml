@@ -22,6 +22,7 @@ services:
       PUBLIC_OPERATOR_URL: ${PUBLIC_OPERATOR_URL}
       PUBLIC_ADMIN_URL: ${PUBLIC_ADMIN_URL}
       DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:?lancez make setup}
+      DEV_TERMINAL_SECRET: ${DEV_TERMINAL_SECRET:?lancez make setup}
     volumes:
       - ./infra/keycloak/citipod-dev-realm.json:/opt/keycloak/data/import/citipod-realm.json:ro
 
@@ -100,6 +101,7 @@ services:
     image: citipod/device-agent:dev
     build: { target: development }
     volumes: ['./services/device-agent/src:/app/src:ro']
+    ports: ['127.0.0.1:${DEVICE_AGENT_PORT:-8765}:8000']
 
   livekit:
     ports:

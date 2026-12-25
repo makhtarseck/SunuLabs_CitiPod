@@ -194,6 +194,10 @@ model User {
   displayName      String
   languages        Language[]
   isActive         Boolean    @default(true)
+  /// Opérateur en service depuis cette date ; null en pause. Sert aussi à répartir équitablement.
+  availableSince   DateTime?  @db.Timestamptz(3)
+  /// Rafraîchi tant qu'une connexion temps réel est ouverte.
+  lastSeenAt       DateTime?  @db.Timestamptz(3)
   createdAt        DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
 
@@ -269,6 +273,7 @@ model Queue {
   @@index([administrationId])
 }
 
+/// Deux index partiels, écrits dans la migration : une session active par borne et par opérateur.
 model Session {
   id               String       @id @default(uuid(7)) @db.Uuid
   terminalId       String       @db.Uuid
@@ -278,7 +283,15 @@ model Session {
   queueId          String?      @db.Uuid
   operatorId       String?      @db.Uuid
   state            SessionState @default(IDLE)
+  /// État à retrouver après une interruption.
+  resumeState      SessionState?
+  /// Base des délais : réponse, reprise, abandon.
+  stateChangedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  /// Augmente à chaque changement : un client reconnaît une information périmée.
+  revision         Int          @default(1)
   language         Language     @default(fr)
+  /// Les sessions transférées ou réaffectées passent avant les nouvelles.
+  priority         Int          @default(0)
   queuedAt         DateTime?    @db.Timestamptz(3)
   connectedAt      DateTime?    @db.Timestamptz(3)
   endedAt          DateTime?    @db.Timestamptz(3)

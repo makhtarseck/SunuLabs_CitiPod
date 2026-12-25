@@ -1,9 +1,14 @@
+import { SESSION_STATES } from './session.js';
 import { z } from './zod.js';
 
 /** Noms des événements Socket.IO échangés entre le backend et ses clients. */
 export const WS_EVENTS = {
   PING: 'ping',
   PONG: 'pong',
+  /** Vers la borne et l'opérateur concernés : relire la session. */
+  SESSION_CHANGED: 'session.changed',
+  /** Vers le personnel du service : relire les files. */
+  QUEUE_CHANGED: 'queue.changed',
 } as const;
 
 export const pingSchema = z.strictObject({ sentAt: z.number().int().nonnegative() });
@@ -14,3 +19,14 @@ export const pongSchema = z.strictObject({
   receivedAt: z.number().int().nonnegative(),
 });
 export type PongPayload = z.infer<typeof pongSchema>;
+
+/** Simple signal : le contenu se relit par l'API, qui contrôle les droits. */
+export const sessionChangedSchema = z.strictObject({
+  sessionId: z.uuid(),
+  state: z.enum(SESSION_STATES),
+  revision: z.number().int().positive(),
+});
+export type SessionChanged = z.infer<typeof sessionChangedSchema>;
+
+export const queueChangedSchema = z.strictObject({ serviceId: z.uuid() });
+export type QueueChanged = z.infer<typeof queueChangedSchema>;

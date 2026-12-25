@@ -14,8 +14,12 @@ export interface AuditEntry {
 
 @Injectable()
 export class AuditService {
-  /** Écrit dans la transaction de l'opération : ni opération sans trace, ni trace sans opération. */
-  async record(tx: Transaction, { principal, requestId }: Actor, entry: AuditEntry): Promise<void> {
+  /**
+   * Écrit dans la transaction de l'opération : ni opération sans trace, ni trace sans opération.
+   * Sans auteur, l'opération vient du système (délai dépassé, déconnexion).
+   */
+  async record(tx: Transaction, actor: Actor | null, entry: AuditEntry): Promise<void> {
+    const principal = actor?.principal;
     // createMany n'exige pas le droit de relire la ligne, contrairement à create.
     await tx.auditEvent.createMany({
       data: [
@@ -25,9 +29,13 @@ export class AuditService {
           resourceId: entry.resourceId ?? null,
           administrationId: entry.administrationId ?? null,
           metadata: entry.metadata ?? {},
-          actorType: principal.kind,
-          actorId: principal.kind === 'staff' ? principal.userId : principal.terminalId,
-          requestId,
+          actorType: principal?.kind ?? 'system',
+          actorId: principal
+            ? principal.kind === 'staff'
+              ? principal.userId
+              : principal.terminalId
+            : null,
+          requestId: actor?.requestId ?? null,
         },
       ],
     });

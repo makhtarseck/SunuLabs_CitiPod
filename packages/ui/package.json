@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./auth": "./src/auth/index.ts",
+    "./form": "./src/form/index.ts",
     "./video": "./src/video/index.ts",
     "./vite": "./vite/index.js",
     "./styles.css": "./src/styles.css"

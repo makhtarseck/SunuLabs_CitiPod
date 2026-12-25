@@ -4,6 +4,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app.js';
 
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: vi.fn(), connect: vi.fn(), disconnect: vi.fn() }),
+}));
+
 const config = {
   apiUrl: 'http://api.test',
   keycloakUrl: 'http://auth.test',

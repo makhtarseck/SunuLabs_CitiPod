@@ -5,6 +5,16 @@ html {
   touch-action: manipulation;
 }
 
+/* Textes et cibles agrandis : on lit debout, et on touche du doigt. */
+:root {
+  --cp-text-xl: 2.125rem;
+  --cp-text-lg: 1.5rem;
+  --cp-text-md: 1.125rem;
+  --cp-text-sm: 1rem;
+  --cp-text-xs: 0.9375rem;
+  --cp-control: 3.25rem;
+}
+
 .kiosk {
   display: flex;
   flex-direction: column;
@@ -13,37 +23,118 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+.kiosk__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  color: #fff;
+  background: var(--cp-primary);
+  border-bottom: 0.375rem solid var(--cp-gold);
+}
+
+.kiosk__brand,
+.kiosk__country {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kiosk__header p {
+  font-size: var(--cp-text-xs);
+  line-height: 1.3;
+}
+
+.kiosk__header .kiosk__name {
+  color: var(--cp-gold);
+  font-family: var(--cp-title-font);
+  font-size: var(--cp-text-lg);
+  font-weight: 700;
+}
+
+.kiosk__logo {
+  flex: none;
+  width: 6rem;
+  font-family: var(--cp-title-font);
+  font-weight: 700;
+}
+
+.kiosk__country strong {
+  font-family: var(--cp-title-font);
+}
+
+.kiosk__flag {
+  flex: none;
+  width: 2.5rem;
+  border-radius: 0.375rem;
+}
+
 .kiosk__main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  justify-content: space-evenly;
   gap: 2rem;
   width: 100%;
-  max-width: 60rem;
+  max-width: 56rem;
   margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
-
-.kiosk__main h1 {
-  margin: 0;
-  color: var(--cp-green-900);
-  font-size: 3rem;
-  line-height: 1.15;
+  padding: 1.25rem 1.5rem;
 }
 
 .kiosk__languages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.kiosk__languages [aria-pressed='true'] {
+  border: 2px solid var(--cp-gold);
+}
+
+.kiosk__intro {
   display: grid;
-  gap: 1.25rem;
+  gap: 0.5rem;
+  margin: auto 0;
+  text-align: center;
+}
+
+.kiosk__intro h1 {
+  color: var(--cp-primary-dark);
+  font-size: 2.5rem;
+}
+
+.kiosk__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--cp-surface);
+  border-top: 1px solid var(--cp-border);
+  font-family: var(--cp-title-font);
+  font-size: var(--cp-text-xs);
+  font-weight: 600;
+}
+
+.kiosk__footer p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kiosk__footer .cp-icon {
+  color: var(--cp-success);
+}
+
+.kiosk__footer [data-state='offline'],
+.kiosk__footer [data-state='offline'] .cp-icon {
+  color: var(--cp-error);
 }
 
 @media (orientation: landscape) {
   html {
-    font-size: 16px;
-  }
-
-  .kiosk__languages {
-    grid-template-columns: repeat(3, 1fr);
+    font-size: clamp(16px, 1.3vw, 24px);
   }
 }

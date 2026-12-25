@@ -16,7 +16,11 @@
   },
   "dependencies": {
     "@citipod/shared": "workspace:*",
+    "@fontsource/poppins": "5.3.1",
+    "@fontsource/pt-sans": "5.3.1",
+    "@fontsource/red-hat-mono": "5.3.1",
     "keycloak-js": "26.2.5",
+    "socket.io-client": "catalog:",
     "zod": "catalog:"
   },
   "peerDependencies": {

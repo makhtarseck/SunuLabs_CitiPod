@@ -3,6 +3,7 @@ import { defaultClientConditions } from 'vite';
 
 const RUNTIME_VARIABLES = {
   apiUrl: 'API_URL',
+  agentUrl: 'AGENT_URL',
   keycloakUrl: 'KEYCLOAK_URL',
   keycloakRealm: 'KEYCLOAK_REALM',
   keycloakClientId: 'KEYCLOAK_CLIENT_ID',

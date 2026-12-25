@@ -4,10 +4,11 @@ Guichet administratif à distance pour le Sénégal. Depuis une borne, un citoye
 démarche en visio avec un opérateur distant. Ils partagent un formulaire en temps réel, et
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
-**État actuel : le backend avant les écrans.** L'API couvre une démarche complète : file d'attente,
+**État actuel : backend terminé, écrans commencés.** L'API couvre une démarche complète : file d'attente,
 visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques, l'OCR,
-la voix et l'administration destinataire sont simulés. Restent les écrans : les trois applications
-n'ont pour l'instant qu'une page d'accueil. Détail dans [Avancement](docs/avancement.md).
+la voix et l'administration destinataire sont simulés. Les trois
+applications ont leur charte, leur connexion et le temps réel, mais pas encore les écrans métier.
+Détail dans [Avancement](docs/avancement.md).
 
 ## Prérequis
 
@@ -23,7 +24,7 @@ make verify  # vérifie la santé, la connexion, les rôles et le WebSocket
 ```
 
 La première construction prend plusieurs minutes. Sur une machine modeste, limitez les profils :
-`make dev PROFILES=frontend`.
+`make dev PROFILES="frontend device"`. Sans `device`, la borne n'a pas d'identité et reste hors ligne.
 
 | Adresse                        | Contenu                                 |
 | ------------------------------ | --------------------------------------- |
@@ -32,6 +33,9 @@ La première construction prend plusieurs minutes. Sur une machine modeste, limi
 | http://admin.localhost:8080    | Back-office                             |
 | http://api.localhost:8080/docs | Documentation OpenAPI (hors production) |
 | http://auth.localhost:8080     | Keycloak                                |
+
+Les composants de la charte se voient sur http://citoyen.localhost:8080/galerie.html, en
+développement seulement.
 
 ## Comptes de test
 
@@ -77,7 +81,10 @@ du schéma Prisma demande `make build` puis `make dev`.
   démarrage.
 - **Si votre pile date d'avant le lot B2 (administration)** : la base et Keycloak ont changé. Lancez
   `make setup`, `make reset` (efface les données locales), puis `make dev`.
-- **Port déjà utilisé** : changez-le dans `.env`. Pour `HTTP_PORT`, changez aussi les adresses
+- **La borne affiche « Connexion perdue »** : elle demande son jeton au Device Agent. Vérifiez avec
+  `make ps` que `device-agent` est démarré.
+- **Port déjà utilisé** : changez-le dans `.env`. Pour `DEVICE_AGENT_PORT`, changez aussi
+  `PUBLIC_AGENT_URL`. Pour `HTTP_PORT`, changez aussi les adresses
   `PUBLIC_*`, puis lancez `make reset` : Keycloak a enregistré les anciennes adresses.
 - **`*.localhost` introuvable** : Chrome, Edge et Firefox le gèrent. Pour un autre outil, ajoutez
   les cinq noms à votre fichier `hosts`, vers `127.0.0.1`.
@@ -92,5 +99,6 @@ du schéma Prisma demande `make build` puis `make dev`.
 
 - [Avancement](docs/avancement.md) : ce qui est fait, ce qui reste, les décisions à prendre
 - [Architecture](docs/architecture.md) : fonctionnement détaillé et préparation de la production
+- [Écrans](docs/ecrans.md) : maquettes, lots, et écarts avec le backend à corriger ensuite
 - Décisions : [NestJS](docs/decisions/0001-nestjs.md), [visio](docs/decisions/0002-visio.md),
   [stockage S3](docs/decisions/0003-stockage-s3.md)

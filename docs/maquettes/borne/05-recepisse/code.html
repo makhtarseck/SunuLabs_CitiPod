@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmation et récépissé — CitiPod</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent-gold': '#FACC15',
+        'on-accent-gold': '#191C19',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#064E29',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'badge-indigo-bg': '#E8E8FF',
+        'badge-indigo-fg': '#3730A3',
+        'badge-green-bg': '#DCFCE7',
+        'badge-green-fg': '#15803D',
+        'badge-amber-bg': '#FEF3C7',
+        'badge-amber-fg': '#B45309',
+        'badge-blue-bg': '#E0F2FE',
+        'badge-blue-fg': '#0369A1',
+        'badge-pink-bg': '#FCE7F3',
+        'badge-pink-fg': '#BE185D',
+        'badge-purple-bg': '#F3E8FF',
+        'badge-purple-fg': '#7E22CE',
+        'badge-orange-bg': '#FFEDD5',
+        'badge-orange-fg': '#C2410C',
+        'badge-cyan-bg': '#E0F2FE',
+        'badge-cyan-fg': '#0284C7',
+        'light-primary': '#064E29',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#003519',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#4C6451',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CEEAD1',
+        'light-on-secondary-container': '#064E29',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6F9F7',
+        'light-on-background': '#191C19',
+        'light-surface': '#F6F9F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4F0',
+        'light-surface-container': '#E6EFE9',
+        'light-surface-container-high': '#DCE5DA',
+        'light-on-surface': '#191C19',
+        'light-on-surface-variant': '#404941',
+        'light-outline': '#707970',
+        'light-outline-variant': '#C0C9BF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[1024px] flex flex-col justify-between antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- En-tête institutionnel CitiPod -->
+  <header class="relative bg-light-primary text-light-on-primary overflow-hidden">
+    <div class="relative z-10 px-gutter-xl py-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex flex-col items-start">
+          <svg class="w-24 h-7" viewBox="0 0 120 34" fill="none" aria-label="SunuCorp">
+            <path d="M12 10C28 2 48 2 64 9" stroke="#FACC15" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M44 9C52 6 60 6 68 10" stroke="#BA1A1A" stroke-width="2.5" stroke-linecap="round"></path>
+            <text x="4" y="28" fill="#FFFFFF" font-family="Poppins, sans-serif" font-weight="700" font-size="16">SunuCorp</text>
+          </svg>
+        </div>
+        <div class="w-px h-9 bg-light-on-primary opacity-30" aria-hidden="true"></div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-10 rounded-sm border border-light-on-primary flex flex-col items-center justify-center p-gutter-xs" aria-hidden="true">
+            <span class="material-symbols-outlined text-light-on-primary text-title-md">person</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-accent-gold leading-none">CitiPod</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary opacity-90">Guichet Administratif Numérique de Proximité</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <svg class="w-10 h-7 rounded-sm shadow-sm shrink-0" viewBox="0 0 36 24" aria-label="Drapeau du Sénégal">
+          <rect width="12" height="24" x="0" fill="#00853F"></rect>
+          <rect width="12" height="24" x="12" fill="#FDEF42"></rect>
+          <rect width="12" height="24" x="24" fill="#E31B23"></rect>
+          <polygon points="18,7 19.3,11 23.5,11 20.1,13.4 21.4,17.4 18,15 14.6,17.4 15.9,13.4 12.5,11 16.7,11" fill="#00853F"></polygon>
+        </svg>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-primary">Sénégal</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary opacity-90">Services publics à votre portée</span>
+        </div>
+      </div>
+    </div>
+    <div class="h-1.5 w-full bg-accent-gold"></div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 px-gutter-xl py-gutter-lg flex flex-col justify-between gap-gutter-lg max-w-4xl w-full mx-auto">
+
+    <!-- Barre Retour + Progression complète -->
+    <div class="flex items-center justify-between gap-gutter-md flex-wrap">
+      <a href="../traitement-demande/TraitementDemande.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Retour</span>
+      </a>
+
+      <nav aria-label="Progression de la démarche" class="flex items-center gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-7 h-7 rounded-full bg-success text-on-success flex items-center justify-center">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Service</span>
+        </div>
+        <span class="w-5 h-px bg-light-outline-variant" aria-hidden="true"></span>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-7 h-7 rounded-full bg-success text-on-success flex items-center justify-center">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Démarche</span>
+        </div>
+        <span class="w-5 h-px bg-light-outline-variant" aria-hidden="true"></span>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-7 h-7 rounded-full bg-success text-on-success flex items-center justify-center">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Connexion</span>
+        </div>
+        <span class="w-5 h-px bg-light-outline-variant" aria-hidden="true"></span>
+        <div class="flex items-center gap-gutter-xs" aria-current="step">
+          <span class="w-7 h-7 rounded-full bg-success text-on-success flex items-center justify-center">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-success-container">Traitement</span>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Bannière de confirmation -->
+    <section class="bg-success-container rounded-lg p-gutter-xl border-2 border-success flex items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-lg">
+        <div class="w-16 h-16 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-display-lg" aria-hidden="true">task_alt</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-success-container">Demande validée et transmise !</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface">Votre dossier d&#39;extrait de naissance a été enregistré avec succès.</p>
+        </div>
+      </div>
+      <div class="bg-light-surface-container-lowest rounded px-gutter-lg py-gutter-sm border border-light-outline-variant text-right shrink-0">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant block">N° de dossier</span>
+        <span data-design-text-token="headline-md" class="font-mono text-headline-md text-light-primary tabular-nums">CIT-2026-08492</span>
+      </div>
+    </section>
+
+    <!-- Récapitulatif et Récépissé -->
+    <section class="grid grid-cols-12 gap-gutter-lg items-stretch">
+
+      <!-- Détails du dossier -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm border-b border-light-surface-container pb-gutter-sm">
+          <span class="material-symbols-outlined text-light-primary" aria-hidden="true">fact_check</span>
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Récapitulatif de la démarche</h2>
+        </div>
+
+        <dl class="flex flex-col divide-y divide-light-surface-container">
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <dt data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Service</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">État civil — Extrait de naissance</dd>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <dt data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Demandeur</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Mamadou Ndiaye</dd>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <dt data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Date &amp; lieu de naissance</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">12/05/1990 à Dakar</dd>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <dt data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Centre de proximité</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Bargny — Terminal #04</dd>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <dt data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Opérateur</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Awa Diallo (Habilitation État civil)</dd>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <dt data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Statut du dossier</dt>
+            <dd>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">Soumis — Récépissé prêt</span>
+            </dd>
+          </div>
+        </dl>
+      </article>
+
+      <!-- Carte Récépissé & Impression -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="col-span-5 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col justify-between gap-gutter-md">
+        <div class="flex flex-col items-center text-center gap-gutter-sm">
+          <div class="w-14 h-14 rounded-lg bg-badge-green-bg text-badge-green-fg flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">qr_code_2</span>
+          </div>
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Votre récépissé officiel</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Conservez ce document pour suivre l&#39;avancement ou retirer votre extrait.</p>
+        </div>
+
+        <div class="bg-light-surface-container-low rounded p-gutter-md border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-success" aria-hidden="true">print</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Imprimante prête</span>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bac A4</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="btn-print" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">print</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Imprimer le récépissé</span>
+          </button>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-light-primary text-title-md" aria-hidden="true">sms</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Recevoir le lien par SMS</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Notice de confidentialité et clôture -->
+    <section class="bg-light-surface-container rounded-lg p-gutter-md border border-light-outline-variant flex items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-light-primary text-headline-md shrink-0" aria-hidden="true">cleaning_services</span>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+          À la clôture, toutes les données temporaires affichées sur ce terminal seront automatiquement effacées pour protéger votre vie privée.
+        </p>
+      </div>
+      <a href="../accueil-services/AccueilServices.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0">
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Clôturer la session</span>
+      </a>
+    </section>
+
+  </main>
+
+  <!-- Barre d'état des périphériques -->
+  <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
+    <div class="flex items-center gap-gutter-lg flex-wrap">
+      <div class="flex items-center gap-gutter-xs text-success">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">wifi</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Connecté</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Imprimante Prête</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">scanner</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Scanner Prêt</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Caméra Prête</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">fingerprint</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Empreinte Prête</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-gutter-xs shrink-0">
+      <span class="material-symbols-outlined text-success text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Données protégées et confidentielles</span>
+    </div>
+  </footer>
+
+  <script>
+    var btnPrint = document.getElementById('btn-print');
+    if (btnPrint) {
+      btnPrint.addEventListener('click', function() {
+        btnPrint.querySelector('span[data-design-text-token]').textContent = 'Impression en cours...';
+      });
+    }
+  </script>
+
+
+</body></html>

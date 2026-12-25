@@ -30,3 +30,6 @@ docs/*.docx
 .idea/
 .DS_Store
 *.log
+
+# Maquettes du back-office : affichent un nom de personne, à remplacer avant de les committer
+docs/maquettes/admin/

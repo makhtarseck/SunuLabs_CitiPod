@@ -7,8 +7,8 @@ Situation au 25 décembre 2026.
 - **Le backend d'une démarche complète fonctionne**, de l'arrivée du citoyen à la remise du
   document délivré par l'administration.
   Des scénarios automatiques le vérifient sur une pile Docker complète, sans passer par les écrans.
-- **Les écrans métier ne sont pas commencés.** Les trois applications ont une page d'accueil ; la
-  console opérateur et le back-office ont aussi la connexion et le contrôle des rôles.
+- **Les écrans sont commencés.** Leur base est prête : charte, langues, accès à l'API et temps réel.
+  Les écrans métier suivent, à partir des [maquettes](ecrans.md).
 - **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
   essayé sur une vraie borne ni avec une vraie administration.
 - **Les neuf lots de backend sont terminés.** La suite, ce sont les écrans.
@@ -31,19 +31,20 @@ Situation au 25 décembre 2026.
 
 ## Lots
 
-| Lot                              | État                 | PR       |
-| -------------------------------- | -------------------- | -------- |
-| Socle du projet                  | Mergé                | #1       |
-| B1 Sécurité                      | Mergé                | #2       |
-| B2 Administration et catalogue   | Mergé                | #3       |
-| B3 Sessions et files d'attente   | Mergé                | #4       |
-| B4 Visio                         | Mergé                | #5       |
-| B5 Formulaires partagés          | Mergé                | #6       |
-| B6 Dossiers et récépissé         | Mergé                | #7       |
-| B7 Périphériques                 | Mergé                | #8       |
-| B8 Extraction                    | Mergé                | #9       |
-| B9 Connecteurs et supervision    | Terminé, PR à ouvrir | à ouvrir |
-| Écrans borne, opérateur et admin | À faire              |          |
+| Lot                            | État                 | PR       |
+| ------------------------------ | -------------------- | -------- |
+| Socle du projet                | Mergé                | #1       |
+| B1 Sécurité                    | Mergé                | #2       |
+| B2 Administration et catalogue | Mergé                | #3       |
+| B3 Sessions et files d'attente | Mergé                | #4       |
+| B4 Visio                       | Mergé                | #5       |
+| B5 Formulaires partagés        | Mergé                | #6       |
+| B6 Dossiers et récépissé       | Mergé                | #7       |
+| B7 Périphériques               | Mergé                | #8       |
+| B8 Extraction                  | Mergé                | #9       |
+| B9 Connecteurs et supervision  | Terminé, PR à ouvrir | à ouvrir |
+| E1 Base commune des écrans     | Terminé, PR à ouvrir | à ouvrir |
+| E2 à E6 Écrans métier          | À faire              |          |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -85,6 +86,11 @@ nouvelles tentatives en cas de panne, et son statut suit celui de l'administrati
 délivré est remis et imprimé à la borne. L'équipe technique voit l'état des services et des bornes ;
 chaque administration voit son activité et ses statistiques. Le connecteur fourni est simulé.
 
+**E1 Base commune des écrans.** Les trois applications partagent la même charte et les mêmes
+composants, vérifiés par un outil d'accessibilité. Elles suivent les changements en direct et se
+reconnectent seules après une coupure. La borne reçoit son identité de l'agent installé sur la même
+machine. Aucune police ni icône ne vient d'un site extérieur.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
@@ -105,7 +111,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **Écrans** de la borne, de la console opérateur et du back-office.
+- **Écrans métier**, lots E2 à E6, puis les écarts notés dans [Écrans](ecrans.md).
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.

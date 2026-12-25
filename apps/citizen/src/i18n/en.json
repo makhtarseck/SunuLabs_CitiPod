@@ -1,12 +1,14 @@
 {
+  "country": "Senegal",
+  "tagline": "Public services within reach",
   "subtitle": "Your local digital public service desk",
   "welcome": "Welcome to CitiPod",
+  "welcomeHint": "Your administrative procedures, with the help of an operator",
   "chooseLanguage": "Choose your language",
-  "api": {
-    "title": "Service status",
-    "loading": "Checking the service…",
-    "ok": "The service is available",
-    "degraded": "The service is partially available",
-    "unreachable": "The service is unavailable"
+  "privacy": "Protected and confidential data",
+  "connection": {
+    "connecting": "Connecting…",
+    "online": "Connected",
+    "offline": "Connection lost"
   }
 }

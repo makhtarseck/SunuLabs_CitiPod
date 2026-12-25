@@ -4,12 +4,14 @@ Situation au 25 décembre 2026.
 
 ## En bref
 
-- **Le backend d'une démarche complète fonctionne**, de l'arrivée du citoyen au récépissé imprimé.
+- **Le backend d'une démarche complète fonctionne**, de l'arrivée du citoyen à la remise du
+  document délivré par l'administration.
   Des scénarios automatiques le vérifient sur une pile Docker complète, sans passer par les écrans.
 - **Les écrans métier ne sont pas commencés.** Les trois applications ont une page d'accueil ; la
   console opérateur et le back-office ont aussi la connexion et le contrôle des rôles.
-- **Les périphériques, l'OCR et la voix sont simulés.** Rien n'a encore été essayé sur une vraie borne.
-- **Il reste un lot de backend** (connecteurs et supervision), avant les écrans.
+- **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
+  essayé sur une vraie borne ni avec une vraie administration.
+- **Les neuf lots de backend sont terminés.** La suite, ce sont les écrans.
 
 ## Parcours couvert
 
@@ -23,23 +25,25 @@ Situation au 25 décembre 2026.
    citoyen ou l'opérateur les confirme.
 7. Le citoyen donne son accord sur le contenu affiché, puis le dossier est déposé une seule fois.
 8. Le récépissé PDF est produit et peut être imprimé à la borne.
-9. L'administration traite le dossier déposé.
+9. Le dossier part vers l'administration connectée, ou est traité à la main dans le back-office.
+10. Le document délivré est remis au citoyen à la borne, une fois son identité vérifiée par
+    l'opérateur, et peut être imprimé.
 
 ## Lots
 
-| Lot                              | État                     | PR       |
-| -------------------------------- | ------------------------ | -------- |
-| Socle du projet                  | Mergé                    | #1       |
-| B1 Sécurité                      | Mergé                    | #2       |
-| B2 Administration et catalogue   | Mergé                    | #3       |
-| B3 Sessions et files d'attente   | Mergé                    | #4       |
-| B4 Visio                         | Mergé                    | #5       |
-| B5 Formulaires partagés          | Mergé                    | #6       |
-| B6 Dossiers et récépissé         | Mergé                    | #7       |
-| B7 Périphériques                 | Mergé                    | #8       |
-| B8 Extraction                    | Terminé, PR à ouvrir     | à ouvrir |
-| B9 Connecteurs et supervision    | À faire                  |          |
-| Écrans borne, opérateur et admin | À faire après le backend |          |
+| Lot                              | État                 | PR       |
+| -------------------------------- | -------------------- | -------- |
+| Socle du projet                  | Mergé                | #1       |
+| B1 Sécurité                      | Mergé                | #2       |
+| B2 Administration et catalogue   | Mergé                | #3       |
+| B3 Sessions et files d'attente   | Mergé                | #4       |
+| B4 Visio                         | Mergé                | #5       |
+| B5 Formulaires partagés          | Mergé                | #6       |
+| B6 Dossiers et récépissé         | Mergé                | #7       |
+| B7 Périphériques                 | Mergé                | #8       |
+| B8 Extraction                    | Mergé                | #9       |
+| B9 Connecteurs et supervision    | Terminé, PR à ouvrir | à ouvrir |
+| Écrans borne, opérateur et admin | À faire              |          |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -70,34 +74,41 @@ sauvegarde d'un dossier incomplet et reprise dans une autre session.
 
 **B7 Périphériques.** Numérisation, photo et impression du récépissé, commandées à distance parmi une
 liste fermée. Chaque commande est exécutée une seule fois et expire après deux minutes.
+Depuis le lot B9, aucune photo n'est prise sans l'accord du citoyen, donné à la borne.
 
 **B8 Extraction.** Le formulaire se préremplit à partir d'une pièce ou de la voix du citoyen. Rien n'est
 retenu sans confirmation humaine, et une saisie n'est jamais écrasée. La voix est activée par
 l'opérateur et n'est jamais enregistrée. Les moteurs sont simulés et interchangeables.
 
+**B9 Connecteurs et supervision.** Un dossier déposé est transmis à l'administration connectée, avec de
+nouvelles tentatives en cas de panne, et son statut suit celui de l'administration. Le document
+délivré est remis et imprimé à la borne. L'équipe technique voit l'état des services et des bornes ;
+chaque administration voit son activité et ses statistiques. Le connecteur fourni est simulé.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Dernière exécution sur le code du lot B8, le 25 décembre 2026 :
+Dernière exécution sur le code du lot B9, le 25 décembre 2026 :
 
 | Contrôle                                                      | Résultat     |
 | ------------------------------------------------------------- | ------------ |
 | Format, lint, types et tests unitaires                        | Réussi       |
-| Tests d'intégration avec PostgreSQL                           | 116 sur 116  |
-| Tests du Device Agent                                         | 24 sur 24    |
+| Tests d'intégration avec PostgreSQL                           | 132 sur 132  |
+| Tests du Device Agent                                         | 26 sur 26    |
 | Tests des services OCR et voix                                | 20 sur 20    |
-| Scénarios métier sur une pile neuve, de B2 à B8               | Tous réussis |
+| Scénarios métier sur une pile neuve, de B2 à B9               | Tous réussis |
 | Reconnexion de l'agent après une coupure (vérifiée au lot B7) | Réussie      |
-| Recherche de jetons et d'e-mails dans les logs                | Aucun trouvé |
+| Recherche de jetons, secrets et valeurs saisies dans les logs | Aucun trouvé |
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **B9 Connecteurs et supervision** : échange avec une administration simulée, remise des documents,
-  état des bornes et statistiques.
 - **Écrans** de la borne, de la console opérateur et du back-office.
+- **Connecteurs réels**, un par administration, selon ce que chacune propose.
+- **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
+  document est prêt.
 - **Avant la production** : vrais pilotes de périphériques, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
   antivirus. La liste complète est dans
   [Architecture](architecture.md#à-faire-avant-toute-mise-en-production).
@@ -106,7 +117,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 | Question                                                     | Aujourd'hui                           |
 | ------------------------------------------------------------ | ------------------------------------- |
-| Demander l'accord du citoyen avant une photo à distance ?    | La borne est prévenue, sans accord    |
+| Comment prouver l'identité à la remise d'un document ?       | L'opérateur atteste l'avoir vérifiée  |
 | Combien de temps garder un dossier déposé ?                  | Jamais supprimé, durée légale à fixer |
 | Combien de temps garder un dossier sauvegardé ?              | 30 jours                              |
 | Le `super_admin` doit-il voir les dossiers des citoyens ?    | Non                                   |

@@ -1,13 +1,17 @@
+import { decodeJwt } from 'jose';
 import type { Actor } from '../../src/auth/principal.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { QueuesService } from '../../src/modules/queue/queues.service.js';
+import { InvitationsService } from '../../src/modules/sessions/invitations.service.js';
 import { SessionEngine } from '../../src/modules/sessions/session-engine.service.js';
 import { DELAYS } from '../../src/modules/sessions/session-policy.js';
+import { SessionVideo } from '../../src/modules/sessions/session-video.service.js';
 import { SessionsService } from '../../src/modules/sessions/sessions.service.js';
+import { VideoServer } from '../../src/modules/video/video-server.service.js';
 import type { RealtimeGateway } from '../../src/realtime/realtime.gateway.js';
 import { connect, lower, staffActor, upper } from './support.js';
 
-const { owner, db, close } = connect();
+const { owner, db, env, close } = connect();
 
 const emitted: { rooms: string[]; event: string; payload: object }[] = [];
 const realtime = {
@@ -15,7 +19,38 @@ const realtime = {
     void emitted.push({ rooms, event, payload }),
 } as unknown as RealtimeGateway;
 const audit = new AuditService();
-const engine = new SessionEngine(db, audit, realtime);
+/** Serveur vidéo en mémoire : salle → identités présentes. Les jetons, eux, sont réels. */
+const rooms = new Map<string, string[]>();
+let videoDown = false;
+class FakeVideoServer extends VideoServer {
+  private guard() {
+    if (videoDown) throw new Error('serveur vidéo injoignable');
+  }
+  override async assertAvailable() {
+    this.guard();
+  }
+  override async rooms() {
+    this.guard();
+    return [...rooms.keys()];
+  }
+  override async identities(room: string) {
+    return rooms.get(room) ?? [];
+  }
+  override async close(room: string) {
+    this.guard();
+    rooms.delete(room);
+  }
+  override async remove(room: string, identity: string) {
+    this.guard();
+    rooms.set(
+      room,
+      (rooms.get(room) ?? []).filter((item) => item !== identity),
+    );
+  }
+}
+const video = new SessionVideo(db, audit, new FakeVideoServer(env));
+const engine = new SessionEngine(db, audit, realtime, video);
+const invitations = new InvitationsService(engine);
 const sessions = new SessionsService(db, engine);
 const queues = new QueuesService(db, audit, engine);
 
@@ -120,6 +155,8 @@ beforeEach(async () => {
   await owner.session.updateMany({ where: { endedAt: null }, data: { endedAt: new Date() } });
   await owner.user.updateMany({ data: { availableSince: null } });
   emitted.length = 0;
+  rooms.clear();
+  videoDown = false;
 });
 afterAll(close);
 
@@ -207,7 +244,11 @@ describe('affectation', () => {
     const { session: later } = await queued(service.id);
     await age(session.id, DELAYS.answer + 1_000);
     await engine.sweep();
-    expect(await sessions.operatorStatus(silent)).toEqual({ available: false, session: null });
+    expect(await sessions.operatorStatus(silent)).toEqual({
+      available: false,
+      session: null,
+      invitation: null,
+    });
     const status = await sessions.setAvailability(other, true);
     expect(status.session?.id).toBe(session.id);
     expect(await stateOf(later.id)).toBe('QUEUED');
@@ -240,7 +281,11 @@ describe('parcours', () => {
 
     await sessions.closeOwn(operator);
     expect((await sessions.currentOfTerminal(terminal)).session?.state).toBe('SESSION_CLOSING');
-    expect(await sessions.operatorStatus(operator)).toEqual({ available: true, session: null });
+    expect(await sessions.operatorStatus(operator)).toEqual({
+      available: true,
+      session: null,
+      invitation: null,
+    });
     await sessions.cleaned(terminal);
     expect(await sessions.currentOfTerminal(terminal)).toEqual({ session: null });
 
@@ -313,7 +358,11 @@ describe('interruptions', () => {
     await age(id, DELAYS.recovery + 1_000);
     await engine.sweep();
     expect(await stateOf(id)).toBe('SESSION_CANCELLED');
-    expect(await sessions.operatorStatus(operator)).toEqual({ available: true, session: null });
+    expect(await sessions.operatorStatus(operator)).toEqual({
+      available: true,
+      session: null,
+      invitation: null,
+    });
   });
 
   it('opérateur disparu : un autre prend la suite', async () => {
@@ -405,5 +454,174 @@ describe('transfert et supervision', () => {
       id: session.id,
       service: { id: service.id },
     });
+  });
+});
+
+describe('visio', () => {
+  /** Demande un accès et entre dans la salle, comme le ferait un client. */
+  const enter = async (actor: Actor, as: 'terminal' | 'operator' | 'guest') => {
+    const { token } = await video.join(actor, as);
+    const claims = decodeJwt(token) as { sub: string; name?: string; video: { room: string } };
+    const { room } = claims.video;
+    rooms.set(room, [...(rooms.get(room) ?? []), claims.sub]);
+    return { ...claims, room };
+  };
+  /** Une surveillance complète ; les fermetures immédiates n'y changent rien. */
+  const present = async (room: string) => {
+    await video.reconcile();
+    return rooms.get(room) ?? null;
+  };
+  const invited = async () => {
+    const call = await connected();
+    const guest = await newOperator(null, [call.service]);
+    await sessions.setAvailability(guest, true);
+    await invitations.invite(call.operator, guest.id);
+    return { ...call, guest };
+  };
+
+  it('ouvre la même salle aux deux, sans nommer le citoyen ni permettre d’enregistrer', async () => {
+    const { operator, terminal } = await connected();
+    const citizen = await enter(terminal, 'terminal');
+    const staff = await enter(operator, 'operator');
+    expect(citizen.room).toBe(staff.room);
+    expect(citizen.name).toBeUndefined();
+    expect(staff.name).toBe('Opérateur');
+    expect(citizen.video).toEqual({
+      room: citizen.room,
+      roomJoin: true,
+      canSubscribe: true,
+      canPublish: true,
+      canPublishSources: ['camera', 'microphone'],
+      canPublishData: false,
+      canUpdateOwnMetadata: false,
+    });
+    expect(await present(citizen.room)).toEqual(['citizen', `staff-${operator.id}`]);
+  });
+
+  it('reste fermée avant l’acceptation et après la clôture', async () => {
+    const service = await newService('SHARED');
+    const operator = await newOperator(null, [service]);
+    await sessions.setAvailability(operator, true);
+    const { terminal } = await queued(service.id);
+    await expect(video.join(terminal, 'terminal')).rejects.toThrow('pas ouverte');
+    await sessions.accept(operator);
+    const { room } = await enter(terminal, 'terminal');
+    await sessions.closeOwn(operator);
+    await expect(video.join(terminal, 'terminal')).rejects.toThrow('Aucune session');
+    await expect(video.join(operator, 'operator')).rejects.toThrow('Aucune session');
+    expect(await present(room)).toBeNull();
+  });
+
+  it('change de salle au transfert, même si le serveur vidéo était en panne', async () => {
+    const { service, operator, terminal } = await connected();
+    const before = await enter(operator, 'operator');
+    const next = await newOperator(null, [service]);
+    await sessions.setAvailability(next, true);
+    videoDown = true;
+    await sessions.transferOwn(operator, { operatorId: next.id });
+    await sessions.accept(next);
+    await expect(video.join(terminal, 'terminal')).rejects.toThrow('injoignable');
+    videoDown = false;
+    expect((await enter(terminal, 'terminal')).room).not.toBe(before.room);
+    await expect(video.join(operator, 'operator')).rejects.toThrow('Aucune session');
+    // L'ancien opérateur était resté dans l'ancienne salle : elle est fermée.
+    expect(await present(before.room)).toBeNull();
+  });
+
+  it('garde la salle pendant une coupure, pour reconnaître le citoyen avant de reprendre', async () => {
+    const { operator, terminal } = await connected();
+    const { room } = await enter(operator, 'operator');
+    await seen.terminal(terminal.id, ago(GONE));
+    await engine.sweep();
+    await seen.terminal(terminal.id, new Date());
+    await engine.sweep();
+    expect((await enter(terminal, 'terminal')).room).toBe(room);
+  });
+
+  it('exclut un compte désactivé et un inconnu', async () => {
+    const { operator, terminal } = await connected();
+    const { room } = await enter(terminal, 'terminal');
+    await enter(operator, 'operator');
+    rooms.get(room)!.push('staff-inconnu');
+    await owner.user.update({ where: { id: operator.id }, data: { isActive: false } });
+    expect(await present(room)).toEqual(['citizen']);
+  });
+
+  it('ne touche pas aux salles d’une autre application', async () => {
+    rooms.set('autre-salle', ['x']);
+    expect(await present('autre-salle')).toEqual(['x']);
+  });
+
+  it('invite un collègue, qui n’entre qu’après avoir accepté, puis le retire', async () => {
+    const { operator, guest, id } = await invited();
+    expect((await sessions.operatorStatus(guest)).invitation).toMatchObject({
+      id,
+      guestJoinedAt: null,
+    });
+    await expect(video.join(guest, 'guest')).rejects.toThrow('Aucune session');
+    await expect(video.join(guest, 'operator')).rejects.toThrow('Aucune session');
+    await expect(invitations.invite(operator, guest.id)).rejects.toThrow('déjà invité');
+    await invitations.accept(guest);
+    const { room } = await enter(guest, 'guest');
+    await enter(operator, 'operator');
+    expect(await present(room)).toHaveLength(2);
+
+    await invitations.remove(operator);
+    expect(await present(room)).toEqual([`staff-${operator.id}`]);
+    await expect(video.join(guest, 'guest')).rejects.toThrow('Aucune session');
+    // L'invité ne pilote jamais la session.
+    await expect(sessions.closeOwn(guest)).rejects.toThrow('Aucune session');
+  });
+
+  it('n’affecte aucune demande à un invité, puis le libère', async () => {
+    const { service, guest } = await invited();
+    const { session } = await queued(service.id);
+    expect(session.state).toBe('QUEUED');
+    await invitations.leave(guest);
+    expect((await sessions.operatorStatus(guest)).session?.id).toBe(session.id);
+  });
+
+  it('service dédié : un mutualisé habilité peut être invité, pas reprendre la session', async () => {
+    const service = await newService('DEDICATED');
+    const operator = await newOperator(service.administrationId, [service]);
+    const mutual = await newOperator(null, [service]);
+    await sessions.setAvailability(operator, true);
+    await sessions.setAvailability(mutual, true);
+    await queued(service.id);
+    await sessions.accept(operator);
+    expect(await sessions.colleagues(operator)).toMatchObject([
+      { id: mutual.id, canTakeOver: false },
+    ]);
+    await expect(sessions.transferOwn(operator, { operatorId: mutual.id })).rejects.toThrow(
+      'pas disponible',
+    );
+    await invitations.invite(operator, mutual.id);
+    await invitations.accept(mutual);
+  });
+
+  it('refuse un collègue non habilité', async () => {
+    const { operator } = await connected();
+    const stranger = await newOperator(null, [await newService('SHARED')]);
+    await sessions.setAvailability(stranger, true);
+    await expect(invitations.invite(operator, stranger.id)).rejects.toThrow('pas disponible');
+  });
+
+  it('oublie une invitation sans réponse', async () => {
+    const { guest, id } = await invited();
+    await owner.session.update({
+      where: { id },
+      data: { guestInvitedAt: ago(DELAYS.answer + 1_000) },
+    });
+    await engine.sweep();
+    expect((await sessions.operatorStatus(guest)).invitation).toBeNull();
+    expect(await stateOf(id)).toBe('CONNECTED');
+  });
+
+  it('peut confier la session à l’invité', async () => {
+    const { operator, guest, id } = await invited();
+    await invitations.accept(guest);
+    await sessions.transferOwn(operator, { operatorId: guest.id });
+    const status = await sessions.operatorStatus(guest);
+    expect(status).toMatchObject({ session: { id, state: 'CONNECTING' }, invitation: null });
   });
 });

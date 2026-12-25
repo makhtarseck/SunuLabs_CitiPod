@@ -32,6 +32,12 @@ export const envSchema = z.object({
   KEYCLOAK_API_CLIENT_SECRET: z.string().min(16),
   /** Client Keycloak de la console et du back-office. */
   KEYCLOAK_STAFF_CLIENT_ID: z.string().min(1),
+  /** Serveur LiveKit (ou compatible) joint par l'API. */
+  LIVEKIT_URL: z.url({ protocol: /^https?$/ }),
+  /** Le même serveur, tel que le navigateur le joint. */
+  LIVEKIT_PUBLIC_URL: z.url({ protocol: /^wss?$/ }),
+  LIVEKIT_API_KEY: z.string().min(1),
+  LIVEKIT_API_SECRET: z.string().min(32),
   CORS_ORIGINS: originList,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 });

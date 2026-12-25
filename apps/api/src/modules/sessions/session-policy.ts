@@ -35,6 +35,11 @@ export interface Candidate {
   serviceIds: readonly string[];
 }
 
+/** Habilité sur le service, ou mutualisé pour l'assistance générale. Suffit pour être invité. */
+export function isAuthorized(operator: Candidate, serviceId: string | null): boolean {
+  return serviceId ? operator.serviceIds.includes(serviceId) : operator.administrationId === null;
+}
+
 /**
  * Un opérateur peut-il recevoir cette demande ?
  * DEDICATED : habilité, et rattaché à l'administration du service (configuration A).
@@ -46,8 +51,8 @@ export function isEligible(
   serviceId: string | null,
   service: RoutedService | null,
 ): boolean {
-  if (!serviceId || !service) return operator.administrationId === null;
-  if (!operator.serviceIds.includes(serviceId)) return false;
+  if (!isAuthorized(operator, serviceId)) return false;
+  if (!service) return true;
   return service.routingMode === 'SHARED' || operator.administrationId === service.administrationId;
 }
 

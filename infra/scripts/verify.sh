@@ -8,6 +8,6 @@ echo "OK     tous les conteneurs démarrés sont « healthy »"
 
 nginx=$(docker compose -f compose.yaml -f compose.dev.yaml ps -q nginx)
 # Le script partage le réseau de Nginx et passe donc par le proxy, comme un navigateur.
-running=$(docker compose -f compose.yaml -f compose.dev.yaml --profile frontend ps --services | tr '\n' ' ')
+running=$(COMPOSE_PROFILES='*' docker compose -f compose.yaml -f compose.dev.yaml ps --services | tr '\n' ' ')
 docker run --rm --network "container:$nginx" --env-file .env -e RUNNING="$running" \
   -v "$PWD/infra/scripts/e2e:/e2e:ro" citipod/api:dev node "/e2e/${1:-verify}.mjs"

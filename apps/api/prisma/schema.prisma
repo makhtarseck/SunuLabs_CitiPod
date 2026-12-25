@@ -203,7 +203,8 @@ model User {
 
   administration Administration?         @relation(fields: [administrationId], references: [id], onDelete: Restrict)
   authorizations OperatorAuthorization[]
-  sessions       Session[]
+  sessions       Session[]               @relation("operator")
+  guestSessions  Session[]               @relation("guest")
   deviceCommands DeviceCommand[]
 
   @@index([administrationId])
@@ -273,7 +274,7 @@ model Queue {
   @@index([administrationId])
 }
 
-/// Deux index partiels, écrits dans la migration : une session active par borne et par opérateur.
+/// Index partiels, écrits dans les migrations : une session active par borne, opérateur et invité.
 model Session {
   id               String       @id @default(uuid(7)) @db.Uuid
   terminalId       String       @db.Uuid
@@ -292,6 +293,12 @@ model Session {
   language         Language     @default(fr)
   /// Les sessions transférées ou réaffectées passent avant les nouvelles.
   priority         Int          @default(0)
+  /// Salle de visio, renouvelée à chaque changement d'opérateur.
+  videoRoom        String?      @unique
+  /// Collègue invité à l'appel. Invitation en attente tant que guestJoinedAt est null.
+  guestId          String?      @db.Uuid
+  guestInvitedAt   DateTime?    @db.Timestamptz(3)
+  guestJoinedAt    DateTime?    @db.Timestamptz(3)
   queuedAt         DateTime?    @db.Timestamptz(3)
   connectedAt      DateTime?    @db.Timestamptz(3)
   endedAt          DateTime?    @db.Timestamptz(3)
@@ -302,7 +309,8 @@ model Session {
   administration Administration? @relation(fields: [administrationId], references: [id], onDelete: Restrict)
   service        Service?        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   queue          Queue?          @relation(fields: [queueId], references: [id], onDelete: SetNull)
-  operator       User?           @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+  operator       User?           @relation("operator", fields: [operatorId], references: [id], onDelete: SetNull)
+  guest          User?           @relation("guest", fields: [guestId], references: [id], onDelete: SetNull)
   formInstances  FormInstance[]
   cases          Case[]
   deviceCommands DeviceCommand[]
@@ -311,6 +319,7 @@ model Session {
   @@index([queueId, state, queuedAt])
   @@index([terminalId])
   @@index([operatorId])
+  @@index([guestId])
 }
 
 model FormTemplate {

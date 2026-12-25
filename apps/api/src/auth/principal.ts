@@ -1,5 +1,5 @@
 import type { Role } from '@citipod/shared';
-import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
+import { createParamDecorator, type ExecutionContext, ForbiddenException } from '@nestjs/common';
 import type { Request } from 'express';
 import type { Socket } from 'socket.io';
 import type { AccessScope } from '../database/access-scope.js';
@@ -48,6 +48,17 @@ export function managementScope(principal: Principal): AccessScope {
   if (isPlatformAdmin(principal)) return { kind: 'platform' };
   const own = principal.kind === 'staff' ? principal.administrationId : null;
   return { kind: 'administrations', administrationIds: own ? [own] : [] };
+}
+
+/** Identifiant d'un membre du personnel, sur une route qui lui est réservée. */
+export function staffId({ principal }: Actor): string {
+  if (principal.kind !== 'staff') throw new ForbiddenException('Réservé au personnel');
+  return principal.userId;
+}
+
+export function terminalId({ principal }: Actor): string {
+  if (principal.kind !== 'terminal') throw new ForbiddenException('Réservé aux bornes');
+  return principal.terminalId;
 }
 
 export function socketPrincipal(socket: Socket): Principal | undefined {

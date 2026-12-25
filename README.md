@@ -70,6 +70,8 @@ du schéma Prisma demande `make build` puis `make dev`.
 
 ## Dépannage
 
+- **« lancez make setup » après une mise à jour** : `.env` attend de nouvelles variables. `make setup`
+  les ajoute sans toucher aux autres.
 - **Après les mises à jour « sécurité » et « administration »** : la base a un nouveau rôle, Keycloak
   de nouveaux comptes et `.env` un nouveau secret.
   Lancez `make setup`, `make reset` (efface les données locales), puis `make dev`.

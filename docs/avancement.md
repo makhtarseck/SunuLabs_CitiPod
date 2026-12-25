@@ -7,8 +7,8 @@ Situation au 25 décembre 2026.
 - **Le backend d'une démarche complète fonctionne**, de l'arrivée du citoyen à la remise du
   document délivré par l'administration.
   Des scénarios automatiques le vérifient sur une pile Docker complète, sans passer par les écrans.
-- **Les écrans sont commencés.** Leur base est prête : charte, langues, accès à l'API et temps réel.
-  Les écrans métier suivent, à partir des [maquettes](ecrans.md).
+- **Les écrans sont commencés.** Un citoyen choisit son service à la borne, attend, puis parle en visio
+  à un opérateur. Le formulaire partagé suit, à partir des [maquettes](ecrans.md).
 - **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
   essayé sur une vraie borne ni avec une vraie administration.
 - **Les neuf lots de backend sont terminés.** La suite, ce sont les écrans.
@@ -42,9 +42,10 @@ Situation au 25 décembre 2026.
 | B6 Dossiers et récépissé       | Mergé                | #7       |
 | B7 Périphériques               | Mergé                | #8       |
 | B8 Extraction                  | Mergé                | #9       |
-| B9 Connecteurs et supervision  | Terminé, PR à ouvrir | à ouvrir |
-| E1 Base commune des écrans     | Terminé, PR à ouvrir | à ouvrir |
-| E2 à E6 Écrans métier          | À faire              |          |
+| B9 Connecteurs et supervision  | Mergé                | #10      |
+| E1 Base commune des écrans     | Mergé                | #11      |
+| E2 Accueil et visio            | Terminé, PR à ouvrir | à ouvrir |
+| E3 à E6 Écrans métier          | À faire              |          |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -91,27 +92,37 @@ composants, vérifiés par un outil d'accessibilité. Elles suivent les changeme
 reconnectent seules après une coupure. La borne reçoit son identité de l'agent installé sur la même
 machine. Aucune police ni icône ne vient d'un site extérieur.
 
+**E2 Accueil et visio.** À la borne : choix du service, aide générale, attente avec la place dans la
+file, appel, reprise après une coupure et fin de session. À la console : disponibilité, file d'attente,
+demande entrante avec sonnerie, appel, invitation d'un collègue et transfert. Un superviseur voit les
+files de ses services.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Dernière exécution sur le code du lot B9, le 25 décembre 2026 :
+Le 25 décembre 2026. Le lot E2 ne change pas le code de l'API : les contrôles marqués B9 n'ont pas été
+relancés.
 
-| Contrôle                                                      | Résultat     |
-| ------------------------------------------------------------- | ------------ |
-| Format, lint, types et tests unitaires                        | Réussi       |
-| Tests d'intégration avec PostgreSQL                           | 132 sur 132  |
-| Tests du Device Agent                                         | 26 sur 26    |
-| Tests des services OCR et voix                                | 20 sur 20    |
-| Scénarios métier sur une pile neuve, de B2 à B9               | Tous réussis |
-| Reconnexion de l'agent après une coupure (vérifiée au lot B7) | Réussie      |
-| Recherche de jetons, secrets et valeurs saisies dans les logs | Aucun trouvé |
+| Contrôle                                                          | Lot | Résultat     |
+| ----------------------------------------------------------------- | --- | ------------ |
+| Format, lint, types et tests unitaires                            | E2  | Réussi       |
+| Tests d'intégration avec PostgreSQL                               | E2  | 134 sur 134  |
+| Visio à deux et à trois dans un navigateur, avec caméras simulées | E2  | Réussie      |
+| Transfert, refus, coupure de la borne et reprise au navigateur    | E2  | Réussis      |
+| Accessibilité des écrans E2 (contrôle automatique)                | E2  | Aucun défaut |
+| Tests du Device Agent                                             | B9  | 26 sur 26    |
+| Tests des services OCR et voix                                    | B9  | 20 sur 20    |
+| Scénarios métier sur une pile neuve, de B2 à B9                   | B9  | Tous réussis |
+| Recherche de jetons, secrets et valeurs saisies dans les logs     | B9  | Aucun trouvé |
+
+La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **Écrans métier**, lots E2 à E6, puis les écarts notés dans [Écrans](ecrans.md).
+- **Écrans métier**, lots E3 à E6, puis les écarts notés dans [Écrans](ecrans.md).
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.
@@ -129,6 +140,6 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 | Le `super_admin` doit-il voir les dossiers des citoyens ?    | Non                                   |
 | Suffit-il que l'agent retire ses commandes, sans signature ? | Oui, par requête authentifiée         |
 | À partir de quelle confiance une lecture est-elle signalée ? | En dessous de 80 %, à régler          |
-| Qui relit les textes en wolof ?                              | Seul l'accueil est traduit, non relu  |
+| Qui relit les textes en wolof ?                              | Seul le mot d'accueil, non relu       |
 
 Les choix techniques déjà arrêtés sont dans [decisions](decisions/).

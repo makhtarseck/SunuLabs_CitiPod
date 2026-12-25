@@ -1,21 +1,51 @@
-import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { Global, Module } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import { type CryptoKey, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
-import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
-import { RolesGuard } from '../src/auth/roles.guard.js';
-import { JWKS, TokenVerifier } from '../src/auth/token-verifier.service.js';
-import { ENV } from '../src/config/env.js';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { JWKS } from '../src/auth/token-verifier.service.js';
+import { ConfigModule } from '../src/config/config.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { ScopedDatabase } from '../src/database/scoped-database.service.js';
 import { RedisService } from '../src/database/redis.service.js';
 import { HealthController } from '../src/health/health.controller.js';
 import { AccessController } from '../src/modules/access/access.controller.js';
+import { AuthorizationsService } from '../src/modules/access/authorizations.service.js';
 import { StorageService } from '../src/storage/storage.service.js';
 import { testEnv } from './fixtures.js';
+
+const USER = '0b7e9a52-0000-4000-8000-000000000001';
+/** Base simulée : un seul compte et une seule borne sont connus. */
+const directory = { userActive: true, terminalActive: true };
+const transaction = {
+  user: {
+    findUnique: async ({ where }: { where: { keycloakId: string } }) =>
+      where.keycloakId === USER
+        ? { id: USER, isActive: directory.userActive, administrationId: null, authorizations: [] }
+        : null,
+  },
+  terminal: {
+    findUnique: async ({ where }: { where: { keycloakClientId: string } }) =>
+      where.keycloakClientId === 'terminal-1'
+        ? { id: 't1', centerId: 'c1', isActive: directory.terminalActive }
+        : null,
+  },
+};
+
+@Global()
+@Module({
+  providers: [
+    {
+      provide: ScopedDatabase,
+      useValue: { asSystem: (work: (tx: unknown) => unknown) => work(transaction) },
+    },
+  ],
+  exports: [ScopedDatabase],
+})
+class DirectoryModule {}
 
 const up = { ping: async () => {} };
 let privateKey: CryptoKey;
@@ -27,33 +57,39 @@ async function createApp(
   const env = testEnv(options.env);
 
   @Module({
-    imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE }])],
+    imports: [
+      ConfigModule.forRoot(env),
+      ThrottlerModule.forRoot([{ ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE }]),
+      DirectoryModule,
+      AuthModule,
+    ],
     controllers: [HealthController, AccessController],
     providers: [
-      { provide: ENV, useValue: env },
-      { provide: JWKS, useValue: async () => publicKey },
-      TokenVerifier,
+      { provide: AuthorizationsService, useValue: {} },
       { provide: PrismaService, useValue: up },
       { provide: RedisService, useValue: up },
       { provide: StorageService, useValue: options.s3 ?? up },
-      { provide: APP_GUARD, useClass: ThrottlerGuard },
-      { provide: APP_GUARD, useClass: JwtAuthGuard },
-      { provide: APP_GUARD, useClass: RolesGuard },
     ],
   })
   class TestModule {}
 
-  const module = await Test.createTestingModule({ imports: [TestModule] }).compile();
+  const module = await Test.createTestingModule({ imports: [TestModule] })
+    .overrideProvider(JWKS)
+    .useValue(async () => publicKey)
+    .compile();
   const app = module.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app, env);
   await app.init();
   return app;
 }
 
-function token(roles: string[], claims: { iss?: string; aud?: string; exp?: string } = {}) {
-  return new SignJWT({ realm_access: { roles } })
+function token(
+  roles: string[],
+  claims: { iss?: string; aud?: string; exp?: string; azp?: string; sub?: string } = {},
+) {
+  return new SignJWT({ realm_access: { roles }, azp: claims.azp ?? 'citipod-staff' })
     .setProtectedHeader({ alg: 'RS256' })
-    .setSubject('0b7e9a52-0000-4000-8000-000000000001')
+    .setSubject(claims.sub ?? USER)
     .setIssuer(claims.iss ?? testEnv().KEYCLOAK_ISSUER)
     .setAudience(claims.aud ?? 'citipod-api')
     .setExpirationTime(claims.exp ?? '5m')
@@ -104,6 +140,7 @@ describe('API HTTP', () => {
     ['émetteur interne Docker', { iss: 'http://keycloak:8080/realms/citipod' }],
     ['autre audience', { aud: 'account' }],
     ['jeton expiré', { exp: '-1m' }],
+    ['autre application', { azp: 'application-inconnue' }],
   ])('refuse un jeton : %s', async (_label, claims) => {
     await get('/v1/access/me', await token(['super_admin'], claims)).expect(401);
   });
@@ -113,6 +150,32 @@ describe('API HTTP', () => {
     await get('/v1/access/admin', await token(['operator'])).expect(403);
     await get('/v1/access/admin', await token(['agency_admin'])).expect(204);
     await get('/v1/access/operator', await token(['technician'])).expect(403);
+  });
+
+  it('refuse un compte absent de la base, ou désactivé malgré un jeton valide', async () => {
+    const unknown = { sub: '0b7e9a52-0000-4000-8000-00000000dead' };
+    await get('/v1/access/me', await token(['super_admin'], unknown)).expect(403);
+    directory.userActive = false;
+    await get('/v1/access/me', await token(['super_admin'])).expect(403);
+    directory.userActive = true;
+  });
+
+  it('reconnaît une borne, sans lui ouvrir les routes du personnel', async () => {
+    const terminal = await token(['terminal'], { azp: 'terminal-1' });
+    const me = await get('/v1/access/me', terminal).expect(200);
+    expect(me.body).toEqual({ kind: 'terminal', terminalId: 't1', centerId: 'c1' });
+    await get('/v1/access/admin', terminal).expect(403);
+    await get('/v1/access/authorizations', terminal).expect(403);
+    // Une borne ne gagne rien à porter aussi un rôle du personnel.
+    const mixed = await token(['terminal', 'super_admin'], { azp: 'terminal-1' });
+    await get('/v1/access/admin', mixed).expect(403);
+  });
+
+  it('refuse une borne inconnue ou désactivée', async () => {
+    await get('/v1/access/me', await token(['terminal'], { azp: 'terminal-x' })).expect(403);
+    directory.terminalActive = false;
+    await get('/v1/access/me', await token(['terminal'], { azp: 'terminal-1' })).expect(403);
+    directory.terminalActive = true;
   });
 
   it("n'autorise en CORS que les origines connues", async () => {

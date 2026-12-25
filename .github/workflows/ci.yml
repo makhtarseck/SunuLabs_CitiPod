@@ -22,6 +22,15 @@ jobs:
         with: { persist-credentials: false }
       - run: make test-node
 
+  integration:
+    name: API et PostgreSQL (cloisonnement)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - run: make test-integration
+
   python:
     name: Python (${{ matrix.service }})
     runs-on: ubuntu-24.04

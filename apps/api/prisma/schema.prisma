@@ -153,6 +153,10 @@ model Terminal {
   id         String         @id @default(uuid(7)) @db.Uuid
   centerId   String         @db.Uuid
   code       String         @unique
+  /// Client Keycloak (compte de service) propre à cette borne.
+  keycloakClientId String @unique
+  /// À false, la borne est refusée immédiatement, même avec un jeton encore valide.
+  isActive   Boolean        @default(true)
   status     TerminalStatus @default(OFFLINE)
   lastSeenAt DateTime?      @db.Timestamptz(3)
   createdAt  DateTime       @default(now()) @db.Timestamptz(3)

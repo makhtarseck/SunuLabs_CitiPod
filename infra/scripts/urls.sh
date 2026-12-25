@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 value() { sed -n "s/^$1=//p" .env; }
 
 if [ "${1:-}" = --accounts ]; then
-  echo "Comptes de test : super_admin, agency_admin, supervisor, technician, operator"
+  echo "Comptes de test : super_admin, agency_admin, supervisor, technician, operator, operator_mutualise"
   echo "Mot de passe    : $(value DEV_USERS_PASSWORD)"
   echo "Console Keycloak : admin / $(value KEYCLOAK_ADMIN_PASSWORD)"
   exit 0

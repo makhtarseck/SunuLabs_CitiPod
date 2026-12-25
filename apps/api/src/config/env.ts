@@ -25,6 +25,8 @@ export const envSchema = z.object({
   /** URL des clés publiques, jointe depuis le réseau interne de Docker. */
   KEYCLOAK_JWKS_URL: z.url({ protocol: /^https?$/ }),
   KEYCLOAK_AUDIENCE: z.string().min(1),
+  /** Client Keycloak de la console et du back-office. */
+  KEYCLOAK_STAFF_CLIENT_ID: z.string().min(1),
   CORS_ORIGINS: originList,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 });

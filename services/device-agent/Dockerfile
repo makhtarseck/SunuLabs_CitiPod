@@ -23,7 +23,7 @@ RUN --mount=type=cache,id=citipod-uv,target=/uv-cache,uid=1000,gid=1000 \
   uv sync --frozen --no-install-project
 ENV PYTHONPATH=/app/src
 COPY --chown=app:app . .
-CMD ["uvicorn", "citipod_device_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--reload", "--reload-dir", "src"]
+CMD ["uvicorn", "--factory", "citipod_device_agent.main:app_from_env", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--reload", "--reload-dir", "src"]
 
 FROM installer AS builder
 COPY --chown=app:app src ./src
@@ -33,4 +33,4 @@ RUN --mount=type=cache,id=citipod-uv,target=/uv-cache,uid=1000,gid=1000 \
 FROM base AS production
 COPY --from=builder /app/.venv /app/.venv
 USER app
-CMD ["uvicorn", "citipod_device_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+CMD ["uvicorn", "--factory", "citipod_device_agent.main:app_from_env", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

@@ -3,12 +3,127 @@
   "tagline": "Public services within reach",
   "subtitle": "Your local digital public service desk",
   "welcome": "Welcome to CitiPod",
-  "welcomeHint": "Your administrative procedures, with the help of an operator",
   "chooseLanguage": "Choose your language",
   "privacy": "Protected and confidential data",
   "connection": {
     "connecting": "Connecting…",
     "online": "Connected",
     "offline": "Connection lost"
+  },
+  "categories": {
+    "etat-civil": {
+      "name": "Civil registry",
+      "hint": "Birth, marriage, death…"
+    },
+    "identite": {
+      "name": "Identity and passport",
+      "hint": "Identity card, passport…"
+    },
+    "justice": {
+      "name": "Justice",
+      "hint": "Criminal record, certificates…"
+    },
+    "impots": {
+      "name": "Taxes and land",
+      "hint": "NINEA, certificates, land…"
+    },
+    "education": {
+      "name": "Education",
+      "hint": "Enrolment, certificates, transcripts…"
+    },
+    "protection-sociale": {
+      "name": "Social protection",
+      "hint": "Benefits, support…"
+    },
+    "entrepreneuriat": {
+      "name": "Business",
+      "hint": "Starting a business, formalities…"
+    }
+  },
+  "chooseService": "Choose your administrative service",
+  "chooseProcedure": "Select the procedure you need",
+  "noService": "No service is open at the moment",
+  "continue": "Continue with an operator",
+  "back": "Back",
+  "fee": "Administrative fee: {{amount}} FCFA",
+  "help": {
+    "title": "Need help?",
+    "hint": "Speak directly to an operator"
+  },
+  "steps": {
+    "label": "Procedure progress",
+    "service": "Service",
+    "procedure": "Procedure",
+    "connection": "Connection",
+    "processing": "Processing"
+  },
+  "documents": {
+    "title": "Prepare your documents",
+    "optional": "if available"
+  },
+  "waiting": {
+    "title": "Connecting to an operator",
+    "answering": "An operator is about to answer",
+    "request": "Your request:",
+    "searching": "Looking for an available operator…",
+    "stay": "Stay in front of the screen, the call is about to start.",
+    "position": "Your place in the queue",
+    "time": "Estimated waiting time",
+    "minutes": "≈ {{count}} min",
+    "unknown": "Unknown",
+    "center": "Centre",
+    "nobody": "No operator is on duty at the moment. You keep your place in the queue.",
+    "leave": "Cancel and choose another service",
+    "cancel": "Cancel my request"
+  },
+  "call": {
+    "title": "Processing your request",
+    "live": "live with your operator",
+    "citizen": "Citizen",
+    "self": "You",
+    "microphone": "Microphone",
+    "camera": "Camera",
+    "speaker": "Speaker",
+    "end": "End",
+    "connecting": "Opening the call…",
+    "reconnecting": "Reconnecting to the call…",
+    "waiting": "The operator is joining…",
+    "elsewhere": "The call is open in another window",
+    "resumeHere": "Resume here",
+    "deviceProblem": "The camera or microphone is not responding",
+    "allowSound": "Turn on sound",
+    "operatorLost": "The operator lost the connection. Please stay in front of the screen.",
+    "recovering": "The connection is back. The operator will resume with you.",
+    "guideTitle": "Your operator guides you",
+    "guide": "Speak normally. The operator will tell you what to do at each step.",
+    "leaveTitle": "End the call?",
+    "leaveHint": "Your request will be abandoned and nothing will be sent.",
+    "stay": "Continue the call",
+    "leave": "End",
+    "askOperator": "Ask the operator to end the session"
+  },
+  "goodbye": {
+    "title": "Thank you, see you soon",
+    "hint": "The session is over. Remember to take your documents.",
+    "done": "Finish"
+  },
+  "closed": {
+    "title": "This service has just closed",
+    "hint": "Your request could not be handled.",
+    "other": "Choose another service"
+  },
+  "stillThere": {
+    "title": "Are you still there?",
+    "hint": "The connection was cut. You can resume your request.",
+    "yes": "Yes, resume",
+    "no": "No, finish"
+  },
+  "unavailable": {
+    "title": "Kiosk temporarily unavailable",
+    "hint": "It is reconnecting by itself. Please wait."
+  },
+  "errors": {
+    "network": "The service is not responding. Try again in a moment.",
+    "closed": "This service is not available at the moment."
   }
 }

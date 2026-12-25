@@ -1,4 +1,4 @@
-import { Button, Icon, useConnection } from '@citipod/ui';
+import { Button, Icon, Stepper, useConnection } from '@citipod/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from './i18n/index.js';
@@ -86,5 +86,25 @@ export function LanguageSwitcher() {
         );
       })}
     </nav>
+  );
+}
+
+/** Avancement de la démarche, avec un retour quand il est encore possible. */
+export function Steps({ current, onBack }: { current: number; onBack?: () => void }) {
+  const { t } = useTranslation();
+  const steps = ['service', 'procedure', 'connection', 'processing'] as const;
+  return (
+    <div className="kiosk__steps">
+      {onBack && (
+        <Button variant="secondary" icon="chevron_left" onClick={onBack}>
+          {t('back')}
+        </Button>
+      )}
+      <Stepper
+        label={t('steps.label')}
+        steps={steps.map((step) => t(`steps.${step}`))}
+        current={current}
+      />
+    </div>
   );
 }

@@ -4,10 +4,10 @@ Guichet administratif à distance pour le Sénégal. Depuis une borne, un citoye
 démarche en visio avec un opérateur distant. Ils partagent un formulaire en temps réel, et
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
-**État actuel : le backend avant les écrans.** L'API couvre la sécurité, l'administration, les
-sessions et files d'attente, la visio, les formulaires partagés, les dossiers et les périphériques
-(simulés). Restent à développer l'extraction (OCR, voix), les connecteurs, puis les écrans.
-Le paiement et la biométrie sont hors du premier périmètre.
+**État actuel : le backend avant les écrans.** L'API couvre une démarche complète : file d'attente,
+visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques sont simulés. Restent
+l'extraction (OCR, voix), les connecteurs et la supervision, puis les écrans : les trois applications
+n'ont pour l'instant qu'une page d'accueil. Détail dans [Avancement](docs/avancement.md).
 
 ## Prérequis
 
@@ -49,20 +49,20 @@ Un compte par rôle, plus un opérateur mutualisé, en développement uniquement
 
 ## Au quotidien
 
-| Commande                      | Effet                                            |
-| ----------------------------- | ------------------------------------------------ |
-| `make logs s=api`             | Suit les journaux d'un service                   |
-| `make ps`                     | État des conteneurs                              |
-| `make test`                   | Format, lint, types et tests, dans Docker        |
-| `make test-integration`       | Teste le cloisonnement sur un PostgreSQL jetable |
-| `make e2e`                    | Joue les scénarios métier sur la pile démarrée   |
-| `make format`                 | Met en forme le code TypeScript                  |
-| `make migration name=ajout_x` | Crée une migration après modification du schéma  |
-| `make migrate`, `make seed`   | Applique les migrations, recharge les données    |
-| `make build`                  | À relancer après un changement de dépendance     |
-| `make images check-images`    | Construit et contrôle les images de production   |
-| `make down`                   | Arrête tout, en conservant les données           |
-| `make reset`                  | Supprime toutes les données locales              |
+| Commande                      | Effet                                           |
+| ----------------------------- | ----------------------------------------------- |
+| `make logs s=api`             | Suit les journaux d'un service                  |
+| `make ps`                     | État des conteneurs                             |
+| `make test`                   | Format, lint, types et tests, dans Docker       |
+| `make test-integration`       | Teste l'API sur un PostgreSQL jetable           |
+| `make e2e`                    | Joue les scénarios métier sur la pile démarrée  |
+| `make format`                 | Met en forme le code TypeScript                 |
+| `make migration name=ajout_x` | Crée une migration après modification du schéma |
+| `make migrate`, `make seed`   | Applique les migrations, recharge les données   |
+| `make build`                  | À relancer après un changement de dépendance    |
+| `make images check-images`    | Construit et contrôle les images de production  |
+| `make down`                   | Arrête tout, en conservant les données          |
+| `make reset`                  | Supprime toutes les données locales             |
 
 `make e2e` crée des données fictives (administration, compte, borne) et ne les supprime pas.
 
@@ -73,9 +73,10 @@ du schéma Prisma demande `make build` puis `make dev`.
 
 - **« lancez make setup » après une mise à jour** : `.env` attend de nouvelles variables. `make setup`
   les ajoute sans toucher aux autres.
-- **Après les mises à jour « sécurité » et « administration »** : la base a un nouveau rôle, Keycloak
-  de nouveaux comptes et `.env` un nouveau secret.
-  Lancez `make setup`, `make reset` (efface les données locales), puis `make dev`.
+- **Après une mise à jour du code** : `make setup`, puis `make dev`. Les migrations s'appliquent au
+  démarrage.
+- **Si votre pile date d'avant le lot B2 (administration)** : la base et Keycloak ont changé. Lancez
+  `make setup`, `make reset` (efface les données locales), puis `make dev`.
 - **Port déjà utilisé** : changez-le dans `.env`. Pour `HTTP_PORT`, changez aussi les adresses
   `PUBLIC_*`, puis lancez `make reset` : Keycloak a enregistré les anciennes adresses.
 - **`*.localhost` introuvable** : Chrome, Edge et Firefox le gèrent. Pour un autre outil, ajoutez
@@ -89,6 +90,7 @@ du schéma Prisma demande `make build` puis `make dev`.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md)
+- [Avancement](docs/avancement.md) : ce qui est fait, ce qui reste, les décisions à prendre
+- [Architecture](docs/architecture.md) : fonctionnement détaillé et préparation de la production
 - Décisions : [NestJS](docs/decisions/0001-nestjs.md), [visio](docs/decisions/0002-visio.md),
   [stockage S3](docs/decisions/0003-stockage-s3.md)

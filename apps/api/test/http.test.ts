@@ -1,10 +1,12 @@
-import { Global, Module } from '@nestjs/common';
+import { Controller, Get, Global, Module } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import { type CryptoKey, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module.js';
+import { KioskTokens } from '../src/auth/kiosk-tokens.service.js';
+import { AgentOnly } from '../src/auth/roles.decorator.js';
 import { JWKS } from '../src/auth/token-verifier.service.js';
 import { ConfigModule } from '../src/config/config.module.js';
 import { configureApp } from '../src/configure-app.js';
@@ -34,8 +36,8 @@ const transaction = {
         : null,
   },
   terminal: {
-    findUnique: async ({ where }: { where: { keycloakClientId: string } }) =>
-      where.keycloakClientId === 'terminal-1'
+    findUnique: async ({ where }: { where: { keycloakClientId?: string; id?: string } }) =>
+      where.keycloakClientId === 'terminal-1' || where.id === 't1'
         ? { id: 't1', centerId: 'c1', isActive: directory.terminalActive }
         : null,
   },
@@ -53,6 +55,15 @@ const transaction = {
 })
 class DirectoryModule {}
 
+@Controller('agent')
+@AgentOnly()
+class AgentRoute {
+  @Get()
+  get() {
+    return 'agent';
+  }
+}
+
 const up = { ping: async () => {} };
 let privateKey: CryptoKey;
 let publicKey: CryptoKey;
@@ -69,7 +80,7 @@ async function createApp(
       DirectoryModule,
       AuthModule,
     ],
-    controllers: [HealthController, AccessController],
+    controllers: [HealthController, AccessController, AgentRoute],
     providers: [
       { provide: AuthorizationsService, useValue: {} },
       { provide: PrismaService, useValue: up },
@@ -166,21 +177,51 @@ describe('API HTTP', () => {
     directory.userActive = true;
   });
 
+  it('sépare les droits de l’agent, de l’interface citoyen et du personnel', async () => {
+    const agent = await token(['terminal'], { azp: 'terminal-1' });
+    const { accessToken: kiosk } = await app.get(KioskTokens).issue('t1');
+    await get('/agent', agent).expect(200);
+    await get('/agent', kiosk).expect(403);
+    await get('/agent', await token(['super_admin'])).expect(403);
+    // Le jeton de l'agent n'ouvre ni les données du citoyen, ni celles du personnel.
+    await get('/v1/access/me', agent).expect(403);
+    await get('/v1/access/admin', agent).expect(403);
+  });
+
+  it('refuse un jeton d’interface falsifié, expiré ou d’un autre usage', async () => {
+    const forge = (claims: { aud?: string; exp?: string; secret?: string }) =>
+      new SignJWT()
+        .setProtectedHeader({ alg: 'HS256' })
+        .setIssuer('citipod-api')
+        .setAudience(claims.aud ?? 'citipod-kiosk')
+        .setSubject('t1')
+        .setExpirationTime(claims.exp ?? '5m')
+        .sign(new TextEncoder().encode(claims.secret ?? testEnv().KIOSK_TOKEN_SECRET));
+    await get('/v1/access/me', await forge({})).expect(200);
+    await get('/v1/access/me', await forge({ aud: 'autre' })).expect(401);
+    await get('/v1/access/me', await forge({ exp: '-1m' })).expect(401);
+    // Celui de LiveKit est aussi en HS256 : un autre secret ne passe pas.
+    const secret = testEnv().LIVEKIT_API_SECRET;
+    await get('/v1/access/me', await forge({ secret })).expect(401);
+  });
+
   it('reconnaît une borne, sans lui ouvrir les routes du personnel', async () => {
-    const terminal = await token(['terminal'], { azp: 'terminal-1' });
+    const { accessToken: terminal } = await app.get(KioskTokens).issue('t1');
     const me = await get('/v1/access/me', terminal).expect(200);
     expect(me.body).toEqual({ kind: 'terminal', terminalId: 't1', centerId: 'c1' });
     await get('/v1/access/admin', terminal).expect(403);
     await get('/v1/access/authorizations', terminal).expect(403);
-    // Une borne ne gagne rien à porter aussi un rôle du personnel.
+    // Un agent ne gagne rien à porter aussi un rôle du personnel.
     const mixed = await token(['terminal', 'super_admin'], { azp: 'terminal-1' });
     await get('/v1/access/admin', mixed).expect(403);
   });
 
   it('refuse une borne inconnue ou désactivée', async () => {
-    await get('/v1/access/me', await token(['terminal'], { azp: 'terminal-x' })).expect(403);
+    await get('/agent', await token(['terminal'], { azp: 'terminal-x' })).expect(403);
     directory.terminalActive = false;
-    await get('/v1/access/me', await token(['terminal'], { azp: 'terminal-1' })).expect(403);
+    await get('/agent', await token(['terminal'], { azp: 'terminal-1' })).expect(403);
+    const { accessToken } = await app.get(KioskTokens).issue('t1');
+    await get('/v1/access/me', accessToken).expect(403);
     directory.terminalActive = true;
   });
 

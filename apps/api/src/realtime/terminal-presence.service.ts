@@ -39,12 +39,19 @@ export class TerminalPresence {
     const terminals = principals.flatMap((item) =>
       item.kind === 'terminal' ? [item.terminalId] : [],
     );
-    if (users.length + terminals.length === 0) return;
-    const data = { lastSeenAt: new Date() };
+    const agents = principals.flatMap((item) => (item.kind === 'agent' ? [item.terminalId] : []));
+    if (users.length + terminals.length + agents.length === 0) return;
+    const now = new Date();
+    const data = { lastSeenAt: now };
     await this.db.asSystem(async (tx) => {
       if (users.length) await tx.user.updateMany({ where: { id: { in: users } }, data });
       if (terminals.length)
         await tx.terminal.updateMany({ where: { id: { in: terminals } }, data });
+      if (agents.length)
+        await tx.terminal.updateMany({
+          where: { id: { in: agents } },
+          data: { agentSeenAt: now },
+        });
     });
   }
 }

@@ -12,6 +12,7 @@ flowchart LR
   end
   B & O & A --> N[Nginx]
   D -- jeton --> K
+  D -- commandes --> API
   N --> API[API NestJS]
   N --> K[Keycloak]
   API --> P[(PostgreSQL)]
@@ -48,8 +49,11 @@ son URL interne (`KEYCLOAK_JWKS_URL`), car `auth.localhost` ne mène nulle part 
 - **Personnel** : connexion Keycloak avec PKCE. Le compte doit aussi exister et être actif dans la
   table `User`.
 - **Bornes** : un client Keycloak confidentiel par borne, avec le rôle `terminal`, relié à
-  `Terminal.keycloakClientId`. Le secret reste dans le Device Agent. L'interface citoyen lui
-  demande un jeton de cinq minutes au plus, et l'agent ne répond qu'à l'origine de cette interface.
+  `Terminal.keycloakClientId`. Le secret et ce jeton restent dans le Device Agent, qui n'a accès
+  qu'aux périphériques (`/v1/agent`, `@AgentOnly()`).
+- **Interface citoyen** : elle demande à l'agent un autre jeton, de cinq minutes, que l'API signe avec
+  `KIOSK_TOKEN_SECRET`. Il ouvre les sessions et les formulaires, jamais les périphériques. L'agent ne
+  répond qu'à l'origine de cette interface.
 - **Révocation** : l'API relit la base à chaque requête. Passer `isActive` à `false` bloque un compte
   ou une borne sans attendre l'expiration du jeton. Une connexion temps réel déjà ouverte se ferme
   au plus tard à l'expiration du jeton.
@@ -124,8 +128,8 @@ La reprise n'est jamais automatique : une autre personne a pu s'installer devant
 
 **Présence.** Chaque connexion temps réel ouverte met à jour `lastSeenAt` toutes les dix secondes.
 Les coupures se déduisent de cette date : renouveler un jeton ou redémarrer l'API n'interrompt donc
-pas une session. Tant que l'agent et l'interface de la borne partagent la même identité, l'arrêt de
-l'interface seule n'est pas détecté.
+pas une session. Une session dépend de l'interface citoyen (`lastSeenAt`), les commandes dépendent de
+l'agent (`agentSeenAt`) : l'arrêt de l'un se voit même si l'autre fonctionne.
 
 **Temps réel.** `session.changed` prévient la borne et l'opérateur, `queue.changed` le personnel
 habilité sur le service. Ce sont des signaux sans contenu métier : le client relit l'API.
@@ -211,6 +215,31 @@ le journal d'audit sert d'historique au dossier.
 
 La suppression emporte le formulaire, l'historique de saisie et les fichiers.
 
+## Périphériques
+
+L'opérateur envoie une commande (`POST /v1/operator/session/commands`), l'agent vient la chercher,
+l'exécute, puis rend compte. L'agent n'ouvre que des connexions sortantes.
+
+- **Liste fermée** : `scan`, `capture` et `print`, dans `packages/shared/src/devices.ts`, avec des
+  paramètres bornés. L'agent a sa propre liste et revérifie tout. Aucune commande système n'est
+  possible.
+- **Conditions** : une session en cours, une habilitation encore valable sur le service, un
+  périphérique prêt et une seule commande à la fois par périphérique.
+- **Rejeu** : l'agent retire chaque commande une seule fois. Elle vaut deux minutes, exécution
+  comprise, et n'est plus remise si la session est close ou transférée. S'il s'arrête en cours de
+  route, elle expire au lieu d'être refaite.
+- **Transport** : `command.available` est un signal vide. La commande se lit par une requête HTTPS
+  authentifiée : écrire dans Redis ne permet donc pas d'en fabriquer une. C'est ce qui remplace une
+  signature.
+- **Résultat** : le document numérisé passe par les mêmes contrôles qu'un dépôt fait à la borne. Il est
+  refusé si la session a changé : il ne peut pas arriver dans le dossier du citoyen suivant.
+- **Panne** : la commande se termine par `DEVICE_UNAVAILABLE`, `REFUSED`, `FAILED` ou `EXPIRED`, avec
+  un code technique. La session continue, sans passer par `DEVICE_ERROR` : la saisie reste possible.
+
+L'agent signale ses périphériques à la connexion, puis toutes les vingt secondes. Un périphérique
+inconnu est ajouté à la borne ; un périphérique qui n'est plus signalé devient indisponible. Tous sont
+simulés pour l'instant, dans `services/device-agent/src/citipod_device_agent/peripherals.py`.
+
 ## Audit
 
 `AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire
@@ -233,7 +262,7 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 
 ## À faire avant toute mise en production
 
-1. Distinguer le jeton du navigateur de celui de l'agent : aujourd'hui, les deux ont les mêmes droits.
+1. Écrire les pilotes des vrais périphériques et les essayer sur la borne.
 2. Installer le Device Agent et son secret sur chaque borne.
 3. Créer un realm Keycloak de production, avec double authentification des administrateurs, le client
    `citipod-api` (droits, portée et rôle `access` décrits plus haut) et son secret

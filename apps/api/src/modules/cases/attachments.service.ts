@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Attachment } from '#prisma/client.js';
 import type { Actor } from '../../auth/principal.js';
+import type { StoredFile } from '../../common/files.js';
 import { ScopedDatabase, type Transaction } from '../../database/scoped-database.service.js';
 import { StorageService } from '../../storage/storage.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -31,12 +32,6 @@ export interface Target {
   code: string;
 }
 
-export interface StoredFile {
-  content: Buffer;
-  contentType: string;
-  name: string;
-}
-
 /** Pièces du dossier en cours (§4.12). Le fichier va dans S3, la base n'en garde que l'empreinte. */
 @Injectable()
 export class Attachments {
@@ -49,8 +44,11 @@ export class Attachments {
     private readonly audit: AuditService,
   ) {}
 
-  /** Dépose une pièce, ou remplace la précédente. Un envoi répété est sans effet. */
-  async put(actor: Actor, target: Target, content: Buffer) {
+  /**
+   * Dépose une pièce, ou remplace la précédente. Un envoi répété est sans effet. `sessionId` : la
+   * pièce n'a de sens que dans cette session, et ne doit pas aller au citoyen suivant.
+   */
+  async put(actor: Actor, target: Target, content: Buffer, sessionId?: string) {
     if (content.length === 0) throw new BadRequestException('Fichier vide');
     const contentType = detectType(content);
     if (!contentType) throw new UnsupportedMediaTypeException('Formats acceptés : PDF, JPEG, PNG');
@@ -59,6 +57,7 @@ export class Attachments {
     // Contrôle avant l'envoi au stockage, puis de nouveau sous verrou.
     const { caseId } = await this.db.asSystem(async (tx) => {
       const session = await this.forms.session(tx, actor, 'terminal');
+      if (sessionId && session.id !== sessionId) throw otherSession();
       requireState(session, ...EDITABLE);
       const form = await this.forms.required(tx, session);
       assertExpected(form, target, contentType);
@@ -70,7 +69,8 @@ export class Attachments {
 
     let replaced: string | undefined;
     try {
-      return await this.forms.fill(actor, 'terminal', async (tx, _session, form) => {
+      return await this.forms.fill(actor, 'terminal', async (tx, session, form) => {
+        if (sessionId && session.id !== sessionId) throw otherSession();
         if (form.caseId !== caseId)
           throw new ConflictException('Un autre formulaire vient d’être ouvert');
         assertExpected(form, target, contentType);
@@ -175,7 +175,14 @@ const find = (form: Form, { kind, code }: Target) =>
 
 const notFound = () => new NotFoundException('Pièce introuvable');
 
-function assertExpected(form: Form, { kind, code }: Target, contentType: AttachmentType): void {
+const otherSession = () => new ConflictException('La session a changé');
+
+/** Refuse une pièce que le dossier n'attend pas. */
+export function assertExpected(
+  form: Form,
+  { kind, code }: Target,
+  contentType: AttachmentType,
+): void {
   if (kind === 'SUPPORTING') {
     const expected = requiredDocuments(form.formVersion.template.service);
     if (!expected.some((item) => item.code === code))

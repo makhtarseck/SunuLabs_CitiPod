@@ -16,13 +16,21 @@ export interface StaffPrincipal {
   serviceIds: readonly string[];
 }
 
+/** Interface citoyen de la borne, dans un navigateur : sessions, formulaires et pièces. */
 export interface TerminalPrincipal {
   kind: 'terminal';
   terminalId: string;
   centerId: string;
 }
 
-export type Principal = StaffPrincipal | TerminalPrincipal;
+/** Device Agent de la borne, qui détient son secret : périphériques, et rien d'autre. */
+export interface AgentPrincipal {
+  kind: 'agent';
+  terminalId: string;
+  centerId: string;
+}
+
+export type Principal = StaffPrincipal | TerminalPrincipal | AgentPrincipal;
 
 /** Auteur d'une opération, tel qu'inscrit dans le journal d'audit. */
 export interface Actor {
@@ -38,7 +46,7 @@ export function isPlatformAdmin(principal: Principal): boolean {
 
 /** Périmètre SQL d'une identité. Seul super_admin accède à toutes les administrations. */
 export function scopeOf(principal: Principal): AccessScope {
-  if (principal.kind === 'terminal') return { kind: 'terminal', terminalId: principal.terminalId };
+  if (principal.kind !== 'staff') return { kind: 'terminal', terminalId: principal.terminalId };
   if (isPlatformAdmin(principal)) return { kind: 'platform' };
   return { kind: 'administrations', administrationIds: principal.administrationIds };
 }
@@ -56,8 +64,9 @@ export function staffId({ principal }: Actor): string {
   return principal.userId;
 }
 
+/** Borne de l'interface citoyen ou de l'agent : les routes disent lequel des deux est admis. */
 export function terminalId({ principal }: Actor): string {
-  if (principal.kind !== 'terminal') throw new ForbiddenException('Réservé aux bornes');
+  if (principal.kind === 'staff') throw new ForbiddenException('Réservé aux bornes');
   return principal.terminalId;
 }
 

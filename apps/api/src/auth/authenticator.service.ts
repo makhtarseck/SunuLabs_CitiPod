@@ -9,6 +9,7 @@ import {
 import { errors } from 'jose';
 import { ENV, type Env } from '../config/env.js';
 import { ScopedDatabase } from '../database/scoped-database.service.js';
+import { KioskTokens } from './kiosk-tokens.service.js';
 import type { Principal } from './principal.js';
 import { type TokenIdentity, TokenVerifier } from './token-verifier.service.js';
 
@@ -25,12 +26,17 @@ export class Authenticator {
     @Inject(ENV) private readonly env: Env,
     private readonly verifier: TokenVerifier,
     private readonly db: ScopedDatabase,
+    private readonly kiosks: KioskTokens,
   ) {}
 
   async authenticate(token: string): Promise<{ principal: Principal; expiresAt: number }> {
+    if (this.kiosks.recognizes(token)) {
+      const { terminalId, expiresAt } = await this.kiosks.verify(token);
+      return { principal: await this.resolveTerminal('terminal', { id: terminalId }), expiresAt };
+    }
     const identity = await this.verify(token);
     const principal = identity.isTerminal
-      ? await this.resolveTerminal(identity)
+      ? await this.resolveTerminal('agent', { keycloakClientId: identity.clientId })
       : await this.resolveStaff(identity);
     return { principal, expiresAt: identity.expiresAt };
   }
@@ -48,15 +54,18 @@ export class Authenticator {
     }
   }
 
-  private async resolveTerminal({ clientId }: TokenIdentity): Promise<Principal> {
+  private async resolveTerminal(
+    kind: 'agent' | 'terminal',
+    where: { id: string } | { keycloakClientId: string },
+  ): Promise<Principal> {
     const terminal = await this.db.asSystem((tx) =>
       tx.terminal.findUnique({
-        where: { keycloakClientId: clientId },
+        where,
         select: { id: true, centerId: true, isActive: true },
       }),
     );
     if (!terminal?.isActive) throw new ForbiddenException('Borne inconnue ou désactivée');
-    return { kind: 'terminal', terminalId: terminal.id, centerId: terminal.centerId };
+    return { kind, terminalId: terminal.id, centerId: terminal.centerId };
   }
 
   private async resolveStaff({ subject, clientId, roles }: TokenIdentity): Promise<Principal> {

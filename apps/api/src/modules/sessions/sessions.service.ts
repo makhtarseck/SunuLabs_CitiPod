@@ -58,7 +58,7 @@ const VIEW = {
 
 /** Sessions qu'un membre du personnel peut voir, en plus du cloisonnement SQL. */
 export function visibleSessions(principal: Principal): Prisma.SessionWhereInput {
-  if (principal.kind === 'terminal') return { terminalId: principal.terminalId };
+  if (principal.kind !== 'staff') return { terminalId: principal.terminalId };
   if (principal.roles.includes('super_admin')) return {};
   const own = principal.administrationId;
   const manages = principal.roles.some((role) => role === 'agency_admin' || role === 'supervisor');

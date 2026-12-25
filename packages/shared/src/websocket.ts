@@ -1,3 +1,4 @@
+import { COMMAND_STATUSES } from './devices.js';
 import { FORM_HOLDERS } from './forms.js';
 import { SESSION_STATES } from './session.js';
 import { z } from './zod.js';
@@ -12,6 +13,10 @@ export const WS_EVENTS = {
   QUEUE_CHANGED: 'queue.changed',
   /** Vers les participants d'une session : saisie, contrôle ou étape du formulaire. */
   FORM_CHANGED: 'form.changed',
+  /** Vers la borne et l'opérateur : une commande de périphérique a avancé. */
+  COMMAND_CHANGED: 'command.changed',
+  /** Vers le Device Agent seul : retirer ses commandes auprès de l'API. */
+  COMMAND_AVAILABLE: 'command.available',
 } as const;
 
 export const pingSchema = z.strictObject({ sentAt: z.number().int().nonnegative() });
@@ -53,3 +58,9 @@ export const formChangedSchema = z.strictObject({
   ),
 });
 export type FormChanged = z.infer<typeof formChangedSchema>;
+
+export const commandChangedSchema = z.strictObject({
+  commandId: z.uuid(),
+  status: z.enum(COMMAND_STATUSES),
+});
+export type CommandChanged = z.infer<typeof commandChangedSchema>;

@@ -16,5 +16,6 @@ import { SessionCases } from './session-cases.service.js';
   imports: [SessionsModule, FormsModule],
   controllers: [TerminalCaseController, OperatorCaseController, CasesController],
   providers: [Attachments, SessionCases, CasesService, CaseCleaner],
+  exports: [Attachments, SessionCases],
 })
 export class CasesModule {}

@@ -32,6 +32,8 @@ export const envSchema = z.object({
   KEYCLOAK_API_CLIENT_SECRET: z.string().min(16),
   /** Client Keycloak de la console et du back-office. */
   KEYCLOAK_STAFF_CLIENT_ID: z.string().min(1),
+  /** Signe les jetons courts de l'interface citoyen, connus de l'API seule. */
+  KIOSK_TOKEN_SECRET: z.string().min(32),
   /** Serveur LiveKit (ou compatible) joint par l'API. */
   LIVEKIT_URL: z.url({ protocol: /^https?$/ }),
   /** Le même serveur, tel que le navigateur le joint. */

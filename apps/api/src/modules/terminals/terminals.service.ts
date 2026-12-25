@@ -5,7 +5,7 @@ import { label, notEmpty, upperCode } from '../../common/fields.js';
 import { pageArgs, pageSchema, toPage } from '../../common/pagination.js';
 import { ScopedDatabase, type Transaction } from '../../database/scoped-database.service.js';
 import { KeycloakAdmin } from '../../identity/keycloak-admin.service.js';
-import { RealtimeGateway, terminalRoom } from '../../realtime/realtime.gateway.js';
+import { agentRoom, RealtimeGateway, terminalRoom } from '../../realtime/realtime.gateway.js';
 import { AuditService } from '../audit/audit.service.js';
 
 export const createCenterSchema = z.strictObject({ code: upperCode, name: label, city: label });
@@ -41,6 +41,7 @@ const TERMINAL = {
   isActive: true,
   status: true,
   lastSeenAt: true,
+  agentSeenAt: true,
   peripherals: { select: PERIPHERAL, orderBy: { label: 'asc' } },
 } as const;
 
@@ -135,7 +136,7 @@ export class TerminalsService {
     await this.write(actor, (tx) =>
       this.trace(tx, actor, 'terminal.secret_rotated', 'Terminal', id),
     );
-    this.realtime.disconnect(terminalRoom(id));
+    this.disconnect(id);
     return { clientId, clientSecret };
   }
 
@@ -154,7 +155,7 @@ export class TerminalsService {
       return updated;
     });
     if (!isActive) {
-      this.realtime.disconnect(terminalRoom(id));
+      this.disconnect(id);
       await this.keycloak.setTerminalEnabled(clientId, false);
     }
     return terminal;
@@ -188,6 +189,10 @@ export class TerminalsService {
       await tx.peripheral.delete({ where: { id, terminalId } });
       await this.trace(tx, actor, 'peripheral.deleted', 'Peripheral', id);
     });
+  }
+
+  private disconnect(id: string): void {
+    for (const room of [terminalRoom(id), agentRoom(id)]) this.realtime.disconnect(room);
   }
 
   private write<T>({ principal }: Actor, work: (tx: Transaction) => Promise<T>): Promise<T> {

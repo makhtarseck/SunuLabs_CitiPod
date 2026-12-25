@@ -12,7 +12,12 @@ import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
 import type { Principal } from '../src/auth/principal.js';
 import { Roles } from '../src/auth/roles.decorator.js';
 import { RolesGuard } from '../src/auth/roles.guard.js';
-import { RealtimeGateway, serviceRoom, terminalRoom } from '../src/realtime/realtime.gateway.js';
+import {
+  agentRoom,
+  RealtimeGateway,
+  serviceRoom,
+  terminalRoom,
+} from '../src/realtime/realtime.gateway.js';
 import { TerminalPresence } from '../src/realtime/terminal-presence.service.js';
 
 @WebSocketGateway()
@@ -34,6 +39,7 @@ const principals: Record<string, Principal> = {
   operator: { kind: 'staff', roles: ['operator'], ...staff },
   technician: { kind: 'staff', roles: ['technician'], ...staff },
   terminal: { kind: 'terminal', terminalId: 't1', centerId: 'c1' },
+  agent: { kind: 'agent', terminalId: 't1', centerId: 'c1' },
   court: { kind: 'terminal', terminalId: 't2', centerId: 'c1' },
 };
 const authenticator = {
@@ -59,7 +65,10 @@ const presence: string[] = [];
           presence.push(`${terminalId}:${status}`);
         },
         beat: async (items: Principal[]) => {
-          for (const item of items) if (item.kind === 'staff') presence.push(item.userId);
+          for (const item of items) {
+            if (item.kind === 'staff') presence.push(item.userId);
+            if (item.kind === 'agent') presence.push(`agent:${item.terminalId}`);
+          }
         },
       },
     },
@@ -153,6 +162,26 @@ describe('passerelle Socket.IO', () => {
     gateway.emit([serviceRoom('s1')], 'queue.changed', { serviceId: 's1' });
     expect(await received).toEqual({ serviceId: 's1' });
     expect(leaked).toBe(false);
+  });
+
+  it('réserve à l’agent les signaux de commande, sans le confondre avec l’interface', async () => {
+    presence.length = 0;
+    const [agent, terminal] = await Promise.all([connected('agent'), connected('terminal')]);
+    let leaked = false;
+    terminal.on('command.available', () => (leaked = true));
+    agent.on('session.changed', () => (leaked = true));
+    const received = once(agent, 'command.available');
+    while (!presence.includes('agent:t1')) await new Promise((resolve) => setTimeout(resolve, 10));
+    gateway.emit([terminalRoom('t1')], 'session.changed', {});
+    gateway.emit([agentRoom('t1')], 'command.available', {});
+    await received;
+    // Le départ de l'interface se voit, même si l'agent reste connecté.
+    presence.length = 0;
+    for (const socket of sockets) if (socket !== agent) socket.disconnect();
+    while (!presence.includes('t1:OFFLINE'))
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(leaked).toBe(false);
+    expect(agent.connected).toBe(true);
   });
 
   it('coupe la connexion quand le jeton expire', async () => {

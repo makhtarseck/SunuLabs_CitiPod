@@ -40,6 +40,7 @@ export function InviteDialog({ onClose, onChange }: Props) {
 export function TransferDialog({ session, onClose, onChange }: Props & { session: SessionView }) {
   const [serviceId, setServiceId] = useState('');
   const { data: services } = useResource(loadCatalog);
+  const others = services?.filter(({ id }) => id !== session.service?.id);
   const transfer = useAction(
     async (api: ApiClient, target: { operatorId: string } | { serviceId: string }) => {
       await api.send('POST', '/v1/operator/session/transfer', target);
@@ -59,29 +60,31 @@ export function TransferDialog({ session, onClose, onChange }: Props & { session
         onPick={({ id }) => transfer.run({ operatorId: id })}
       />
       <h3>À un autre service</h3>
-      <div className="transfer">
-        <SelectField
-          label="Service"
-          value={serviceId}
-          onChange={(event) => setServiceId(event.target.value)}
-        >
-          <option value="">Choisir un service</option>
-          {services
-            ?.filter(({ id }) => id !== session.service?.id)
-            .map(({ id, name }) => (
+      {others?.length === 0 ? (
+        <p>Aucun autre service ne vous est accessible.</p>
+      ) : (
+        <div className="transfer">
+          <SelectField
+            label="Service"
+            value={serviceId}
+            onChange={(event) => setServiceId(event.target.value)}
+          >
+            <option value="">Choisir un service</option>
+            {others?.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
               </option>
             ))}
-        </SelectField>
-        <Button
-          icon="swap_horiz"
-          disabled={!serviceId || transfer.busy}
-          onClick={() => transfer.run({ serviceId })}
-        >
-          Mettre dans cette file
-        </Button>
-      </div>
+          </SelectField>
+          <Button
+            icon="swap_horiz"
+            disabled={!serviceId || transfer.busy}
+            onClick={() => transfer.run({ serviceId })}
+          >
+            Mettre dans cette file
+          </Button>
+        </div>
+      )}
     </Dialog>
   );
 }
@@ -108,7 +111,14 @@ function ColleagueList({
   if (error) return <Notice status="error" title="Collègues non chargés" />;
   if (!data) return <p role="status">Chargement…</p>;
   const list = data.filter((item) => item.canTakeOver || !onlyTakers);
-  if (list.length === 0) return <p>Aucun collègue n’est disponible.</p>;
+  if (list.length === 0)
+    return (
+      <p>
+        {onlyTakers
+          ? 'Aucun collègue disponible ne peut reprendre ce service.'
+          : 'Aucun collègue n’est disponible.'}
+      </p>
+    );
   return (
     <ul className="waiting">
       {list.map((item) => (

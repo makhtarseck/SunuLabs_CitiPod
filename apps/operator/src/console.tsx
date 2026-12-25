@@ -52,6 +52,7 @@ export function Console() {
 
   return (
     <main className="cp-main home">
+      <h1 className="cp-hidden">Mon poste</h1>
       <Card
         title="Disponibilité"
         aside={

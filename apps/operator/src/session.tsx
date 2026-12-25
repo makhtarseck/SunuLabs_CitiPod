@@ -21,6 +21,12 @@ import { WaitingList } from './queues.js';
 const loadCatalog = (api: ApiClient, signal: AbortSignal) =>
   api.get('/v1/catalog/services', catalogSchema, signal);
 
+const INTERRUPTED: readonly SessionView['state'][] = [
+  'CONNECTION_LOST',
+  'OPERATOR_DISCONNECTED',
+  'SESSION_RECOVERY',
+];
+
 interface Props {
   session: SessionView;
   onChange: () => void;
@@ -33,12 +39,13 @@ export function SessionDesk({ session, onChange }: Props) {
   const close = useAction((api) => api.send('POST', '/v1/operator/session/close'), onChange);
   const dismiss = useAction((api) => api.send('DELETE', '/v1/operator/session/guest'), onChange);
   const { state, guest } = session;
-  const recovering = state === 'SESSION_RECOVERY' || state === 'OPERATOR_DISCONNECTED';
-  const interrupted = recovering || state === 'CONNECTION_LOST';
+  const interrupted = INTERRUPTED.includes(state);
+  const recovering = interrupted && state !== 'CONNECTION_LOST';
   const hide = () => setDialog(null);
 
   return (
     <main className="desk">
+      <h1 className="cp-hidden">Session en cours</h1>
       <div className="desk__column">
         <Card title="Visioconférence">
           <CallView
@@ -136,8 +143,9 @@ function RequestCard({ session }: { session: SessionView }) {
   const now = useNow();
   const { data: services } = useResource(loadCatalog);
   const documents = services?.find(({ id }) => id === session.service?.id)?.requiredDocuments ?? [];
+  const status = INTERRUPTED.includes(session.state) ? 'warning' : 'success';
   return (
-    <Card title={serviceOf(session)} aside={<Chip status="success">{STATES[session.state]}</Chip>}>
+    <Card title={serviceOf(session)} aside={<Chip status={status}>{STATES[session.state]}</Chip>}>
       <dl className="facts">
         <dt>Administration</dt>
         <dd>{session.service?.administration.name ?? 'À préciser avec le citoyen'}</dd>
@@ -174,6 +182,7 @@ export function GuestDesk({ session, onChange }: Props) {
   const leave = useAction((api) => api.send('DELETE', '/v1/operator/invitation'), onChange);
   return (
     <main className="desk">
+      <h1 className="cp-hidden">Session en cours</h1>
       <div className="desk__column">
         <Card title="Visioconférence">
           <CallView

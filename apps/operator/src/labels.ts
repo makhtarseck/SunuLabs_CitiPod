@@ -18,7 +18,7 @@ export const STATES: Partial<Record<SessionView['state'], string>> = {
 };
 
 export const CALL: CallLabels = {
-  title: 'Visioconférence',
+  title: 'Appel vidéo',
   citizen: 'Citoyen',
   self: 'Vous',
   microphone: 'Micro',

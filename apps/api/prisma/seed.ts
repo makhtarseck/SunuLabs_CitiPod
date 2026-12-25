@@ -22,7 +22,12 @@ async function upsertAdministration(code: string, name: string, connector: strin
 async function upsertService(
   administrationId: string,
   code: string,
-  data: { category: string; name: Record<string, string>; routingMode: 'DEDICATED' | 'SHARED' },
+  data: {
+    category: string;
+    name: Record<string, string>;
+    routingMode: 'DEDICATED' | 'SHARED';
+    requiredDocuments?: { code: string; label: Record<string, string>; mandatory: boolean }[];
+  },
 ) {
   const service = await prisma.service.upsert({
     where: { administrationId_code: { administrationId, code } },
@@ -162,6 +167,9 @@ async function main() {
     category: 'etat-civil',
     name: { fr: 'Extrait de naissance', en: 'Birth certificate' },
     routingMode: 'DEDICATED',
+    requiredDocuments: [
+      { code: 'cni', label: { fr: 'Pièce d’identité', en: 'Identity document' }, mandatory: true },
+    ],
   });
   const casier = await upsertService(justice.id, 'casier-judiciaire', {
     category: 'justice',

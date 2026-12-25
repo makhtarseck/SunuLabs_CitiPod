@@ -94,6 +94,42 @@ La base cloisonne par administration, pas par service : chaque module doit aussi
 
 **Toute nouvelle table propre à une administration doit recevoir sa politique RLS dans sa migration.**
 
+## Sessions et files d'attente
+
+`SessionEngine` est le seul code qui modifie une session. Un verrou PostgreSQL fait passer les
+opérations l'une après l'autre, et chacune finit par l'affectation des demandes en attente. Deux
+index uniques garantissent en base une seule session active par borne et par opérateur.
+
+Les transitions autorisées sont dans `packages/shared/src/session.ts` ; les règles d'affectation et
+les délais dans `session-policy.ts`.
+
+**Affectation.** Les demandes transférées ou réaffectées passent d'abord, puis les plus anciennes.
+L'opérateur choisi est celui qui attend depuis le plus longtemps, parmi ceux qui sont :
+
+- en service, connectés et sans session en cours ;
+- habilités sur le service, et rattachés à son administration si le service est `DEDICATED` ;
+- capables de parler la langue du citoyen. Après deux minutes d'attente, ce critère est levé.
+
+L'assistance générale (sans service) va aux opérateurs mutualisés, qui orientent par un transfert.
+
+| Situation                        | Effet                                                             |
+| -------------------------------- | ----------------------------------------------------------------- |
+| Pas de réponse en 30 s           | Demande remise en tête de file, opérateur en pause                |
+| Borne absente plus de 30 s       | `CONNECTION_LOST`, puis annulation après 5 min                    |
+| Borne revenue                    | `SESSION_RECOVERY` : l'opérateur, ou le citoyen en file, confirme |
+| Opérateur absent plus de 30 s    | `OPERATOR_DISCONNECTED`, puis réaffectation après 1 min           |
+| Borne non nettoyée après clôture | Libérée après 30 s                                                |
+
+La reprise n'est jamais automatique : une autre personne a pu s'installer devant la borne.
+
+**Présence.** Chaque connexion temps réel ouverte met à jour `lastSeenAt` toutes les dix secondes.
+Les coupures se déduisent de cette date : renouveler un jeton ou redémarrer l'API n'interrompt donc
+pas une session. Tant que l'agent et l'interface de la borne partagent la même identité, l'arrêt de
+l'interface seule n'est pas détecté.
+
+**Temps réel.** `session.changed` prévient la borne et l'opérateur, `queue.changed` le personnel
+habilité sur le service. Ce sont des signaux sans contenu métier : le client relit l'API.
+
 ## Audit
 
 `AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire

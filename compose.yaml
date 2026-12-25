@@ -203,7 +203,9 @@ services:
     profiles: [frontend]
     environment:
       API_URL: ${PUBLIC_API_URL}
-      CSP_CONNECT_SRC: ${PUBLIC_API_URL} ${PUBLIC_API_WS_URL}
+      # Le Device Agent est sur la même machine que le navigateur de la borne.
+      AGENT_URL: ${PUBLIC_AGENT_URL:-http://localhost:8765}
+      CSP_CONNECT_SRC: ${PUBLIC_API_URL} ${PUBLIC_API_WS_URL} ${PUBLIC_AGENT_URL:-http://localhost:8765}
       PERMISSIONS_POLICY: camera=(self), microphone=(self), geolocation=()
     depends_on:
       api: { condition: service_healthy }

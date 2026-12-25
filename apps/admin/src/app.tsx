@@ -1,23 +1,24 @@
 import { type AuthenticatedConfig, ADMIN_APP_ROLES } from '@citipod/shared';
-import { ApiStatus, AppHeader, Button } from '@citipod/ui';
+import {
+  ApiStatus,
+  AppHeader,
+  BackendProvider,
+  Button,
+  Card,
+  ConnectionChip,
+  Icon,
+} from '@citipod/ui';
 import { AccessCheck, RequireRole, useAuth } from '@citipod/ui/auth';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router';
 
 function Home({ config }: { config: AuthenticatedConfig }) {
-  const { username, roles } = useAuth();
   return (
     <main className="cp-main">
       <h1>Back-office</h1>
-      <p>
-        Connecté : <strong>{username}</strong> ({roles.join(', ')})
-      </p>
-      <AccessCheck url={`${config.apiUrl}/v1/access/admin`} />
-      <ApiStatus apiUrl={config.apiUrl} showDetails />
-      {roles.includes('super_admin') && (
-        <p>
-          <Link to="/plateforme">Administration de la plateforme</Link>
-        </p>
-      )}
+      <Card title="État du service">
+        <AccessCheck url={`${config.apiUrl}/v1/access/admin`} />
+        <ApiStatus apiUrl={config.apiUrl} showDetails />
+      </Card>
     </main>
   );
 }
@@ -26,34 +27,49 @@ function Restricted() {
   return (
     <main className="cp-main">
       <h1>Administration de la plateforme</h1>
-      <p>Espace réservé, à construire dans un prochain sprint.</p>
-      <Link to="/">Retour</Link>
+      <p>Espace réservé, à construire dans un prochain lot.</p>
     </main>
   );
 }
 
 export function App({ config }: { config: AuthenticatedConfig }) {
-  const { logout } = useAuth();
+  const { username, roles, getToken, logout } = useAuth();
   return (
     <BrowserRouter>
-      <AppHeader subtitle="Back-office">
-        <Button variant="secondary" onClick={logout}>
-          Se déconnecter
-        </Button>
-      </AppHeader>
       <RequireRole allowed={ADMIN_APP_ROLES}>
-        <Routes>
-          <Route path="/" element={<Home config={config} />} />
-          <Route
-            path="/plateforme"
-            element={
-              <RequireRole allowed={['super_admin']}>
-                <Restricted />
-              </RequireRole>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <BackendProvider apiUrl={config.apiUrl} getToken={getToken}>
+          <AppHeader subtitle="Back-office">
+            <ConnectionChip />
+            <strong>{username}</strong>
+            <Button variant="secondary" icon="logout" onClick={logout}>
+              Se déconnecter
+            </Button>
+          </AppHeader>
+          <div className="cp-layout">
+            <nav className="cp-nav" aria-label="Menu">
+              <NavLink to="/" end>
+                <Icon name="monitoring" /> Accueil
+              </NavLink>
+              {roles.includes('super_admin') && (
+                <NavLink to="/plateforme">
+                  <Icon name="settings" /> Plateforme
+                </NavLink>
+              )}
+            </nav>
+            <Routes>
+              <Route path="/" element={<Home config={config} />} />
+              <Route
+                path="/plateforme"
+                element={
+                  <RequireRole allowed={['super_admin']}>
+                    <Restricted />
+                  </RequireRole>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        </BackendProvider>
       </RequireRole>
     </BrowserRouter>
   );

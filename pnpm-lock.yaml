@@ -291,6 +291,9 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 31.3.0(@noble/hashes@1.8.2)
+      socket.io-client:
+        specifier: 'catalog:'
+        version: 4.8.4(supports-color@8.1.1)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -445,6 +448,9 @@ importers:
       react-i18next:
         specifier: 'catalog:'
         version: 18.0.4(@types/react@19.3.4)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@citipod/config':
         specifier: workspace:*
@@ -470,6 +476,9 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 31.3.0(@noble/hashes@1.8.2)
+      socket.io-client:
+        specifier: 'catalog:'
+        version: 4.8.4(supports-color@8.1.1)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -522,6 +531,9 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 31.3.0(@noble/hashes@1.8.2)
+      socket.io-client:
+        specifier: 'catalog:'
+        version: 4.8.4(supports-color@8.1.1)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -583,9 +595,21 @@ importers:
       '@citipod/shared':
         specifier: workspace:*
         version: link:../shared
+      '@fontsource/poppins':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/pt-sans':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/red-hat-mono':
+        specifier: 5.3.1
+        version: 5.3.1
       keycloak-js:
         specifier: 26.2.5
         version: 26.2.5
+      socket.io-client:
+        specifier: 'catalog:'
+        version: 4.8.4(supports-color@8.1.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1099,6 +1123,15 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/poppins@5.3.1':
+    resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
+
+  '@fontsource/pt-sans@5.3.1':
+    resolution: {integrity: sha512-lP/x+zYRxN6xv1JmADS/XAJfRSPGnDa21MtUsE6/+x7PsHjZC1kk/4xL9xnvP93GG0bJffYoU5INJ+t4148AoA==}
+
+  '@fontsource/red-hat-mono@5.3.1':
+    resolution: {integrity: sha512-ewJJJjI17rLigzVLubUK46rE7zwArQRuklFFS5NC01lAk5OZ5r03krGSY1ijHLG/SBK76qottHSH/KKgN1Ej1Q==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -5182,6 +5215,12 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@1.8.2)':
     optionalDependencies:
       '@noble/hashes': 1.8.2
+
+  '@fontsource/poppins@5.3.1': {}
+
+  '@fontsource/pt-sans@5.3.1': {}
+
+  '@fontsource/red-hat-mono@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

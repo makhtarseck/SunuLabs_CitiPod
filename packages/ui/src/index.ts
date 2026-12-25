@@ -1,5 +1,11 @@
+export { type ApiClient, ApiError, type TokenSource } from './api/client.js';
 export * from './api-status.js';
+export * from './backend.js';
 export * from './bootstrap.js';
 export * from './app-header.js';
 export * from './button.js';
+export * from './card.js';
+export * from './feedback.js';
+export * from './field.js';
+export { Icon, type IconName } from './icon.js';
 export * from './runtime-config.js';

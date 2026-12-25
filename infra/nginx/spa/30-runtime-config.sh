@@ -15,6 +15,7 @@ entry() {
 {
   printf '{'
   entry apiUrl "${API_URL:-}"
+  if [ -n "${AGENT_URL:-}" ]; then printf ','; entry agentUrl "$AGENT_URL"; fi
   if [ "${AUTH_REQUIRED:-false}" = true ]; then
     printf ','; entry keycloakUrl "${KEYCLOAK_URL:-}"
     printf ','; entry keycloakRealm "${KEYCLOAK_REALM:-}"

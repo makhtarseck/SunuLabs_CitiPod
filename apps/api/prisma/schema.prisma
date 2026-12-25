@@ -99,6 +99,7 @@ enum ValidationStatus {
   REJECTED
 }
 
+/// Doit rester identique à CASE_STATUSES dans @citipod/shared (vérifié par un test).
 enum CaseStatus {
   DRAFT
   AWAITING_DOCUMENTS
@@ -109,6 +110,12 @@ enum CaseStatus {
   REJECTED
   DOCUMENT_AVAILABLE
   CLOSED
+}
+
+/// FIELD : valeur d'un champ du formulaire. SUPPORTING : justificatif demandé par le service.
+enum AttachmentKind {
+  FIELD
+  SUPPORTING
 }
 
 enum CommandStatus {
@@ -252,6 +259,8 @@ model Service {
   requiredDocuments Json       @default("[]")
   /// Frais administratifs, en francs CFA (XOF, sans décimales).
   feeAmount        Int         @default(0)
+  /// Un responsable valide chaque dossier avant sa transmission.
+  validationRequired Boolean   @default(false)
   isActive         Boolean     @default(true)
   createdAt        DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime    @updatedAt @db.Timestamptz(3)
@@ -375,7 +384,9 @@ model FormInstance {
   administrationId String   @db.Uuid
   formVersionId    String   @db.Uuid
   sessionId        String?  @db.Uuid
-  caseId           String?  @db.Uuid
+  caseId           String   @unique @db.Uuid
+  /// Le formulaire ouvert en dernier est celui que la session affiche.
+  openedAt         DateTime @default(now()) @db.Timestamptz(3)
   holder           FormHolder @default(CITIZEN)
   /// Augmente à chaque changement, quel que soit le champ.
   revision         Int      @default(1)
@@ -387,14 +398,13 @@ model FormInstance {
   administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
   formVersion    FormVersion    @relation(fields: [formVersionId], references: [id], onDelete: Restrict)
   session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  case           Case?          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  case           Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
   values         FieldValue[]
   changes        FieldChange[]
 
   @@index([administrationId])
   @@index([formVersionId])
   @@index([sessionId])
-  @@index([caseId])
 }
 
 /// Donnée personnelle : la valeur ne doit jamais apparaître dans un journal.
@@ -446,24 +456,32 @@ model FieldChange {
   @@index([formInstanceId, id])
 }
 
+/// Créé avec le formulaire, et supprimé avec lui si la session se termine sans dépôt ni sauvegarde.
 model Case {
   id                String     @id @default(uuid(7)) @db.Uuid
   administrationId  String     @db.Uuid
   serviceId         String     @db.Uuid
   sessionId         String?    @db.Uuid
+  /// Remise au citoyen. Aléatoire : elle ne se devine pas à partir d'une autre.
   reference         String     @unique
   status            CaseStatus @default(DRAFT)
   externalReference String?
+  /// Motif du dernier changement de statut, transmis au citoyen.
+  statusNote        String?
+  /// Dernière sauvegarde d'un dossier incomplet : base de sa durée de conservation.
+  savedAt           DateTime?  @db.Timestamptz(3)
   /// Empêche la double soumission d'un même dossier.
   submissionKey     String?    @unique @db.Uuid
   submittedAt       DateTime?  @db.Timestamptz(3)
+  /// Contenu du récépissé, figé au dépôt.
+  receipt           Json?
   createdAt         DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
 
   administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
   service        Service        @relation(fields: [serviceId, administrationId], references: [id, administrationId], onDelete: Restrict)
   session        Session?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  formInstances  FormInstance[]
+  form           FormInstance?
   attachments    Attachment[]
 
   @@index([administrationId, status])
@@ -476,7 +494,9 @@ model Attachment {
   id               String   @id @default(uuid(7)) @db.Uuid
   administrationId String   @db.Uuid
   caseId           String   @db.Uuid
-  kind             String
+  kind             AttachmentKind
+  /// Champ du formulaire, ou code du justificatif.
+  code             String
   storageKey       String   @unique
   contentType      String
   sizeBytes        Int
@@ -488,7 +508,7 @@ model Attachment {
   case           Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
 
   @@index([administrationId])
-  @@index([caseId])
+  @@unique([caseId, kind, code])
 }
 
 model DeviceCommand {

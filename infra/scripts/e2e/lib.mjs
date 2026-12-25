@@ -24,11 +24,17 @@ export function call(url, { method = 'GET', headers = {}, body } = {}) {
         timeout: 8_000,
       },
       (response) => {
-        let text = '';
-        response.on('data', (chunk) => (text += chunk));
-        response.on('end', () =>
-          resolve({ status: response.statusCode, headers: response.headers, text }),
-        );
+        const chunks = [];
+        response.on('data', (chunk) => chunks.push(chunk));
+        response.on('end', () => {
+          const bytes = Buffer.concat(chunks);
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            bytes,
+            text: bytes.toString(),
+          });
+        });
       },
     );
     request.on('timeout', () => request.destroy(new Error('délai dépassé')));
@@ -125,6 +131,18 @@ export async function send(method, path, token, status, body) {
   equal(answer.status, status, `${method} ${path}`);
   return answer.text ? JSON.parse(answer.text) : null;
 }
+
+/** Dépose un fichier, envoyé tel quel dans le corps de la requête. */
+export const upload = (path, token, content, type) =>
+  call(`${env.PUBLIC_API_URL}${path}`, {
+    method: 'PUT',
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      'Content-Type': type,
+      'Content-Length': content.length,
+    },
+    body: content,
+  });
 
 /** Connexion temps réel ouverte et tenue, en WebSocket pur, à travers Nginx. */
 export function connect(origin, token) {

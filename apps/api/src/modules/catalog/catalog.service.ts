@@ -25,6 +25,8 @@ const serviceFields = z.strictObject({
     .refine((list) => new Set(list.map(({ code }) => code)).size === list.length, 'code en double'),
   /** En francs CFA. */
   feeAmount: z.number().int().min(0).max(10_000_000),
+  /** Un responsable valide chaque dossier avant sa transmission. */
+  validationRequired: z.boolean(),
   isActive: z.boolean(),
 });
 export const createServiceSchema = serviceFields.extend({
@@ -34,6 +36,7 @@ export const createServiceSchema = serviceFields.extend({
   routingMode: serviceFields.shape.routingMode.default('DEDICATED'),
   requiredDocuments: serviceFields.shape.requiredDocuments.default([]),
   feeAmount: serviceFields.shape.feeAmount.default(0),
+  validationRequired: serviceFields.shape.validationRequired.default(false),
   // Un service se prépare avant d'être visible sur les bornes.
   isActive: serviceFields.shape.isActive.default(false),
 });
@@ -66,11 +69,12 @@ const SERVICE = {
   routingMode: true,
   requiredDocuments: true,
   feeAmount: true,
+  validationRequired: true,
   isActive: true,
 } as const;
 
 type Localized = z.infer<ReturnType<typeof localizedText>>;
-type RequiredDocument = z.infer<typeof serviceFields>['requiredDocuments'][number];
+export type RequiredDocument = z.infer<typeof serviceFields>['requiredDocuments'][number];
 
 /** Ignore la casse et les accents : « etat civil » trouve « État civil ». */
 export function normalize(text: string): string {

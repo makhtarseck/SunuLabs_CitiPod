@@ -1,7 +1,7 @@
 import { SESSION_STATES } from '@citipod/shared';
+import { scopeOf } from '../src/auth/principal.js';
 import { resolveRequestId, safePath } from '../src/common/logging.js';
 import { SessionState } from '#prisma/enums.js';
-import { RealtimeGateway } from '../src/realtime/realtime.gateway.js';
 import { isOriginAllowed } from '../src/realtime/redis-io.adapter.js';
 
 describe('modèle de données', () => {
@@ -23,22 +23,29 @@ describe('journaux', () => {
 });
 
 describe('temps réel', () => {
-  const gateway = new RealtimeGateway();
-
-  it('répond pong', () => {
-    expect(gateway.ping(null, { sentAt: 42 })).toEqual({
-      event: 'pong',
-      data: { sentAt: 42, receivedAt: expect.any(Number) },
-    });
-  });
-
-  it('refuse un message invalide', () => {
-    expect(() => gateway.ping(null, { sentAt: 'x' })).toThrow('Message invalide');
-  });
-
   it('refuse une origine inconnue', () => {
     expect(isOriginAllowed('http://pirate.test', ['http://a.test'])).toBe(false);
     expect(isOriginAllowed('http://a.test', ['http://a.test'])).toBe(true);
     expect(isOriginAllowed(undefined, ['http://a.test'])).toBe(true);
+  });
+});
+
+describe('périmètre d’une identité', () => {
+  const staff = {
+    kind: 'staff',
+    userId: 'u',
+    roles: ['operator'],
+    administrationId: null,
+    administrationIds: ['a'],
+    serviceIds: [],
+  } as const;
+
+  it('ne donne toute la plateforme qu’à super_admin', () => {
+    expect(scopeOf(staff)).toEqual({ kind: 'administrations', administrationIds: ['a'] });
+    expect(scopeOf({ ...staff, roles: ['super_admin'] })).toEqual({ kind: 'platform' });
+    expect(scopeOf({ kind: 'terminal', terminalId: 't', centerId: 'c' })).toEqual({
+      kind: 'terminal',
+      terminalId: 't',
+    });
   });
 });

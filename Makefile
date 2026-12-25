@@ -13,7 +13,7 @@ ALL := COMPOSE_PROFILES='*'
 PY_SERVICES := ocr voice device-agent
 
 .PHONY: help setup build dev up down logs ps migrate migration seed accounts verify \
-	test test-node $(PY_SERVICES:%=test-%) format images check-images reset
+	test test-node test-integration $(PY_SERVICES:%=test-%) format images check-images reset
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -61,6 +61,10 @@ verify: ## Vérifie la pile démarrée : santé, connexion, rôles, WebSocket
 
 test: ## Lint, types et tests de tout le dépôt, en parallèle
 	@$(MAKE) --no-print-directory -j4 --output-sync=target test-node $(PY_SERVICES:%=test-%)
+
+test-integration: ## Tests de l'API sur un PostgreSQL jetable
+	docker build -q -f infra/checks.Dockerfile -t citipod-checks .
+	sh infra/scripts/test-integration.sh
 
 test-node:
 	docker build -q -f infra/checks.Dockerfile -t citipod-checks .

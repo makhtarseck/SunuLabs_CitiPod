@@ -1,21 +1,92 @@
 import { pingSchema, type PongPayload, WS_EVENTS } from '@citipod/shared';
-import { SkipThrottle } from '@nestjs/throttler';
+import { Logger } from '@nestjs/common';
 import {
+  type OnGatewayConnection,
+  type OnGatewayDisconnect,
+  type OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
+  WebSocketServer,
   WsException,
   type WsResponse,
 } from '@nestjs/websockets';
+import type { Server, Socket } from 'socket.io';
+import { Authenticator } from '../auth/authenticator.service.js';
+import { type Principal, socketPrincipal } from '../auth/principal.js';
 import { Public } from '../auth/public.decorator.js';
+import { TerminalPresence } from './terminal-presence.service.js';
 
-/**
- * Ping/pong du socle. Aucune donnée n'y circule : la connexion est anonyme.
- * L'authentification du personnel et des bornes devra précéder tout événement métier.
- */
+const RATE_WINDOW_MS = 10_000;
+const MAX_MESSAGES_PER_WINDOW = 200;
+
+export function roomOf(principal: Principal): string {
+  return principal.kind === 'staff'
+    ? `user:${principal.userId}`
+    : `terminal:${principal.terminalId}`;
+}
+
+/** Point d'entrée temps réel. Aucune connexion anonyme : le jeton est vérifié à l'ouverture. */
 @WebSocketGateway()
-export class RealtimeGateway {
+export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  private readonly logger = new Logger(RealtimeGateway.name);
+
+  @WebSocketServer()
+  private readonly server!: Server;
+
+  constructor(
+    private readonly authenticator: Authenticator,
+    private readonly presence: TerminalPresence,
+  ) {}
+
+  afterInit(server: Server): void {
+    server.use((socket, next) => {
+      const token: unknown = socket.handshake.auth.token;
+      if (typeof token !== 'string') return next(new Error('unauthorized'));
+      this.authenticator.authenticate(token).then(
+        ({ principal, expiresAt }) => {
+          Object.assign(socket.data, { principal, expiresAt });
+          next();
+        },
+        // Même réponse dans tous les cas : le client n'apprend pas la cause du refus.
+        () => next(new Error('unauthorized')),
+      );
+    });
+  }
+
+  async handleConnection(socket: Socket): Promise<void> {
+    const principal = socketPrincipal(socket);
+    if (!principal) {
+      socket.disconnect(true);
+      return;
+    }
+    this.limitRate(socket);
+    // La connexion ne survit pas au jeton : le client se reconnecte avec un jeton neuf.
+    const { expiresAt } = socket.data as { expiresAt: number };
+    const timer = setTimeout(() => socket.disconnect(true), Math.max(0, expiresAt - Date.now()));
+    socket.once('disconnect', () => clearTimeout(timer));
+
+    await socket.join(roomOf(principal));
+    if (principal.kind === 'terminal') await this.updatePresence(principal, 'ONLINE');
+  }
+
+  async handleDisconnect(socket: Socket): Promise<void> {
+    const principal = socketPrincipal(socket);
+    if (principal?.kind !== 'terminal') return;
+    try {
+      // L'agent et l'interface de la borne ont chacun leur connexion.
+      const others = await this.server.in(roomOf(principal)).fetchSockets();
+      if (others.length === 0) await this.updatePresence(principal, 'OFFLINE');
+    } catch {
+      this.logger.warn('Présence de la borne non mise à jour');
+    }
+  }
+
+  /** Coupe toutes les connexions d'une identité, sur toutes les instances de l'API. */
+  disconnect(principal: Principal): void {
+    this.server.in(roomOf(principal)).disconnectSockets(true);
+  }
+
   @Public()
-  @SkipThrottle()
   @SubscribeMessage(WS_EVENTS.PING)
   ping(_client: unknown, payload: unknown): WsResponse<PongPayload> {
     const result = pingSchema.safeParse(payload);
@@ -24,5 +95,31 @@ export class RealtimeGateway {
       event: WS_EVENTS.PONG,
       data: { sentAt: result.data.sentAt, receivedAt: Date.now() },
     };
+  }
+
+  private limitRate(socket: Socket): void {
+    let windowStart = Date.now();
+    let count = 0;
+    socket.use((_event, next) => {
+      const now = Date.now();
+      if (now - windowStart > RATE_WINDOW_MS) {
+        windowStart = now;
+        count = 0;
+      }
+      count += 1;
+      if (count > MAX_MESSAGES_PER_WINDOW) socket.disconnect(true);
+      else next();
+    });
+  }
+
+  private async updatePresence(
+    principal: Extract<Principal, { kind: 'terminal' }>,
+    status: 'ONLINE' | 'OFFLINE',
+  ): Promise<void> {
+    try {
+      await this.presence.set(principal, status);
+    } catch {
+      this.logger.warn('Présence de la borne non mise à jour');
+    }
   }
 }

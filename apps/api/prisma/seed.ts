@@ -33,6 +33,7 @@ async function upsertService(
     update: {},
     create: { administrationId, serviceId: service.id, name: 'principale' },
   });
+  return service;
 }
 
 async function main() {
@@ -40,12 +41,12 @@ async function main() {
   const justice = await upsertAdministration('DEMO-JUSTICE', 'Justice (démo)');
 
   // Un service par configuration organisationnelle. Libellés wolof à faire relire.
-  await upsertService(etatCivil.id, 'extrait-naissance', {
+  const naissance = await upsertService(etatCivil.id, 'extrait-naissance', {
     category: 'etat-civil',
     name: { fr: 'Extrait de naissance', en: 'Birth certificate' },
     routingMode: 'DEDICATED',
   });
-  await upsertService(justice.id, 'casier-judiciaire', {
+  const casier = await upsertService(justice.id, 'casier-judiciaire', {
     category: 'justice',
     name: { fr: 'Casier judiciaire', en: 'Criminal record' },
     routingMode: 'SHARED',
@@ -59,7 +60,11 @@ async function main() {
   const terminal = await prisma.terminal.upsert({
     where: { code: 'DEMO-BORNE-01' },
     update: {},
-    create: { code: 'DEMO-BORNE-01', centerId: center.id },
+    create: {
+      code: 'DEMO-BORNE-01',
+      keycloakClientId: 'terminal-demo-borne-01',
+      centerId: center.id,
+    },
   });
   for (const [type, label] of [
     ['SCANNER', 'Scanner simulé'],
@@ -71,6 +76,36 @@ async function main() {
       update: {},
       create: { terminalId: terminal.id, type, label },
     });
+  }
+
+  // Identifiants fixés dans infra/keycloak/citipod-dev-realm.json.
+  for (const [suffix, displayName, administrationId, services] of [
+    ['1', 'Awa Démo', null, []],
+    ['2', 'Ibrahima Démo', etatCivil.id, []],
+    ['3', 'Fatou Démo', etatCivil.id, [naissance]],
+    ['4', 'Cheikh Démo', null, []],
+    // Configuration A : opérateur propre à une administration.
+    ['5', 'Mariama Démo', etatCivil.id, [naissance]],
+    // Configuration B : opérateur mutualisé, habilité dans deux administrations.
+    ['6', 'Ousmane Démo', null, [naissance, casier]],
+  ] as const) {
+    const keycloakId = `0b7e9a52-0000-4000-8000-00000000000${suffix}`;
+    const user = await prisma.user.upsert({
+      where: { keycloakId },
+      update: {},
+      create: { keycloakId, displayName, administrationId, languages: ['fr', 'wo'] },
+    });
+    for (const service of services) {
+      await prisma.operatorAuthorization.upsert({
+        where: { userId_serviceId: { userId: user.id, serviceId: service.id } },
+        update: {},
+        create: {
+          userId: user.id,
+          serviceId: service.id,
+          administrationId: service.administrationId,
+        },
+      });
+    }
   }
 }
 

@@ -26,3 +26,6 @@ export function isRole(value: unknown): value is Role {
 export function hasAnyRole(owned: readonly Role[], allowed: readonly Role[]): boolean {
   return owned.some((role) => allowed.includes(role));
 }
+
+/** Rôle Keycloak du compte de service d'une borne. Jamais attribué à une personne. */
+export const TERMINAL_ROLE = 'terminal';

@@ -20,10 +20,10 @@ import {
   useResource,
 } from '@citipod/ui';
 import { useAuth } from '@citipod/ui/auth';
-import { CASE_STATES, FORM_LABELS, FormSummary } from '@citipod/ui/form';
-import { type ReactNode, useCallback, useState } from 'react';
+import { FORM_LABELS, FormSummary } from '@citipod/ui/form';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { CASE_TONES, dateTime, eventLabel, VIEWS } from './labels.js';
+import { CASE_TONES, dateTime, eventLabel, STATES, VIEWS } from './labels.js';
 
 type Decision = 'SUBMITTED' | 'IN_PROGRESS' | 'APPROVED' | 'REJECTED' | 'CLOSED';
 
@@ -103,7 +103,7 @@ export function CasePanel({ id, onChange }: { id: string; onChange: () => void }
       {data && (
         <>
           <Overview detail={data} onChange={changed} />
-          <Card title={data.form.name.fr}>
+          <Card title={`Réponses : ${data.form.name.fr}`}>
             <FormSummary form={data.form} labels={FORM_LABELS} />
           </Card>
           <Files detail={data} />
@@ -125,7 +125,7 @@ function Overview({ detail, onChange }: { detail: CaseDetail; onChange: () => vo
   return (
     <Card
       title={detail.reference}
-      aside={<Chip status={CASE_TONES[status]}>{CASE_STATES[status]}</Chip>}
+      aside={<Chip status={CASE_TONES[status]}>{STATES[status]}</Chip>}
     >
       <dl className="cp-facts">
         <dt>Service</dt>
@@ -134,7 +134,7 @@ function Overview({ detail, onChange }: { detail: CaseDetail; onChange: () => vo
         <dd>{dateTime(detail.submittedAt)}</dd>
         {detail.externalReference && (
           <>
-            <dt>Votre référence</dt>
+            <dt>Référence interne</dt>
             <dd>{detail.externalReference}</dd>
           </>
         )}
@@ -149,7 +149,8 @@ function Overview({ detail, onChange }: { detail: CaseDetail; onChange: () => vo
       )}
       {followed && (
         <Notice title="Suivi automatique">
-          Le système de l’administration fait avancer ce dossier. Son statut se met à jour ici.
+          Le système de l’administration fait avancer ce dossier. Son statut se met à jour dans la
+          liste.
         </Notice>
       )}
       {transmission?.status === 'FAILED' && (
@@ -242,7 +243,7 @@ function DecisionDialog({
       )}
       {numbering && (
         <TextField
-          label="Votre référence"
+          label="Référence interne"
           help="Facultatif : le numéro du dossier dans votre propre système."
           maxLength={100}
           value={reference}
@@ -298,6 +299,7 @@ function FailedTransmission({ detail: { id, transmission }, agency, onChange }: 
 const DELIVERED_CODE = 'document';
 
 function DeliveredDocument({ detail: { id, attachments }, agency, onChange }: Followup) {
+  const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const send = useAction(async (api, chosen: File) => {
@@ -323,26 +325,30 @@ function DeliveredDocument({ detail: { id, attachments }, agency, onChange }: Fo
   };
   return (
     <>
-      <Field
-        label={present ? 'Remplacer le document délivré' : 'Document à remettre au citoyen'}
-        help="PDF, 10 Mo au plus."
-        error={refused ?? undefined}
-        required={false}
-      >
-        {(ids) => (
-          <input
-            className="cp-input"
-            type="file"
-            accept="application/pdf"
-            onChange={(event) => {
-              choose(event.target.files?.[0]);
-              // Permet de choisir de nouveau le même fichier.
-              event.target.value = '';
-            }}
-            {...ids}
-          />
-        )}
-      </Field>
+      {/* Le bouton du navigateur suivrait la langue de la machine. */}
+      <input
+        ref={picker}
+        hidden
+        type="file"
+        accept="application/pdf"
+        aria-label="Document délivré, en PDF"
+        onChange={(event) => {
+          choose(event.target.files?.[0]);
+          // Permet de choisir de nouveau le même fichier.
+          event.target.value = '';
+        }}
+      />
+      <div className="cases__actions">
+        <Button
+          variant={present ? 'secondary' : 'primary'}
+          icon="attach_file"
+          onClick={() => picker.current?.click()}
+        >
+          {present ? 'Remplacer le document délivré' : 'Ajouter le document à remettre'}
+        </Button>
+        <span className="cases__note">PDF, 10 Mo au plus</span>
+      </div>
+      {refused && <Notice status="error" title={refused} />}
       {file && (
         <Dialog
           title="Ajouter ce document ?"
@@ -386,7 +392,7 @@ function Files({ detail }: { detail: CaseDetail }) {
     return label ? localize(label, 'fr') : code;
   };
   const line = (key: string, title: string, note: ReactNode, path: string) => (
-    <li key={key}>
+    <li key={key} data-provided>
       <span>
         <strong>{title}</strong>
         {note}

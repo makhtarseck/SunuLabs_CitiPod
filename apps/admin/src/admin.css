@@ -37,9 +37,20 @@
   gap: 0.5rem;
 }
 
-.cases__filters > *,
-.cases__search .cp-field {
+.cases__filters > * {
   flex: 1 1 14rem;
+}
+
+.cases__filters .cases__search {
+  flex: 2 1 22rem;
+}
+
+.cases__search .cp-field {
+  flex: 1 1 12rem;
+}
+
+.cases a {
+  color: var(--cp-primary);
 }
 
 .cases__tabs button {

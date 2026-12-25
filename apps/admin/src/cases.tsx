@@ -10,11 +10,10 @@ import {
   useInterval,
   useResource,
 } from '@citipod/ui';
-import { CASE_STATES } from '@citipod/ui/form';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CasePanel } from './case.js';
-import { CASE_TONES, dateTime, TRANSMISSIONS } from './labels.js';
+import { CASE_TONES, dateTime, STATES, TRANSMISSIONS } from './labels.js';
 
 const PAGE_SIZE = 20;
 /** Aucun signal n'annonce un nouveau dossier. */
@@ -247,7 +246,7 @@ function Row({ item, open }: { item: CaseSummary; open: boolean }) {
       <td>{item.service.name.fr}</td>
       <td>{dateTime(item.submittedAt)}</td>
       <td>
-        <Chip status={CASE_TONES[item.status]}>{CASE_STATES[item.status]}</Chip>
+        <Chip status={CASE_TONES[item.status]}>{STATES[item.status]}</Chip>
         {transmission && transmission.status !== 'DONE' && (
           <span className="cases__note" data-failed={transmission.status === 'FAILED'}>
             {TRANSMISSIONS[transmission.status]}

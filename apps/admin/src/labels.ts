@@ -2,6 +2,9 @@ import type { CaseDetail, CaseStatus, TransmissionStatus } from '@citipod/shared
 import type { Status } from '@citipod/ui';
 import { CASE_STATES } from '@citipod/ui/form';
 
+/** Pour l'administration qui reçoit, un dossier transmis est un dossier déposé chez elle. */
+export const STATES: Record<CaseStatus, string> = { ...CASE_STATES, SUBMITTED: 'Déposé' };
+
 export const CASE_TONES: Record<CaseStatus, Status> = {
   DRAFT: 'neutral',
   AWAITING_DOCUMENTS: 'neutral',
@@ -43,8 +46,8 @@ const EVENTS: Record<string, string> = {
 
 export function eventLabel({ action, metadata }: CaseDetail['history'][number]): string {
   const to = metadata?.['to'];
-  if (action === 'case.status_changed' && typeof to === 'string' && to in CASE_STATES)
-    return `Statut : ${CASE_STATES[to as CaseStatus]}`;
+  if (action === 'case.status_changed' && typeof to === 'string' && to in STATES)
+    return `Statut : ${STATES[to as CaseStatus]}`;
   return EVENTS[action] ?? action;
 }
 

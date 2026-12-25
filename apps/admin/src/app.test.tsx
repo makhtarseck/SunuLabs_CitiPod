@@ -200,7 +200,7 @@ describe('dossier ouvert', () => {
   it('nomme les pièces et sépare les étapes des consultations', async () => {
     await open();
     expect(screen.getByText('Pièce d’identité')).toBeTruthy();
-    expect(screen.getByText('Statut : Transmis')).toBeTruthy();
+    expect(screen.getByText('Statut : Déposé')).toBeTruthy();
     expect(screen.getByText('Consultations (1)')).toBeTruthy();
   });
 
@@ -222,7 +222,7 @@ describe('dossier ouvert', () => {
   it('accepte, avec la référence de l’administration', async () => {
     await open();
     await click('Accepter');
-    fireEvent.change(screen.getByLabelText('Votre référence'), { target: { value: 'EC-42' } });
+    fireEvent.change(screen.getByLabelText('Référence interne'), { target: { value: 'EC-42' } });
     const before = lists.length;
     fireEvent.click(await inDialog('Accepter'));
     await waitFor(() =>
@@ -262,7 +262,7 @@ describe('dossier ouvert', () => {
 
   it('ajoute le document délivré, après vérification du fichier', async () => {
     await open({ status: 'APPROVED' });
-    const input = screen.getByLabelText('Document à remettre au citoyen');
+    const input = screen.getByLabelText('Document délivré, en PDF');
     const choose = (file: File) => fireEvent.change(input, { target: { files: [file] } });
     choose(new File(['x'], 'photo.png', { type: 'image/png' }));
     expect(await screen.findByText('Choisissez un fichier PDF')).toBeTruthy();
@@ -282,6 +282,6 @@ describe('dossier ouvert', () => {
   it('un dossier clos n’a plus d’action', async () => {
     await open({ status: 'CLOSED' });
     expect(screen.queryByRole('button', { name: /Accepter|Refuser|Clore|Prendre/ })).toBeNull();
-    expect(screen.queryByLabelText(/document/i)).toBeNull();
+    expect(screen.queryByLabelText('Document délivré, en PDF')).toBeNull();
   });
 });

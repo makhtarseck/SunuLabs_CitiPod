@@ -82,6 +82,13 @@ server {
         set $target http://api:3000;
         proxy_pass $target;
     }
+    # Réponse orale : même limite que MAX_AUDIO_BYTES dans @citipod/shared.
+    location = /v1/terminal/session/form/voice {
+        limit_req zone=api burst=60 nodelay;
+        client_max_body_size 2m;
+        set $target http://api:3000;
+        proxy_pass $target;
+    }
     # Pièce numérisée par le Device Agent.
     location /v1/agent/commands/ {
         limit_req zone=api burst=60 nodelay;

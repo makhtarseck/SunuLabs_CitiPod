@@ -37,6 +37,9 @@ x-api-env: &api-env
   LIVEKIT_PUBLIC_URL: ${PUBLIC_LIVEKIT_URL:?lancez make setup}
   LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
   LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?lancez make setup}
+  # Profil « ai ». S'il est arrêté, la saisie manuelle continue.
+  OCR_URL: ${OCR_URL:-http://ocr:8000}
+  VOICE_URL: ${VOICE_URL:-http://voice:8000}
   CORS_ORIGINS: ${PUBLIC_CITIZEN_URL},${PUBLIC_OPERATOR_URL},${PUBLIC_ADMIN_URL}
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
 

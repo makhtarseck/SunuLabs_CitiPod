@@ -48,11 +48,16 @@ export const formChangedSchema = z.strictObject({
   revision: z.number().int().positive(),
   holder: z.enum(FORM_HOLDERS),
   confirmed: z.boolean(),
+  /** L'opérateur a autorisé la saisie vocale. */
+  voiceEnabled: z.boolean(),
   values: z.record(
     z.string(),
     z.strictObject({
       value: z.unknown(),
       source: z.string(),
+      confidence: z.number().nullable(),
+      validationStatus: z.string(),
+      uncertain: z.boolean(),
       revision: z.number().int().positive(),
     }),
   ),

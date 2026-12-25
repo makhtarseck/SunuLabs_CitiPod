@@ -20,7 +20,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Prisma, type Session } from '#prisma/client.js';
+import { type FieldSource, Prisma, type Session, type ValidationStatus } from '#prisma/client.js';
 import { type Actor, staffId, terminalId } from '../../auth/principal.js';
 import { ScopedDatabase, type Transaction } from '../../database/scoped-database.service.js';
 import { RealtimeGateway, terminalRoom, userRoom } from '../../realtime/realtime.gateway.js';
@@ -46,6 +46,19 @@ export const writeSchema = z.strictObject({
     .max(50)
     .refine((list) => new Set(list.map((item) => item.field)).size === list.length, 'doublon'),
 });
+/** Valeurs extraites que la personne a relues, avec la révision qu'elle avait sous les yeux. */
+export const validateSchema = z.strictObject({
+  fields: z
+    .array(
+      z.strictObject({
+        field: z.string().min(1).max(40),
+        revision: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+export type Reviewed = z.infer<typeof validateSchema>['fields'];
 export type Changes = z.infer<typeof writeSchema>['changes'];
 export type Party = 'terminal' | 'operator' | 'guest';
 
@@ -145,7 +158,8 @@ export class SessionForms {
       const form = started
         ? await tx.formInstance.update({
             where: { id: started.id },
-            data: { openedAt: new Date() },
+            // La voix ne reste pas active d'un opérateur à l'autre.
+            data: { openedAt: new Date(), voiceEnabled: false },
             include: FORM,
           })
         : await this.create(tx, actor, session, templateId);
@@ -218,6 +232,37 @@ export class SessionForms {
     return this.fill(actor, as, (tx, session, form) =>
       this.applyChanges(tx, actor, as, session, form, changes),
     );
+  }
+
+  /** Confirme des valeurs extraites sans les changer. Corriger ou vider passe par la saisie. */
+  validate(actor: Actor, as: 'terminal' | 'operator', reviewed: Reviewed) {
+    return this.change(actor, as, async (tx, session, form) => {
+      requireState(session, ...EDITABLE);
+      const stored = new Map(form.values.map((item) => [item.fieldKey, item]));
+      const conflicts: { field: string; value: unknown; revision: number }[] = [];
+      const values: FormChanged['values'] = {};
+      for (const { field, revision } of reviewed) {
+        const known = stored.get(field);
+        // Déjà confirmée ou remplacée par une saisie : rien à faire.
+        if (known && known.validationStatus !== 'PENDING') continue;
+        if (known?.revision !== revision) {
+          conflicts.push({ field, value: known?.value ?? null, revision: known?.revision ?? 0 });
+          continue;
+        }
+        values[field] = await this.setValue(tx, actor, form, field, {
+          value: known.value,
+          source: known.source,
+          confidence: known.confidence?.toNumber() ?? null,
+          base: revision,
+        });
+        stored.delete(field);
+      }
+      if (conflicts.length > 0) throw changed(conflicts);
+      const count = Object.keys(values).length;
+      if (count === 0) return null;
+      await this.trace(tx, actor, form, 'form.values_validated', { count });
+      return { data: { confirmedAt: null }, values };
+    });
   }
 
   /** Modifie le contenu du formulaire : saisie, ou pièce déposée. */
@@ -301,17 +346,22 @@ export class SessionForms {
     // Tout ou rien : le client n'a pas à deviner ce qui a été gardé.
     if (errors.length > 0)
       throw new BadRequestException({ statusCode: 400, message: 'Données invalides', errors });
-    if (conflicts.length > 0)
-      throw new ConflictException({
-        statusCode: 409,
-        message: 'Ces champs ont changé entre-temps',
-        conflicts,
-      });
+    if (conflicts.length > 0) throw changed(conflicts);
     if (accepted.length === 0) return null;
 
     const values: FormChanged['values'] = {};
     for (const { key, value, revision: base } of accepted) {
-      values[key] = await this.setValue(tx, actor, form, key, { value, source: author, base });
+      values[key] = await this.setValue(tx, actor, form, key, {
+        value,
+        source: author,
+        base,
+        validationStatus:
+          stored.get(key)?.validationStatus !== 'PENDING'
+            ? 'CONFIRMED'
+            : value === null
+              ? 'REJECTED'
+              : 'CORRECTED',
+      });
     }
     return { data: { confirmedAt: null }, values };
   }
@@ -322,14 +372,26 @@ export class SessionForms {
     actor: Actor,
     form: Form,
     key: string,
-    { value, source, base }: { value: unknown; source: FormHolder; base: number },
+    {
+      value,
+      source,
+      base,
+      confidence = null,
+      validationStatus = 'CONFIRMED',
+    }: {
+      value: unknown;
+      source: FieldSource;
+      base: number;
+      confidence?: number | null;
+      validationStatus?: ValidationStatus;
+    },
   ) {
     const revision = base + 1;
     const entry = {
       value: value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue),
       source,
-      confidence: null,
-      validationStatus: 'CONFIRMED' as const,
+      confidence,
+      validationStatus,
       revision,
     };
     await tx.fieldValue.upsert({
@@ -347,7 +409,7 @@ export class SessionForms {
         },
       ],
     });
-    return { value, source, revision };
+    return describeValue({ value, source, confidence, validationStatus, revision });
   }
 
   // --- Technique ----------------------------------------------------------
@@ -451,6 +513,7 @@ export class SessionForms {
       revision: saved.revision,
       holder: saved.holder,
       confirmed: saved.confirmedAt !== null,
+      voiceEnabled: saved.voiceEnabled,
       values,
     };
     return {
@@ -537,15 +600,17 @@ export interface Outcome {
 }
 type Work = (tx: Transaction, session: Session, form: Form) => Promise<Outcome | null>;
 
-/** Refuse un dossier auquel il manque un champ ou un justificatif obligatoire. */
+/** Refuse un dossier incomplet, ou dont une valeur extraite n'a été relue par personne. */
 export function assertComplete(form: Form): void {
   const missing = missingFields(definitionOf(form), valuesOf(form));
   const documents = missingDocuments(form.formVersion.template.service, form.case.attachments);
-  if (missing.length + documents.length > 0)
+  const unconfirmed = unconfirmedFields(form);
+  if (missing.length + documents.length + unconfirmed.length > 0)
     throw new ConflictException({
       statusCode: 409,
       message: 'Le dossier est incomplet',
       missing,
+      unconfirmed,
       missingDocuments: documents,
     });
 }
@@ -555,6 +620,32 @@ export const definitionOf = (form: Form) =>
 
 export const valuesOf = (form: Form): Record<string, unknown> =>
   Object.fromEntries(form.values.map((item) => [item.fieldKey, item.value]));
+
+/** Valeurs lues ou entendues, affichées, et que personne n'a encore confirmées. */
+function unconfirmedFields(form: Form): string[] {
+  const visible = visibleFields(definitionOf(form), valuesOf(form)).map((field) => field.key);
+  const pending = new Set(
+    form.values.filter((item) => item.validationStatus === 'PENDING').map((item) => item.fieldKey),
+  );
+  return visible.filter((key) => pending.has(key));
+}
+
+/** À revoir quand de vrais moteurs auront été évalués sur des documents sénégalais. */
+const UNCERTAIN_BELOW = 0.8;
+
+const describeValue = <T extends { confidence: number | null; validationStatus: ValidationStatus }>(
+  value: T,
+) => ({
+  ...value,
+  uncertain: value.validationStatus === 'PENDING' && (value.confidence ?? 0) < UNCERTAIN_BELOW,
+});
+
+const changed = (conflicts: { field: string; value: unknown; revision: number }[]) =>
+  new ConflictException({
+    statusCode: 409,
+    message: 'Ces champs ont changé entre-temps',
+    conflicts,
+  });
 
 const identity = (form: Form, fieldKey: string) => ({
   administrationId: form.administrationId,
@@ -570,16 +661,24 @@ function describe(form: Form) {
     revision: form.revision,
     holder: form.holder,
     confirmedAt: form.confirmedAt,
+    voiceEnabled: form.voiceEnabled,
     template: { id: template.id, code: template.code, name: template.name },
     version,
     definition,
     values: Object.fromEntries(
       form.values.map(({ fieldKey, value, source, confidence, validationStatus, revision }) => [
         fieldKey,
-        { value, source, confidence: confidence?.toNumber() ?? null, validationStatus, revision },
+        describeValue({
+          value,
+          source,
+          confidence: confidence?.toNumber() ?? null,
+          validationStatus,
+          revision,
+        }),
       ]),
     ),
     missing: missingFields(definition, valuesOf(form)),
+    unconfirmed: unconfirmedFields(form),
     case: {
       reference: form.case.reference,
       status: form.case.status,

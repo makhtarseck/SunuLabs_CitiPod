@@ -20,7 +20,7 @@ flowchart LR
   API --> S[(S3 SeaweedFS)]
   R --> W[Worker BullMQ]
   K --> P
-  API -. à venir .-> OCR[ocr] & V[voice]
+  API --> OCR[ocr] & V[voice]
 ```
 
 | Dossier                 | Rôle                                                                   |
@@ -240,6 +240,46 @@ L'agent signale ses périphériques à la connexion, puis toutes les vingt secon
 inconnu est ajouté à la borne ; un périphérique qui n'est plus signalé devient indisponible. Tous sont
 simulés pour l'instant, dans `services/device-agent/src/citipod_device_agent/peripherals.py`.
 
+## Extraction
+
+L'opérateur fait lire une pièce du dossier (`POST /v1/operator/session/form/extract`), ou le citoyen
+parle (`POST /v1/terminal/session/form/voice`). Le résultat préremplit le formulaire, **à confirmer**.
+
+**Moteur commun.** `ExtractionEngine` transforme toute information en valeur de champ, avec sa source, sa
+confiance, sa date et son statut. Un champ annonce ce qu'il attend dans `prefill` : une source et un nom
+d'information. Un formulaire ne dépend donc d'aucun moteur.
+
+- Une valeur saisie ou confirmée par une personne n'est jamais écrasée : la lecture est renvoyée en
+  proposition. Seule la réponse orale à la question d'un champ remplace sa valeur.
+- Les règles du champ s'appliquent. Un champ `confirmation` n'est jamais rempli par une machine.
+- Tant qu'une valeur affichée reste `PENDING`, la vérification est refusée (`unconfirmed`). L'opérateur
+  ou le citoyen la confirme (`.../form/validate`), la corrige ou la vide.
+- `uncertain` signale une confiance inférieure à 0,8, seuil à revoir avec de vrais moteurs.
+
+**Moteurs interchangeables.** `OCR_URL` et `VOICE_URL` désignent les services. Un vrai moteur respecte le
+même contrat :
+
+| Route                                      | Reçoit                                        | Rend                                |
+| ------------------------------------------ | --------------------------------------------- | ----------------------------------- |
+| `POST /v1/documents/read?documentType=...` | Le fichier                                    | `readings` : nom, valeur, confiance |
+| `POST /v1/understand`                      | L'audio, la langue, et la question éventuelle | `text` et `readings`                |
+| `POST /v1/speech`                          | Un texte et sa langue                         | Un fichier WAV                      |
+
+Le code 422 signifie « illisible ». Un moteur arrêté ou trop lent (20 s) donne 503, et la saisie manuelle
+continue. Les moteurs ne reçoivent ni la référence du dossier, ni l'identité de la borne.
+
+Noms d'information rendus par la lecture d'une pièce d'identité : `lastName`, `firstName`, `birthDate`,
+`birthPlace`, `nationality`, `documentNumber`, `issueDate`, `expiryDate`. **Lire une pièce n'est pas
+vérifier une identité.**
+
+**Voix.** Coupée par défaut, elle est activée par l'opérateur et se coupe à chaque ouverture ou reprise du
+formulaire. Avec `field`, le citoyen répond à une question (mode dirigé) ; sans, il donne plusieurs
+informations (mode conversationnel). L'audio reste en mémoire le temps de l'appel. Ni lui, ni la
+transcription ne sont enregistrés ou journalisés.
+
+Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture MRZ, QR et
+NFC avec les vrais moteurs.
+
 ## Audit
 
 `AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire
@@ -273,8 +313,9 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 6. Déployer et tester OpenVidu (`LIVEKIT_INTERNAL_URL`, `PUBLIC_LIVEKIT_URL` en `wss://`).
 7. Adapter la limite de débit de Nginx, par adresse IP, aux centres où de nombreux postes partagent la
    même adresse. Celle de l'API compte par jeton.
-8. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
-9. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
+8. Choisir et évaluer les vrais moteurs d'OCR et de voix, wolof compris, et régler le seuil d'incertitude.
+9. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
+10. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
 
 ## Production
 

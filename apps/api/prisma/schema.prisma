@@ -392,6 +392,8 @@ model FormInstance {
   /// Le formulaire ouvert en dernier est celui que la session affiche.
   openedAt         DateTime @default(now()) @db.Timestamptz(3)
   holder           FormHolder @default(CITIZEN)
+  /// Saisie vocale, activée par l'opérateur à chaque ouverture.
+  voiceEnabled     Boolean  @default(false)
   /// Augmente à chaque changement, quel que soit le champ.
   revision         Int      @default(1)
   /// Accord du citoyen sur la révision affichée ; effacé par toute modification.

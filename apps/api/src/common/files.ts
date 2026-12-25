@@ -10,11 +10,8 @@ export interface StoredFile {
 }
 
 /** Fichier envoyé tel quel dans le corps de la requête. */
-export const ApiFileBody = () =>
-  applyDecorators(
-    ApiConsumes(...ATTACHMENT_TYPES),
-    ApiBody({ schema: { type: 'string', format: 'binary' } }),
-  );
+export const ApiFileBody = (types: readonly string[] = ATTACHMENT_TYPES) =>
+  applyDecorators(ApiConsumes(...types), ApiBody({ schema: { type: 'string', format: 'binary' } }));
 
 /** Fichier personnel : jamais gardé en cache, et téléchargé plutôt qu'ouvert dans la page. */
 export const Download = (...types: string[]) =>
@@ -28,14 +25,17 @@ export const stream = ({ content, contentType, name }: StoredFile) =>
   });
 
 /** Lu ici, et non par un intergiciel : l'identité est déjà contrôlée quand le fichier est reçu. */
-export async function readFile(request: IncomingMessage): Promise<Buffer> {
-  const tooLarge = () => new PayloadTooLargeException('Dix mégaoctets au plus');
-  if (Number(request.headers['content-length'] ?? 0) > MAX_ATTACHMENT_BYTES) throw tooLarge();
+export async function readFile(
+  request: IncomingMessage,
+  max: number = MAX_ATTACHMENT_BYTES,
+): Promise<Buffer> {
+  const tooLarge = () => new PayloadTooLargeException(`${max / 1024 / 1024} Mo au plus`);
+  if (Number(request.headers['content-length'] ?? 0) > max) throw tooLarge();
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_ATTACHMENT_BYTES) throw tooLarge();
+    if (size > max) throw tooLarge();
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);

@@ -1,4 +1,10 @@
-import { formDefinitionSchema } from '@citipod/shared';
+import {
+  commandsSchema,
+  currentFormSchema,
+  formChoicesSchema,
+  formDefinitionSchema,
+  peripheralsSchema,
+} from '@citipod/shared';
 import type { Actor } from '../../src/auth/principal.js';
 import { Attachments } from '../../src/modules/cases/attachments.service.js';
 import { SessionCases } from '../../src/modules/cases/session-cases.service.js';
@@ -370,4 +376,33 @@ describe('exécution', () => {
       status: 'EXPIRED',
     });
   });
+});
+
+it('répond aux écrans dans le format partagé', async () => {
+  /** Telle qu'elle arrive au navigateur. */
+  const received = async (answer: Promise<unknown>): Promise<unknown> =>
+    JSON.parse(JSON.stringify(await answer));
+  const call = await ready();
+  const before = await received(forms.view(call.terminal, 'terminal'));
+  const choices = formChoicesSchema.parse(await received(forms.available(call.operator)));
+  expect(choices.map(({ id }) => id)).toContain(currentFormSchema.parse(before).form?.template.id);
+
+  const { peripherals } = peripheralsSchema.parse(
+    await received(commands.peripherals(call.operator)),
+  );
+  expect(peripherals.find(({ operation }) => operation === 'scan')?.id).toBe(call.scanner);
+
+  const { id } = await scan(call);
+  for (const [actor, side] of [
+    [call.operator, 'operator'],
+    [call.terminal, 'terminal'],
+  ] as const) {
+    const list = commandsSchema.parse(await received(commands.list(actor, side)));
+    expect(list).toMatchObject([{ id, operation: 'scan', parameters: { target: cni } }]);
+  }
+
+  await start(call.agent, id);
+  await commands.result(call.agent, id, pdf);
+  const after = await received(forms.view(call.operator, 'operator'));
+  expect(currentFormSchema.parse(after).form?.case.attachments).toMatchObject([cni]);
 });

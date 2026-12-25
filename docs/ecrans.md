@@ -34,21 +34,37 @@ Maquettes attendues :
 
 - **Borne** : accord avant une photo, confirmation des données, coupure et reprise, borne hors
   service, suivi de dossier, remise d'un document.
-- **Opérateur** : attente et disponibilité, appel entrant, transfert, invitation d'un collègue.
+- **Opérateur** : attente et disponibilité, appel entrant, transfert, invitation d'un collègue. Ces
+  écrans existent, construits avec la charte ; ils seront ajustés si les maquettes diffèrent.
 - **Back-office** : dossiers, centres et bornes, comptes du personnel, files.
 
 ## Écarts à corriger côté backend, après les écrans
 
-| Écart                            | Aujourd'hui                                             | À faire                                                          |
-| -------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------- |
-| Clôture par le citoyen           | Après le dépôt, seul l'opérateur peut fermer la session | L'autoriser à la borne, pour ne pas laisser de données affichées |
-| Impression par le citoyen        | Lancée par l'opérateur                                  | L'autoriser à la borne, pour le récépissé seulement              |
-| « Besoin d'aide »                | L'assistance générale est prévue dans les sessions      | Vérifier qu'une demande sans service arrive bien à un opérateur  |
-| Recherche vocale à l'accueil     | La voix ne fonctionne que dans un formulaire ouvert     | Une recherche dans le catalogue à partir de la voix              |
-| Journaux dans la supervision     | Les actions sont tracées, sans route pour les lire      | Une route de consultation, selon le rôle                         |
-| Détail des bornes en supervision | Ni latence réseau, ni état précis de la session         | Les ajouter, sans donnée du citoyen                              |
+| Écart                            | Aujourd'hui                                                                        | À faire                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Clôture par le citoyen           | Après le dépôt, seul l'opérateur peut fermer la session                            | L'autoriser à la borne, pour ne pas laisser de données affichées |
+| Impression par le citoyen        | Lancée par l'opérateur                                                             | L'autoriser à la borne, pour le récépissé seulement              |
+| Aide générale en attente         | Attribuée à un opérateur mutualisé, mais absente de la file affichée               | La montrer aux opérateurs mutualisés                             |
+| Transfert entre administrations  | L'API l'accepte, mais un opérateur ne voit que les services de ses administrations | Décider qui peut transférer, et vers quels services              |
+| Délai de langue                  | La borne annonce un délai sans dire qu'aucun opérateur libre ne parle la langue    | Le signaler au citoyen                                           |
+| Recherche vocale à l'accueil     | La voix ne fonctionne que dans un formulaire ouvert                                | Une recherche dans le catalogue à partir de la voix              |
+| Journaux dans la supervision     | Les actions sont tracées, sans route pour les lire                                 | Une route de consultation, selon le rôle                         |
+| Détail des bornes en supervision | Ni latence réseau, ni état précis de la session                                    | Les ajouter, sans donnée du citoyen                              |
 
 En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qui fonctionne.
+
+## Comportement des écrans d'accueil et de visio
+
+- **Rien n'est enregistré** tant que le citoyen ne demande pas un opérateur.
+- **Borne laissée sans geste** pendant 90 secondes au choix du service : retour à l'accueil, en français.
+- **Fin de session** : un message de 8 secondes, puis la borne est libre et de nouveau en français.
+- **Attente** : la place et le délai sont relus toutes les 10 secondes.
+- **Refus d'une demande** : l'opérateur passe en pause et la demande retourne en tête de file. C'est la
+  règle de l'API, le bouton le dit.
+- **Coupure** : la visio reste ouverte pour que l'opérateur reconnaisse la personne avant de reprendre.
+- **Deux fenêtres** : l'appel reste dans la dernière ouverte ; l'autre propose de le reprendre.
+- **Panne brève** : un écran relit les données toutes les 5 secondes jusqu'au retour du service.
+- **Superviseur** : il arrive sur les files et n'a pas de poste d'opérateur.
 
 ## À retirer ou reporter
 

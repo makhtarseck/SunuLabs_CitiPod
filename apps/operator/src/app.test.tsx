@@ -1,11 +1,16 @@
-import type { Role } from '@citipod/shared';
+import type { OperatorStatus, Role, SessionState, SessionView } from '@citipod/shared';
 import { AuthContext } from '@citipod/ui/auth';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app.js';
 
 vi.mock('socket.io-client', () => ({
   io: () => ({ on: vi.fn(), connect: vi.fn(), disconnect: vi.fn() }),
+}));
+vi.mock('@citipod/ui/video', () => ({
+  CallView: ({ path, onEnd }: { path: string; onEnd: () => void }) => (
+    <button onClick={onEnd}>appel {path}</button>
+  ),
 }));
 
 const config = {
@@ -14,7 +19,46 @@ const config = {
   keycloakRealm: 'citipod',
   keycloakClientId: 'citipod-staff',
 };
-const ready = { status: 'ok', checks: { postgres: 'up', redis: 'up', s3: 'up' } };
+const uuid = (n: number) => `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4be${n}`;
+const NOW = '2026-01-01T12:00:00.000Z';
+const me = { id: uuid(1), displayName: 'Moi' };
+const colleague = { id: uuid(2), displayName: 'Collègue' };
+const sessionIn = (state: SessionState, extra: Partial<SessionView> = {}): SessionView => ({
+  id: uuid(3),
+  state,
+  resumeState: null,
+  revision: 1,
+  language: 'wo',
+  stateChangedAt: NOW,
+  queuedAt: NOW,
+  connectedAt: null,
+  service: {
+    id: uuid(4),
+    name: { fr: 'Extrait de naissance' },
+    administration: { name: 'Mairie' },
+  },
+  operator: me,
+  guest: null,
+  guestJoinedAt: null,
+  terminal: { code: 'BORNE-1', center: { name: 'Centre test', city: 'Dakar' } },
+  waiting: null,
+  ...extra,
+});
+const service = (n: number, name: string) => ({
+  id: uuid(n),
+  category: 'etat-civil',
+  name,
+  description: null,
+  feeAmount: 0,
+  requiredDocuments: [{ code: 'cni', label: 'Pièce d’identité', mandatory: true }],
+});
+
+let answers: Record<string, unknown>;
+let calls: string[];
+
+const status = (value: Partial<OperatorStatus>) => {
+  answers['/v1/operator'] = { available: true, session: null, invitation: null, ...value };
+};
 
 function renderAs(role: Role, path = '/') {
   window.history.replaceState(null, '', path);
@@ -26,11 +70,47 @@ function renderAs(role: Role, path = '/') {
     </AuthContext>,
   );
 }
+const click = async (name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole('button', { name }));
+const expectCalls = (...expected: string[]) => waitFor(() => expect(calls).toEqual(expected));
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  calls = [];
+  answers = {
+    '/v1/sessions': { items: [], nextCursor: null },
+    '/v1/catalog/services': [service(4, 'Extrait de naissance'), service(5, 'Mariage')],
+    '/v1/operator/session/colleagues': [
+      { ...colleague, languages: ['fr', 'wo'], canTakeOver: true },
+      { id: uuid(6), displayName: 'Autre administration', languages: ['fr'], canTakeOver: false },
+    ],
+    '/v1/queues': [
+      {
+        id: uuid(7),
+        isOpen: true,
+        serviceName: { fr: 'Extrait de naissance' },
+        waiting: 2,
+        oldestQueuedAt: NOW,
+        operatorsOnDuty: 3,
+        operatorsFree: 1,
+      },
+    ],
+  };
+  status({});
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify(ready))),
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      const { pathname } = new URL(input);
+      const method = init.method ?? 'GET';
+      if (method !== 'GET')
+        calls.push(`${method} ${pathname}${init.body ? ` ${init.body as string}` : ''}`);
+      return new Response(JSON.stringify(answers[pathname] ?? {}));
+    }),
   );
 });
 afterEach(() => {
@@ -38,20 +118,126 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("affiche l'accueil et l'état de l'API au bon rôle", async () => {
-  renderAs('operator');
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Console opérateur');
-  await waitFor(() => expect(screen.getByText("L'API répond")).toBeTruthy());
-  await waitFor(() => expect(screen.getByText("Rôle confirmé par l'API")).toBeTruthy());
+describe('accès', () => {
+  it("refuse l'application à un autre rôle, sans appeler l'API", () => {
+    renderAs('technician');
+    expect(screen.getByTestId('access-denied')).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('protège la route /supervision', () => {
+    renderAs('operator', '/supervision');
+    expect(screen.getByTestId('access-denied')).toBeTruthy();
+  });
+
+  it('mène un superviseur aux files, sans lire un poste qu’il n’a pas', async () => {
+    renderAs('supervisor');
+    expect(await screen.findByText('1 sur 3')).toBeTruthy();
+    expect(window.location.pathname).toBe('/supervision');
+    const read = vi.mocked(fetch).mock.calls.map(([url]) => new URL(url as string).pathname);
+    expect(read).not.toContain('/v1/operator');
+  });
 });
 
-it("refuse l'application à un autre rôle, sans appeler l'API", () => {
-  renderAs('technician');
-  expect(screen.getByTestId('access-denied')).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
+describe('poste', () => {
+  it('prend des demandes, et montre qui attend, le plus ancien d’abord', async () => {
+    status({ available: false });
+    answers['/v1/sessions'] = {
+      items: [
+        sessionIn('QUEUED', { id: uuid(8), queuedAt: '2026-01-01T12:05:00.000Z', service: null }),
+        sessionIn('QUEUED'),
+      ],
+    };
+    renderAs('operator');
+    await screen.findByText('2 en attente');
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent),
+    ).toEqual(['Extrait de naissance', 'Assistance générale']);
+    await click('Prendre des demandes');
+    await expectCalls('PUT /v1/operator/availability {"available":true}');
+  });
+
+  it('répond à une demande', async () => {
+    status({ session: sessionIn('CONNECTING') });
+    renderAs('operator');
+    expect(await screen.findByText('Centre test – Dakar')).toBeTruthy();
+    expect(screen.queryByText(/^appel/)).toBeNull();
+    await click('Répondre');
+    await expectCalls('POST /v1/operator/session/accept');
+  });
+
+  it('refuse une demande en passant en pause', async () => {
+    status({ session: sessionIn('CONNECTING') });
+    renderAs('operator');
+    await click('Refuser et passer en pause');
+    await expectCalls('PUT /v1/operator/availability {"available":false}');
+  });
 });
 
-it('protège la route /supervision', () => {
-  renderAs('operator', '/supervision');
-  expect(screen.getByTestId('access-denied')).toBeTruthy();
+describe('session', () => {
+  it('ouvre l’appel, et ne termine qu’après confirmation', async () => {
+    status({ session: sessionIn('CONNECTED', { connectedAt: NOW }) });
+    renderAs('operator');
+    expect(await screen.findByText('Pièce d’identité')).toBeTruthy();
+    await click('appel /v1/operator/session/video');
+    expect(calls).toEqual([]);
+    await click('Terminer');
+    await expectCalls('POST /v1/operator/session/close');
+  });
+
+  it('fait vérifier la personne avant de reprendre, et bloque le transfert d’ici là', async () => {
+    status({ session: sessionIn('SESSION_RECOVERY') });
+    renderAs('operator');
+    const transfer = await screen.findByRole('button', { name: 'Transférer' });
+    expect((transfer as HTMLButtonElement).disabled).toBe(true);
+    await click('Oui, reprendre');
+    await expectCalls('POST /v1/operator/session/resume');
+  });
+
+  it('transfère seulement à qui peut reprendre la session', async () => {
+    status({ session: sessionIn('CONNECTED') });
+    renderAs('operator');
+    await click('Transférer');
+    await screen.findByText('Collègue');
+    expect(screen.queryByText('Autre administration')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Transférer' }).at(-1)!);
+    await expectCalls(`POST /v1/operator/session/transfer {"operatorId":"${uuid(2)}"}`);
+  });
+
+  it('transfère à la file d’un autre service', async () => {
+    status({ session: sessionIn('CONNECTED') });
+    renderAs('operator');
+    await click('Transférer');
+    const choice = await screen.findByRole('option', { name: 'Mariage' });
+    expect(screen.queryByRole('option', { name: 'Extrait de naissance' })).toBeNull();
+    fireEvent.change(choice.closest('select')!, { target: { value: uuid(5) } });
+    await click('Mettre dans cette file');
+    await expectCalls(`POST /v1/operator/session/transfer {"serviceId":"${uuid(5)}"}`);
+  });
+
+  it('invite un collègue, puis le retire', async () => {
+    status({ session: sessionIn('CONNECTED') });
+    renderAs('operator');
+    await click('Inviter');
+    await screen.findByText('Collègue');
+    status({ session: sessionIn('CONNECTED', { guest: colleague }) });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Inviter' })[1]!);
+    expect(await screen.findByText('n’a pas encore répondu')).toBeTruthy();
+    await click('Retirer');
+    await expectCalls(
+      `PUT /v1/operator/session/guest {"operatorId":"${uuid(2)}"}`,
+      'DELETE /v1/operator/session/guest',
+    );
+  });
+
+  it('rejoint l’appel d’un collègue, puis le quitte', async () => {
+    const invitation = sessionIn('CONNECTED', { operator: colleague, guest: me });
+    status({ invitation });
+    renderAs('operator');
+    await screen.findByText('Collègue vous invite dans son appel', { exact: false });
+    status({ invitation: { ...invitation, guestJoinedAt: NOW } });
+    await click('Rejoindre');
+    await click('appel /v1/operator/invitation/video');
+    await expectCalls('POST /v1/operator/invitation/accept', 'DELETE /v1/operator/invitation');
+  });
 });

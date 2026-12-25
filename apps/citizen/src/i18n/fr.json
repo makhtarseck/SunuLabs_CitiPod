@@ -3,12 +3,127 @@
   "tagline": "Services publics à votre portée",
   "subtitle": "Guichet administratif numérique de proximité",
   "welcome": "Bienvenue sur CitiPod",
-  "welcomeHint": "Vos démarches administratives, avec l’aide d’un opérateur",
   "chooseLanguage": "Choisissez votre langue",
   "privacy": "Données protégées et confidentielles",
   "connection": {
     "connecting": "Connexion…",
     "online": "Connecté",
     "offline": "Connexion perdue"
+  },
+  "categories": {
+    "etat-civil": {
+      "name": "État civil",
+      "hint": "Naissance, mariage, décès…"
+    },
+    "identite": {
+      "name": "Identité et passeport",
+      "hint": "Carte d’identité, passeport…"
+    },
+    "justice": {
+      "name": "Justice",
+      "hint": "Casier judiciaire, attestations…"
+    },
+    "impots": {
+      "name": "Impôts et domaines",
+      "hint": "NINEA, attestations, foncier…"
+    },
+    "education": {
+      "name": "Éducation",
+      "hint": "Inscriptions, attestations, relevés…"
+    },
+    "protection-sociale": {
+      "name": "Protection sociale",
+      "hint": "Prestations, aides, accompagnement…"
+    },
+    "entrepreneuriat": {
+      "name": "Entrepreneuriat",
+      "hint": "Création d’entreprise, formalités…"
+    }
+  },
+  "chooseService": "Choisissez votre service administratif",
+  "chooseProcedure": "Sélectionnez la démarche souhaitée",
+  "noService": "Aucun service n’est ouvert pour le moment",
+  "continue": "Continuer avec un opérateur",
+  "back": "Retour",
+  "fee": "Frais administratifs : {{amount}} FCFA",
+  "help": {
+    "title": "Besoin d’aide ?",
+    "hint": "Parlez directement à un opérateur"
+  },
+  "steps": {
+    "label": "Avancement de la démarche",
+    "service": "Service",
+    "procedure": "Démarche",
+    "connection": "Connexion",
+    "processing": "Traitement"
+  },
+  "documents": {
+    "title": "Préparez vos documents",
+    "optional": "si disponible"
+  },
+  "waiting": {
+    "title": "Connexion à un opérateur",
+    "answering": "Un opérateur va vous répondre",
+    "request": "Votre demande :",
+    "searching": "Recherche d’un opérateur disponible…",
+    "stay": "Restez devant l’écran, l’appel va commencer.",
+    "position": "Votre position dans la file",
+    "time": "Temps d’attente estimé",
+    "minutes": "≈ {{count}} min",
+    "unknown": "Inconnu",
+    "center": "Centre",
+    "nobody": "Aucun opérateur n’est en service pour le moment. Vous gardez votre place dans la file.",
+    "leave": "Annuler et choisir un autre service",
+    "cancel": "Annuler ma demande"
+  },
+  "call": {
+    "title": "Traitement de votre demande",
+    "live": "en direct avec votre opérateur",
+    "citizen": "Citoyen",
+    "self": "Vous",
+    "microphone": "Micro",
+    "camera": "Caméra",
+    "speaker": "Son",
+    "end": "Fin",
+    "connecting": "Ouverture de l’appel…",
+    "reconnecting": "Reconnexion à l’appel…",
+    "waiting": "L’opérateur arrive…",
+    "elsewhere": "L’appel est ouvert dans une autre fenêtre",
+    "resumeHere": "Reprendre ici",
+    "deviceProblem": "La caméra ou le micro ne répond pas",
+    "allowSound": "Activer le son",
+    "operatorLost": "L’opérateur a perdu la connexion. Restez devant l’écran.",
+    "recovering": "La connexion est revenue. L’opérateur va reprendre avec vous.",
+    "guideTitle": "Votre opérateur vous guide",
+    "guide": "Parlez normalement. L’opérateur vous dira quoi faire à chaque étape.",
+    "leaveTitle": "Terminer l’appel ?",
+    "leaveHint": "Votre demande sera abandonnée et rien ne sera transmis.",
+    "stay": "Continuer l’appel",
+    "leave": "Terminer",
+    "askOperator": "Demandez à l’opérateur de terminer la session"
+  },
+  "goodbye": {
+    "title": "Merci et à bientôt",
+    "hint": "La session est terminée. Pensez à reprendre vos documents.",
+    "done": "Terminer"
+  },
+  "closed": {
+    "title": "Ce service vient de fermer",
+    "hint": "Votre demande n’a pas pu être prise en charge.",
+    "other": "Choisir un autre service"
+  },
+  "stillThere": {
+    "title": "Êtes-vous toujours là ?",
+    "hint": "La connexion a été coupée. Vous pouvez reprendre votre demande.",
+    "yes": "Oui, reprendre",
+    "no": "Non, terminer"
+  },
+  "unavailable": {
+    "title": "Borne momentanément indisponible",
+    "hint": "Elle se reconnecte toute seule. Merci de patienter."
+  },
+  "errors": {
+    "network": "Le service ne répond pas. Réessayez dans un instant.",
+    "closed": "Ce service n’est pas disponible pour le moment."
   }
 }

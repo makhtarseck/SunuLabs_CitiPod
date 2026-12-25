@@ -96,6 +96,8 @@ export function createApiClient(apiUrl: string, getToken: TokenSource): ApiClien
 
 /** Message de l'API, écrit pour être lu, ou texte neutre si la réponse vient d'ailleurs. */
 async function messageOf(response: Response): Promise<string> {
+  // Erreur imprévue : son message technique n'aide pas la personne.
+  if (response.status === 500) return 'Le service a rencontré un problème';
   const body: unknown = await response.json().catch(() => null);
   if (typeof body === 'object' && body !== null && 'message' in body) {
     if (typeof body.message === 'string') return body.message;

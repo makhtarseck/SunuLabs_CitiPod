@@ -1,0 +1,151 @@
+.home {
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  align-items: start;
+}
+
+/* Trois colonnes de la maquette : l'appel, la demande, puis ce qui l'entoure. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(20rem, 4fr) minmax(20rem, 5fr) minmax(16rem, 3fr);
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+@media (width < 72rem) {
+  .desk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width < 48rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.desk__column {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.desk__actions,
+.desk__guest,
+.transfer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.desk__guest {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.transfer .cp-field {
+  flex: 1;
+}
+
+.waiting,
+.documents {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documents {
+  gap: 0.375rem;
+}
+
+.documents li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.waiting li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.waiting li + li {
+  border-top: 1px solid var(--cp-surface-mid);
+}
+
+.waiting strong {
+  display: block;
+  font-family: var(--cp-title-font);
+  font-size: var(--cp-text-sm);
+  font-weight: 600;
+}
+
+.waiting span {
+  color: var(--cp-muted);
+  font-size: var(--cp-text-xs);
+}
+
+time {
+  font-family: var(--cp-mono-font);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.375rem 1rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--cp-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--cp-surface-mid);
+}
+
+thead th {
+  color: var(--cp-muted);
+  font-family: var(--cp-title-font);
+  font-size: var(--cp-text-xs);
+}
+
+.header-nav {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.header-nav a {
+  color: #fff;
+  font-weight: 700;
+}
+
+.header-nav a:not([aria-current='page']) {
+  text-decoration: none;
+}
+
+h3 {
+  font-size: var(--cp-text-sm);
+}

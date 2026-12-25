@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { type ApiError, createApiClient } from './api/client.js';
+import { ApiError, createApiClient } from './api/client.js';
 import { BackendProvider, useConnection, useResource } from './backend.js';
 
 type Listener = (payload?: unknown) => void;
@@ -118,6 +118,23 @@ describe('temps réel', () => {
     expect(fake.socket.connect).toHaveBeenCalledTimes(2);
     act(() => vi.advanceTimersByTime(1_100));
     expect(fake.socket.connect).toHaveBeenCalledTimes(3);
+  });
+
+  it('se rétablit seul d’une panne brève, sans insister après un refus', async () => {
+    vi.useFakeTimers();
+    load
+      .mockRejectedValueOnce(new ApiError(503, 'panne'))
+      .mockResolvedValueOnce(1)
+      .mockRejectedValue(new ApiError(403, 'refus'));
+    show();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText(/panne/)).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.queryByText(/panne/)).toBeNull();
+    emit('connect');
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByText(/refus/)).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it('relit à chaque signal valable et à chaque retour, en gardant la dernière valeur', async () => {

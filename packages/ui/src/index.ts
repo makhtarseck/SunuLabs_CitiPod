@@ -7,5 +7,6 @@ export * from './button.js';
 export * from './card.js';
 export * from './feedback.js';
 export * from './field.js';
+export * from './hooks.js';
 export { Icon, type IconName } from './icon.js';
 export * from './runtime-config.js';

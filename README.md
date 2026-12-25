@@ -6,8 +6,8 @@ l'opérateur pilote le scanner et l'imprimante de la borne.
 
 **État actuel : backend terminé, écrans commencés.** L'API couvre une démarche complète : file d'attente,
 visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques, l'OCR,
-la voix et l'administration destinataire sont simulés. Les trois
-applications ont leur charte, leur connexion et le temps réel, mais pas encore les écrans métier.
+la voix et l'administration destinataire sont simulés. Côté écrans, un citoyen choisit son service,
+attend et parle en visio à un opérateur ; le formulaire partagé et le back-office suivent.
 Détail dans [Avancement](docs/avancement.md).
 
 ## Prérequis
@@ -24,7 +24,8 @@ make verify  # vérifie la santé, la connexion, les rôles et le WebSocket
 ```
 
 La première construction prend plusieurs minutes. Sur une machine modeste, limitez les profils :
-`make dev PROFILES="frontend device"`. Sans `device`, la borne n'a pas d'identité et reste hors ligne.
+`make dev PROFILES="frontend device"`. Sans `device`, la borne n'a pas d'identité et reste
+hors ligne ; sans `video`, l'appel ne s'ouvre pas.
 
 | Adresse                        | Contenu                                 |
 | ------------------------------ | --------------------------------------- |
@@ -36,6 +37,10 @@ La première construction prend plusieurs minutes. Sur une machine modeste, limi
 
 Les composants de la charte se voient sur http://citoyen.localhost:8080/galerie.html, en
 développement seulement.
+
+Pour essayer un appel : ouvrez la borne et la console dans deux fenêtres, connectez-vous avec `operator`
+et cliquez sur « Prendre des demandes ». À la borne, choisissez « État civil » et continuez avec un
+opérateur. Le navigateur demande l'accès à la caméra et au micro de chaque côté.
 
 ## Comptes de test
 

@@ -16,12 +16,20 @@ import {
 } from '../forms/session-forms.service.js';
 import { Attachments } from './attachments.service.js';
 import { enqueueTransmission, storeDelivered } from './case-files.js';
-import { parseReference } from './case-policy.js';
+import { parseReference, requiredDocuments } from './case-policy.js';
 import { receiptFile } from './session-cases.service.js';
 
 export const listCasesSchema = pageSchema.extend({
   serviceId: z.uuid().optional(),
-  status: z.enum(CaseStatus).optional(),
+  /** Un ou plusieurs statuts, séparés par des virgules. */
+  status: z
+    .preprocess(
+      (value) => (typeof value === 'string' ? value.split(',') : value),
+      z.array(z.enum(CaseStatus)).min(1).max(20),
+    )
+    .optional(),
+  /** `asc`, par défaut : les plus anciens d'abord, dans l'ordre où les traiter. */
+  order: z.enum(['asc', 'desc']).optional(),
   reference: z.string().min(1).max(40).optional(),
   /** FAILED : dossiers dont l'envoi demande une intervention. */
   transmission: z.enum(TransmissionStatus).optional(),
@@ -92,17 +100,18 @@ export class CasesService {
 
   /** Sans donnée du citoyen : la liste ne sert qu'à trouver un dossier. */
   async list({ principal }: Actor, query: ListCases) {
-    const { serviceId, status, reference, transmission } = query;
+    const { serviceId, status, order, reference, transmission } = query;
     const rows = await this.db.run(scopeOf(principal), (tx) =>
       tx.case.findMany({
         ...pageArgs(query),
+        orderBy: { id: order ?? 'asc' },
         select: SUMMARY,
         where: {
           AND: [
             visibleCases(principal),
             {
               ...(serviceId && { serviceId }),
-              ...(status && { status }),
+              ...(status && { status: { in: status } }),
               ...(transmission && { transmission: { status: transmission } }),
               ...(reference && { reference: parseReference(reference) ?? '' }),
             },
@@ -120,19 +129,23 @@ export class CasesService {
         where: { AND: [{ id }, visibleCases(actor.principal)] },
         select: {
           ...SUMMARY,
+          service: { select: { ...SUMMARY.service.select, requiredDocuments: true } },
           administrationId: true,
           attachments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
           form: { include: { formVersion: { include: { template: true } }, values: true } },
         },
       });
       if (!found?.form) throw notFound();
-      const { form, attachments, administrationId, ...summary } = found;
+      const { form, attachments, administrationId, service, ...summary } = found;
+      const { requiredDocuments: _, ...publicService } = service;
       await this.trace(tx, actor, { id, administrationId }, 'case.viewed');
       // Une réponse devenue sans objet n'a pas à être montrée.
       const fields = visibleFields(definitionOf(form as Form), valuesOf(form as Form));
       const shown = new Set(fields.map((field) => field.key));
       return {
         ...summary,
+        service: publicService,
+        requiredDocuments: requiredDocuments(service),
         form: {
           name: form.formVersion.template.name,
           version: form.formVersion.version,

@@ -1,8 +1,13 @@
-import { formDefinitionSchema, MAX_ATTACHMENT_BYTES } from '@citipod/shared';
+import {
+  caseDetailSchema,
+  caseListSchema,
+  formDefinitionSchema,
+  MAX_ATTACHMENT_BYTES,
+} from '@citipod/shared';
 import { Attachments } from '../../src/modules/cases/attachments.service.js';
 import { CaseCleaner } from '../../src/modules/cases/case-cleaner.service.js';
-import { SAVED_CASE_RETENTION_MS } from '../../src/modules/cases/case-policy.js';
-import { CasesService } from '../../src/modules/cases/cases.service.js';
+import { newReference, SAVED_CASE_RETENTION_MS } from '../../src/modules/cases/case-policy.js';
+import { CasesService, listCasesSchema } from '../../src/modules/cases/cases.service.js';
 import { SessionCases } from '../../src/modules/cases/session-cases.service.js';
 import { SessionForms } from '../../src/modules/forms/session-forms.service.js';
 import { TemplatesService } from '../../src/modules/forms/templates.service.js';
@@ -398,6 +403,46 @@ describe('traitement par l’administration', () => {
     const file = await office.attachment(call.agency, call.caseId, found.attachments[0]!.id);
     expect(file.contentType).toBe('application/pdf');
     expect((await trail(call.caseId)).slice(-2)).toEqual(['case.viewed', 'case.document_viewed']);
+  });
+
+  it('répond au back-office dans le format partagé, avec ses filtres', async () => {
+    const received = async (answer: Promise<unknown>): Promise<unknown> =>
+      JSON.parse(JSON.stringify(await answer));
+    const call = await submitted();
+    const list = async (query: object) =>
+      caseListSchema
+        .parse(await received(office.list(call.agency, listCasesSchema.parse(query))))
+        .items.map(({ id }) => id);
+    expect(await list({ status: 'AWAITING_VALIDATION,SUBMITTED' })).toEqual([call.caseId]);
+    expect(await list({ status: 'APPROVED' })).toEqual([]);
+    expect(listCasesSchema.safeParse({ status: 'SUBMITTED,AUTRE' }).success).toBe(false);
+
+    // Un second dossier de la même administration, pour l'ordre et les pages.
+    const {
+      id: first,
+      administrationId,
+      serviceId,
+      submittedAt,
+    } = await owner.case.findUniqueOrThrow({ where: { id: call.caseId } });
+    const second = await owner.case.create({
+      data: {
+        administrationId,
+        serviceId,
+        submittedAt,
+        status: 'CLOSED',
+        reference: newReference(),
+      },
+    });
+    expect(await list({})).toEqual([first, second.id]);
+    expect(await list({ order: 'desc' })).toEqual([second.id, first]);
+    expect(await list({ order: 'desc', limit: 1, cursor: second.id })).toEqual([first]);
+
+    const detail = caseDetailSchema.parse(await received(office.get(call.agency, call.caseId)));
+    expect(detail.requiredDocuments).toContainEqual({
+      code: 'cni',
+      label: { fr: 'Pièce d’identité' },
+    });
+    expect(detail.form.values['name']).toEqual({ value: 'Awa' });
   });
 
   it('cache les dossiers des autres administrations et des autres services', async () => {

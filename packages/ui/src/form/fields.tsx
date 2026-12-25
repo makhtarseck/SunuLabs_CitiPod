@@ -9,7 +9,7 @@ import {
 import { type FocusEvent, Fragment, type ReactNode } from 'react';
 import { Check, Field, FieldGroup, SelectField, TextField } from '../field.js';
 import { shownValues } from './form-store.js';
-import { type AddressInput, type DateInput, toInput, valuesOf } from './input.js';
+import { type AddressInput, type DateInput, type FormContent, toInput, valuesOf } from './input.js';
 import type { SharedForm } from './use-form.js';
 
 export interface FormLabels {
@@ -329,7 +329,7 @@ export function formatValue(field: FormField, value: unknown, labels: FormLabels
 }
 
 /** Contenu du formulaire, pour qui ne saisit pas : l'autre participant, un invité, la relecture. */
-export function FormSummary({ form, labels }: { form: FormView; labels: FormLabels }) {
+export function FormSummary({ form, labels }: { form: FormContent; labels: FormLabels }) {
   const values = valuesOf(form);
   const visible = new Set(visibleFields(form.definition, values).map(({ key }) => key));
   const missing = new Set(missingFields(form.definition, values));

@@ -12,10 +12,14 @@ export type Role = (typeof ROLES)[number];
 /** Rôles admis dans la console opérateur. */
 export const OPERATOR_APP_ROLES = ['operator', 'supervisor'] as const satisfies readonly Role[];
 
+/** Rôles qui traitent les dossiers déposés. Le super_admin gère la plateforme, pas ces données. */
+export const CASE_ROLES = ['agency_admin', 'supervisor'] as const satisfies readonly Role[];
+
 /** Rôles admis dans le back-office. */
 export const ADMIN_APP_ROLES = [
   'super_admin',
   'agency_admin',
+  'supervisor',
   'technician',
 ] as const satisfies readonly Role[];
 

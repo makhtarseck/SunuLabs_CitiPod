@@ -854,3 +854,55 @@ fieldset.cp-field > legend {
   white-space: nowrap;
   user-select: text;
 }
+
+.cp-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.375rem 1rem;
+  margin: 0;
+}
+
+.cp-facts dt {
+  color: var(--cp-muted);
+}
+
+.cp-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cp-table {
+  overflow-x: auto;
+}
+
+.cp-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.cp-table th,
+.cp-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--cp-surface-mid);
+}
+
+.cp-table thead th {
+  color: var(--cp-muted);
+  font-family: var(--cp-title-font);
+  font-size: var(--cp-text-xs);
+}
+
+.cp-viewer {
+  width: min(56rem, 80vw);
+  max-width: 100%;
+  height: 65vh;
+  object-fit: contain;
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius);
+}
+
+.cp-dialog:has(.cp-viewer) {
+  width: fit-content;
+  max-width: 90vw;
+}

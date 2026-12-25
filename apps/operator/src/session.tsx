@@ -13,12 +13,12 @@ import {
   useResource,
 } from '@citipod/ui';
 import { CallView } from '@citipod/ui/video';
-import { FormSummary, useSharedForm } from '@citipod/ui/form';
+import { FORM_LABELS, FormSummary, useSharedForm } from '@citipod/ui/form';
 import { useState } from 'react';
 import { InviteDialog, TransferDialog } from './colleagues.js';
 import { DocumentDesk, GuestDocuments } from './documents.js';
 import { FormDesk } from './form.js';
-import { CALL, FORM, LANGUAGES, placeOf, serviceOf, STATES } from './labels.js';
+import { CALL, LANGUAGES, placeOf, serviceOf, STATES } from './labels.js';
 import { WaitingList } from './queues.js';
 
 const loadCatalog = (api: ApiClient, signal: AbortSignal) =>
@@ -114,7 +114,7 @@ export function SessionDesk({ session, onChange }: Props) {
         {interrupted ? (
           shared.state.form && (
             <Card title={shared.state.form.template.name.fr}>
-              <FormSummary form={shared.state.form} labels={FORM} />
+              <FormSummary form={shared.state.form} labels={FORM_LABELS} />
             </Card>
           )
         ) : (
@@ -169,7 +169,7 @@ function RequestCard({
   const status = INTERRUPTED.includes(session.state) ? 'warning' : 'success';
   return (
     <Card title={serviceOf(session)} aside={<Chip status={status}>{STATES[session.state]}</Chip>}>
-      <dl className="facts">
+      <dl className="cp-facts">
         <dt>Administration</dt>
         <dd>{session.service?.administration.name ?? 'À préciser avec le citoyen'}</dd>
         <dt>Borne</dt>
@@ -225,7 +225,7 @@ export function GuestDesk({ session, onChange }: Props) {
         </Notice>
         {form && (
           <Card title={form.template.name.fr}>
-            <FormSummary form={form} labels={FORM} />
+            <FormSummary form={form} labels={FORM_LABELS} />
           </Card>
         )}
       </div>

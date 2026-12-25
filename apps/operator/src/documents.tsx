@@ -10,14 +10,14 @@ import {
   Button,
   Card,
   Chip,
-  Dialog,
+  DocumentViewer,
   Notice,
   useAction,
   useInterval,
   useResource,
 } from '@citipod/ui';
 import { type ExpectedFile, expectedFiles, FileList } from '@citipod/ui/form';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { COMMANDS } from './labels.js';
 
 const PATH = '/v1/operator/session';
@@ -159,45 +159,5 @@ export function GuestDocuments({ form }: { form: FormView }) {
         />
       )}
     </Card>
-  );
-}
-
-/** Affiche une pièce dans la page. Rien n'est enregistré sur le poste. */
-export function DocumentViewer({
-  title,
-  path,
-  onClose,
-}: {
-  title: string;
-  path: string;
-  onClose: () => void;
-}) {
-  const load = useCallback(
-    (api: ApiClient, signal: AbortSignal) => api.download(path, signal),
-    [path],
-  );
-  const { data, error } = useResource(load);
-  const url = useMemo(() => data && URL.createObjectURL(data), [data]);
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-  return (
-    <Dialog
-      title={title}
-      onCancel={onClose}
-      actions={
-        <Button variant="secondary" onClick={onClose}>
-          Fermer
-        </Button>
-      }
-    >
-      {error && <Notice status="error" title={error.message} />}
-      {!url && !error && <p role="status">Chargement…</p>}
-      {url &&
-        (data?.type === 'application/pdf' ? (
-          // Pleine largeur, sans les boutons d'enregistrement et d'impression du navigateur.
-          <iframe className="viewer" title={title} src={`${url}#toolbar=0&navpanes=0&view=FitH`} />
-        ) : (
-          <img className="viewer" alt={title} src={url} />
-        ))}
-    </Dialog>
   );
 }

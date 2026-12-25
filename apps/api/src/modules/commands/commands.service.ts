@@ -33,13 +33,17 @@ import { EDITABLE, SessionForms } from '../forms/session-forms.service.js';
 import { requireState, SessionEngine } from '../sessions/session-engine.service.js';
 import { isPresent } from '../sessions/session-policy.js';
 
-/** Durée de validité d'une commande, exécution comprise. */
+/** Le citoyen n'a pas voulu être photographié. */
+const CITIZEN_REFUSED = 'CITIZEN_REFUSED';
+
+/** Durée de validité d'une commande, exécution comprise. Le citoyen a autant pour répondre. */
 const VALIDITY_MS = 2 * 60_000;
 
 export const createCommandSchema = z.strictObject({
   peripheralId: z.uuid(),
   request: operationSchema,
 });
+export const consentSchema = z.strictObject({ accepted: z.boolean() });
 export type CreateCommand = z.infer<typeof createCommandSchema>;
 
 export const reportSchema = z.strictObject({
@@ -71,6 +75,8 @@ const VIEW = {
   operation: true,
   status: true,
   errorCode: true,
+  parameters: true,
+  expiresAt: true,
   createdAt: true,
   completedAt: true,
   peripheral: { select: { id: true, type: true, label: true } },
@@ -144,7 +150,7 @@ export class CommandsService {
         throw error;
       });
     this.announce([command]);
-    this.realtime.emit([agentRoom(command.terminalId)], WS_EVENTS.COMMAND_AVAILABLE, {});
+    if (command.status === 'PENDING') this.wake(command);
     return { id: command.id, status: command.status, expiresAt: command.expiresAt };
   }
 
@@ -193,11 +199,41 @@ export class CommandsService {
         operatorId,
         operation,
         parameters,
+        status: operation === 'capture' ? 'AWAITING_CONSENT' : 'PENDING',
         expiresAt: new Date(now.getTime() + VALIDITY_MS),
       },
     });
     await this.trace(tx, actor, command, 'command.created');
     return command;
+  }
+
+  /** Réponse du citoyen, à l'écran de la borne. L'opérateur ne peut pas répondre à sa place. */
+  async consent(actor: Actor, id: string, accepted: boolean): Promise<void> {
+    const command = await this.db.asSystem(async (tx) => {
+      const found = await this.locked(tx, actor, id);
+      const session = await this.forms.session(tx, actor, 'terminal');
+      if (found.sessionId !== session.id) throw new NotFoundException('Commande introuvable');
+      // Réponse répétée : la première a déjà été suivie d'effet.
+      if (accepted ? found.status === 'PENDING' : found.errorCode === CITIZEN_REFUSED) return null;
+      const now = new Date();
+      if (
+        found.status !== 'AWAITING_CONSENT' ||
+        found.expiresAt <= now ||
+        found.operatorId !== session.operatorId
+      )
+        throw new ConflictException('Cette demande n’attend plus de réponse');
+      const updated = await tx.deviceCommand.update({
+        where: { id },
+        data: accepted
+          ? { status: 'PENDING', expiresAt: new Date(now.getTime() + VALIDITY_MS) }
+          : { status: 'REFUSED', errorCode: CITIZEN_REFUSED, completedAt: now },
+      });
+      await this.trace(tx, actor, updated, accepted ? 'command.consented' : 'command.finished');
+      return updated;
+    });
+    if (!command) return;
+    this.announce([command]);
+    if (accepted) this.wake(command);
   }
 
   // --- Device Agent -------------------------------------------------------
@@ -359,6 +395,10 @@ export class CommandsService {
   private assertRunning({ status, expiresAt }: DeviceCommand): void {
     if (status !== 'RUNNING' || expiresAt <= new Date())
       throw new ConflictException('Cette commande n’est pas en cours d’exécution');
+  }
+
+  private wake({ terminalId }: DeviceCommand): void {
+    this.realtime.emit([agentRoom(terminalId)], WS_EVENTS.COMMAND_AVAILABLE, {});
   }
 
   private announce(commands: readonly DeviceCommand[]): void {

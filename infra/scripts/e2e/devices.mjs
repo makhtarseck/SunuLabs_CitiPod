@@ -69,6 +69,10 @@ async function command(operation, parameters) {
     const { status, errorCode } = list.find((item) => item.id === commandId);
     return errorCode ? `${status} ${errorCode}` : status;
   };
+  if (operation === 'capture') {
+    equal(await read(), 'AWAITING_CONSENT', 'sans accord');
+    await send('POST', `${kiosk}/commands/${commandId}/consent`, citizen, 204, { accepted: true });
+  }
   await waitFor(read, 'COMPLETED', 15);
 }
 const form = async (base, token) => (await send('GET', `${base}/form`, token, 200)).form;
@@ -95,7 +99,7 @@ await check('il numérise une pièce, qui rejoint le dossier', async () => {
   equal(file.bytes.subarray(0, 5).toString(), '%PDF-', 'format');
 });
 
-await check('il photographie le citoyen, avec son champ rempli', async () => {
+await check('il photographie le citoyen, qui a donné son accord', async () => {
   await command('capture', { target: { kind: 'FIELD', code: 'portrait' } });
   equal((await form(kiosk, citizen)).missing.join(), 'fullName', 'champs manquants');
 });

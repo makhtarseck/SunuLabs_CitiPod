@@ -225,6 +225,9 @@ l'exécute, puis rend compte. L'agent n'ouvre que des connexions sortantes.
   possible.
 - **Conditions** : une session en cours, une habilitation encore valable sur le service, un
   périphérique prêt et une seule commande à la fois par périphérique.
+- **Photo** : la commande attend l'accord du citoyen, donné sur la borne
+  (`POST /v1/terminal/session/commands/:id/consent`). Avant, l'agent ne la voit pas. Sans réponse en deux
+  minutes, elle expire. L'opérateur ne peut pas répondre à la place du citoyen.
 - **Rejeu** : l'agent retire chaque commande une seule fois. Elle vaut deux minutes, exécution
   comprise, et n'est plus remise si la session est close ou transférée. S'il s'arrête en cours de
   route, elle expire au lieu d'être refaite.

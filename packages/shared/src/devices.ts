@@ -2,6 +2,8 @@ import { z } from './zod.js';
 
 /** Statuts d'une commande de périphérique (cahier des charges, §4.11). */
 export const COMMAND_STATUSES = [
+  /** Photo : le citoyen doit accepter avant que la commande existe pour l'agent. */
+  'AWAITING_CONSENT',
   'PENDING',
   'RECEIVED',
   'ACCEPTED',
@@ -16,6 +18,7 @@ export type CommandStatus = (typeof COMMAND_STATUSES)[number];
 
 /** Une commande ne revient jamais en arrière : elle ne peut donc pas être exécutée deux fois. */
 export const COMMAND_TRANSITIONS: Record<CommandStatus, readonly CommandStatus[]> = {
+  AWAITING_CONSENT: ['PENDING', 'REFUSED', 'EXPIRED'],
   PENDING: ['RECEIVED', 'EXPIRED'],
   RECEIVED: ['ACCEPTED', 'REFUSED', 'DEVICE_UNAVAILABLE', 'FAILED', 'EXPIRED'],
   ACCEPTED: ['RUNNING', 'DEVICE_UNAVAILABLE', 'FAILED', 'EXPIRED'],

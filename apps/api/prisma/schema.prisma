@@ -120,6 +120,7 @@ enum AttachmentKind {
 
 /// Doit rester identique à COMMAND_STATUSES dans @citipod/shared (vérifié par un test).
 enum CommandStatus {
+  AWAITING_CONSENT
   PENDING
   RECEIVED
   ACCEPTED

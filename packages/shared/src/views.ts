@@ -1,3 +1,6 @@
+import { CASE_STATUSES } from './cases.js';
+import { COMMAND_STATUSES } from './devices.js';
+import { FORM_HOLDERS, formDefinitionSchema } from './forms.js';
 import { SESSION_STATES } from './session.js';
 import { z } from './zod.js';
 
@@ -110,3 +113,63 @@ export type VideoAccess = z.infer<typeof videoAccessSchema>;
 export function isCallOpen({ state, operator }: Pick<SessionView, 'state' | 'operator'>): boolean {
   return operator !== null && state !== 'CONNECTING' && state !== 'SESSION_CLOSING';
 }
+
+const attachment = z.object({
+  id: z.uuid(),
+  kind: z.enum(['FIELD', 'SUPPORTING', 'DELIVERED']),
+  code: z.string(),
+  contentType: z.string(),
+  sizeBytes: z.number(),
+  createdAt: date,
+});
+export type AttachmentView = z.infer<typeof attachment>;
+
+const formView = z.object({
+  id: z.uuid(),
+  revision: z.number(),
+  holder: z.enum(FORM_HOLDERS),
+  /** Accord du citoyen sur le contenu actuel. Toute modification l'annule. */
+  confirmedAt: date.nullable(),
+  template: z.object({ id: z.uuid(), name: localized }),
+  definition: formDefinitionSchema,
+  values: z.record(z.string(), z.object({ value: z.unknown(), revision: z.number() })),
+  case: z.object({
+    reference: z.string(),
+    status: z.enum(CASE_STATUSES),
+    savedAt: date.nullable(),
+    submittedAt: date.nullable(),
+    requiredDocuments: z.array(
+      z.object({ code: z.string(), label: localized, mandatory: z.boolean() }),
+    ),
+    attachments: z.array(attachment),
+  }),
+});
+export type FormView = z.infer<typeof formView>;
+export const currentFormSchema = z.object({ form: formView.nullable() });
+
+export const formChoicesSchema = z.array(z.object({ id: z.uuid(), name: localized }));
+
+export const peripheralsSchema = z.object({
+  agentConnected: z.boolean(),
+  peripherals: z.array(
+    z.object({
+      id: z.uuid(),
+      type: z.string(),
+      label: z.string(),
+      status: z.enum(['READY', 'UNAVAILABLE', 'ERROR']),
+      operation: z.string().nullable(),
+    }),
+  ),
+});
+
+export const commandsSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    operation: z.string(),
+    status: z.enum(COMMAND_STATUSES),
+    parameters: z.object({
+      target: z.object({ kind: z.string(), code: z.string() }).optional(),
+    }),
+  }),
+);
+export type CommandView = z.infer<typeof commandsSchema>[number];

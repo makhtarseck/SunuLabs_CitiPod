@@ -149,3 +149,31 @@ thead th {
 h3 {
   font-size: var(--cp-text-sm);
 }
+
+.control {
+  padding: 0.5rem 0.75rem;
+  background: var(--cp-surface-mid);
+  border-radius: var(--cp-radius);
+}
+
+.control[data-mine='true'] {
+  background: var(--cp-success-soft);
+}
+
+.control strong {
+  display: block;
+}
+
+.viewer {
+  width: min(56rem, 80vw);
+  max-width: 100%;
+  height: 65vh;
+  object-fit: contain;
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius);
+}
+
+.cp-dialog:has(.viewer) {
+  width: fit-content;
+  max-width: 90vw;
+}

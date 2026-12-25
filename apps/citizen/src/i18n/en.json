@@ -100,7 +100,8 @@
     "leaveHint": "Your request will be abandoned and nothing will be sent.",
     "stay": "Continue the call",
     "leave": "End",
-    "askOperator": "Ask the operator to end the session"
+    "askOperator": "Ask the operator to end the session",
+    "submitted": "Your application has been sent. The operator will end the session with you."
   },
   "goodbye": {
     "title": "Thank you, see you soon",
@@ -125,5 +126,58 @@
   "errors": {
     "network": "The service is not responding. Try again in a moment.",
     "closed": "This service is not available at the moment."
+  },
+  "form": {
+    "hint": "Fill this in with the operator, who can see what you write. Fields marked * are required.",
+    "operatorWrites": "The operator is filling in the form for you",
+    "reviewing": "The operator is checking your application",
+    "offline": "Unstable connection. Your entries are kept and will be sent.",
+    "refused": "This field has just changed. Check it before you continue.",
+    "saved": "Application saved for 30 days. Write down your number:",
+    "yes": "Yes",
+    "no": "No",
+    "empty": "To fill in",
+    "choose": "Choose",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "line": "Address",
+    "city": "City",
+    "region": "Region",
+    "provided": "Provided",
+    "errors": {
+      "invalid": "Check this field",
+      "too_short": "Text is too short",
+      "too_long": "Text is too long",
+      "too_small": "Value is too small",
+      "too_big": "Value is too large",
+      "future": "This date is in the future",
+      "integer": "Enter a whole number"
+    }
+  },
+  "files": {
+    "title": "Your documents",
+    "provided": "Received",
+    "missing": "To scan with the operator",
+    "scanning": "Place your document on the scanner"
+  },
+  "agreement": {
+    "title": "Check your information",
+    "hint": "Nothing is sent without your agreement.",
+    "accept": "Everything is correct, I agree",
+    "correct": "Make a correction",
+    "given": "Thank you, your agreement is recorded",
+    "next": "The operator is sending your application.",
+    "changed": "The application has changed. Read it again before you agree."
+  },
+  "receipt": {
+    "title": "Your application has been sent",
+    "reference": "Application number",
+    "keep": "Write this number down: it lets you follow your application.",
+    "summary": "Summary",
+    "procedure": "Procedure",
+    "administration": "Administration",
+    "date": "Sent on",
+    "end": "The operator will end the session. Your information will be cleared from the screen."
   }
 }

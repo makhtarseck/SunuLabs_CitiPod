@@ -36,6 +36,9 @@ const nextForm = (socket) => new Promise((resolve) => socket.once('form.changed'
 
 const catalog = await send('GET', '/v1/catalog/services', citizen, 200);
 const serviceId = catalog.find((item) => item.code === 'extrait-naissance').id;
+// Sans pièce exigée : elles ont leur propre scénario.
+const { requiredDocuments: initial } = await send('GET', `/v1/services/${serviceId}`, agency, 200);
+await send('PATCH', `/v1/services/${serviceId}`, agency, 200, { requiredDocuments: [] });
 let template;
 
 await check('la documentation OpenAPI décrit les formulaires', async () => {
@@ -114,6 +117,7 @@ await check('après la clôture, la borne n’a plus accès au formulaire', asyn
   equal((await api(`${kiosk}/form`, citizen)).status, 404, 'statut');
 });
 
+await send('PATCH', `/v1/services/${serviceId}`, agency, 200, { requiredDocuments: initial });
 await send('PUT', '/v1/operator/availability', operator, 200, { available: false });
 await send('PUT', `/v1/terminals/${created.id}/activation`, root, 200, { isActive: false });
 for (const socket of sockets) socket.disconnect();

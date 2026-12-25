@@ -6,8 +6,8 @@ l'opérateur pilote le scanner et l'imprimante de la borne.
 
 **État actuel : backend terminé, écrans commencés.** L'API couvre une démarche complète : file d'attente,
 visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques, l'OCR,
-la voix et l'administration destinataire sont simulés. Côté écrans, un citoyen choisit son service,
-attend et parle en visio à un opérateur ; le formulaire partagé et le back-office suivent.
+la voix et l'administration destinataire sont simulés. Côté écrans, un citoyen fait sa
+démarche avec un opérateur, du choix du service au récépissé ; le back-office suit.
 Détail dans [Avancement](docs/avancement.md).
 
 ## Prérequis

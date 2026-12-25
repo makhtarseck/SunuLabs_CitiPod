@@ -10,7 +10,7 @@ interface FieldProps {
 }
 
 /** Libellé, aide et erreur, reliés au champ pour les lecteurs d'écran. */
-function Field({
+export function Field({
   label,
   help,
   error,
@@ -89,5 +89,57 @@ export function SelectField({
         </span>
       )}
     </Field>
+  );
+}
+
+/** Plusieurs cases ou zones pour une seule question. */
+export function FieldGroup({
+  label,
+  help,
+  error,
+  required,
+  children,
+}: FieldProps & { required?: boolean; children: ReactNode }) {
+  const id = useId();
+  const described = [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(' ');
+  return (
+    <fieldset className="cp-field" aria-describedby={described || undefined}>
+      <legend>
+        {label}
+        {required && (
+          <span className="cp-field__required" aria-hidden="true">
+            {' '}
+            *
+          </span>
+        )}
+      </legend>
+      {children}
+      {help && (
+        <p id={`${id}-help`} className="cp-field__help">
+          {help}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="cp-field__error">
+          <Icon name="error" /> {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/** Case à cocher ou choix unique, avec une grande zone à toucher. */
+export function Check({
+  label,
+  ...input
+}: { label: ReactNode; type: 'checkbox' | 'radio' } & Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'type'
+>) {
+  return (
+    <label className="cp-check">
+      <input {...input} />
+      <span>{label}</span>
+    </label>
   );
 }

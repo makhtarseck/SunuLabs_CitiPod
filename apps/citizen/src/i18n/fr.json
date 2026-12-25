@@ -100,7 +100,8 @@
     "leaveHint": "Votre demande sera abandonnée et rien ne sera transmis.",
     "stay": "Continuer l’appel",
     "leave": "Terminer",
-    "askOperator": "Demandez à l’opérateur de terminer la session"
+    "askOperator": "Demandez à l’opérateur de terminer la session",
+    "submitted": "Votre dossier est transmis. L’opérateur va terminer la session avec vous."
   },
   "goodbye": {
     "title": "Merci et à bientôt",
@@ -125,5 +126,58 @@
   "errors": {
     "network": "Le service ne répond pas. Réessayez dans un instant.",
     "closed": "Ce service n’est pas disponible pour le moment."
+  },
+  "form": {
+    "hint": "Remplissez avec l’aide de l’opérateur, qui voit ce que vous écrivez. Les champs marqués * sont obligatoires.",
+    "operatorWrites": "L’opérateur remplit le formulaire pour vous",
+    "reviewing": "L’opérateur vérifie votre dossier",
+    "offline": "Connexion instable. Votre saisie est gardée et sera envoyée.",
+    "refused": "Ce champ vient de changer. Vérifiez-le avant de continuer.",
+    "saved": "Dossier sauvegardé 30 jours. Notez votre numéro :",
+    "yes": "Oui",
+    "no": "Non",
+    "empty": "À remplir",
+    "choose": "Choisissez",
+    "day": "Jour",
+    "month": "Mois",
+    "year": "Année",
+    "line": "Adresse",
+    "city": "Ville",
+    "region": "Région",
+    "provided": "Fourni",
+    "errors": {
+      "invalid": "Vérifiez ce champ",
+      "too_short": "Texte trop court",
+      "too_long": "Texte trop long",
+      "too_small": "Valeur trop petite",
+      "too_big": "Valeur trop grande",
+      "future": "Cette date est dans le futur",
+      "integer": "Écrivez un nombre entier"
+    }
+  },
+  "files": {
+    "title": "Vos documents",
+    "provided": "Reçu",
+    "missing": "À numériser avec l’opérateur",
+    "scanning": "Posez votre document sur le scanner"
+  },
+  "agreement": {
+    "title": "Vérifiez vos informations",
+    "hint": "Rien n’est transmis sans votre accord.",
+    "accept": "Tout est exact, je donne mon accord",
+    "correct": "Corriger",
+    "given": "Merci, votre accord est enregistré",
+    "next": "L’opérateur transmet votre dossier.",
+    "changed": "Le dossier a changé. Relisez-le avant de donner votre accord."
+  },
+  "receipt": {
+    "title": "Votre dossier est transmis",
+    "reference": "Numéro de dossier",
+    "keep": "Notez ce numéro : il permet de suivre votre dossier.",
+    "summary": "Récapitulatif",
+    "procedure": "Démarche",
+    "administration": "Administration",
+    "date": "Transmis le",
+    "end": "L’opérateur va terminer la session. Vos informations seront effacées de l’écran."
   }
 }

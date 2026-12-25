@@ -1,4 +1,9 @@
-import type { SessionState, SessionView } from '@citipod/shared';
+import {
+  formDefinitionSchema,
+  type FormView,
+  type SessionState,
+  type SessionView,
+} from '@citipod/shared';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { agentToken } from './agent-token.js';
@@ -59,8 +64,45 @@ const sessionIn = (state: SessionState, extra: Partial<SessionView> = {}): Sessi
 });
 const operator = { id: '9b2f0c1e-3a0b-4a53-9d8e-2f4f5d6c7b8a', displayName: 'Opérateur' };
 
+const formIn = (extra: Partial<FormView> = {}): FormView => ({
+  id: SERVICE,
+  revision: 3,
+  holder: 'CITIZEN',
+  confirmedAt: null,
+  template: { id: SERVICE, name: { fr: 'Demande d’extrait' } },
+  definition: formDefinitionSchema.parse({
+    sections: [
+      {
+        key: 'main',
+        title: { fr: 'Demandeur' },
+        fields: [
+          { key: 'name', type: 'text', label: { fr: 'Nom' }, required: true },
+          { key: 'phone', type: 'phone', label: { fr: 'Téléphone' } },
+          { key: 'birth', type: 'date', label: { fr: 'Naissance' }, required: true },
+          { key: 'certified', type: 'confirmation', label: { fr: 'Je certifie' }, required: true },
+        ],
+      },
+    ],
+  }),
+  values: { birth: { value: '1990-05-12', revision: 1 } },
+  case: {
+    reference: 'CP-AAAA-BBBB-CCCC',
+    status: 'DRAFT',
+    savedAt: null,
+    submittedAt: null,
+    requiredDocuments: [{ code: 'cni', label: { fr: 'Pièce d’identité' }, mandatory: true }],
+    attachments: [],
+  },
+  ...extra,
+});
+
 /** API simulée : `state.session` est ce que la borne relit, `calls` ce qu'elle a demandé. */
-let state: { session: SessionView | null; down: boolean };
+let state: {
+  session: SessionView | null;
+  form: FormView | null;
+  commands: unknown[];
+  down: boolean;
+};
 let calls: string[];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -72,7 +114,7 @@ beforeEach(async () => {
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
   };
-  state = { session: null, down: false };
+  state = { session: null, form: null, commands: [], down: false };
   calls = [];
   vi.stubGlobal(
     'fetch',
@@ -85,6 +127,8 @@ beforeEach(async () => {
       if (method !== 'GET')
         calls.push(`${method} ${pathname}${init.body ? ` ${init.body as string}` : ''}`);
       if (pathname === '/v1/catalog/services') return json(catalog);
+      if (pathname.startsWith('/v1/terminal/session/form')) return json({ form: state.form });
+      if (pathname === '/v1/terminal/session/commands') return json(state.commands);
       return json({ session: state.session });
     }),
   );
@@ -217,6 +261,92 @@ describe('session', () => {
     expect(await screen.findByText('Bienvenue sur CitiPod')).toBeTruthy();
     expect(calls).toEqual(['POST /v1/terminal/session/cleaned']);
   });
+});
+
+describe('formulaire', () => {
+  const during = (session: SessionState, form: Partial<FormView> = {}) => {
+    state.form = formIn(form);
+    show(sessionIn(session, { operator }));
+  };
+
+  it('envoie ce que le citoyen saisit', async () => {
+    during('FORM_ACTIVE');
+    const input = await screen.findByLabelText(/Nom/);
+    expect((screen.getByLabelText('Année') as HTMLInputElement).value).toBe('1990');
+    fireEvent.change(input, { target: { value: 'Ndiaye' } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(calls).toEqual([
+        'PUT /v1/terminal/session/form/values {"changes":[{"field":"name","value":"Ndiaye","baseRevision":0}]}',
+      ]),
+    );
+    expect(screen.getByText('À numériser avec l’opérateur')).toBeTruthy();
+  });
+
+  it('montre la saisie de l’opérateur sans pouvoir la modifier', async () => {
+    during('DATA_COLLECTION', { holder: 'OPERATOR' });
+    expect(await screen.findByText('L’opérateur remplit le formulaire pour vous')).toBeTruthy();
+    expect(screen.getByText('12 mai 1990')).toBeTruthy();
+    // Seul ce qui est obligatoire est « à remplir ».
+    expect(screen.getByText('Nom').nextElementSibling?.textContent).toBe('À remplir');
+    expect(screen.getByText('Téléphone').nextElementSibling?.textContent).toBe('–');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('dit quoi poser sur le scanner', async () => {
+    state.commands = [
+      {
+        id: SERVICE,
+        operation: 'scan',
+        status: 'RUNNING',
+        parameters: { target: { kind: 'SUPPORTING', code: 'cni' } },
+      },
+    ];
+    during('DATA_COLLECTION');
+    const notice = await screen.findByText('Posez votre document sur le scanner');
+    expect(notice.parentElement?.textContent).toContain('Pièce d’identité');
+  });
+
+  it('donne son accord sur la version affichée', async () => {
+    during('CITIZEN_CONFIRMATION');
+    await click('Tout est exact, je donne mon accord');
+    await waitFor(() =>
+      expect(calls).toEqual(['POST /v1/terminal/session/form/confirm {"revision":3}']),
+    );
+  });
+
+  it('peut demander une correction, même après son accord', async () => {
+    during('CITIZEN_CONFIRMATION', { confirmedAt: NOW });
+    expect(await screen.findByText('Merci, votre accord est enregistré')).toBeTruthy();
+    expect(screen.queryByText(/je donne mon accord/)).toBeNull();
+    await click('Corriger');
+    await waitFor(() => expect(calls).toEqual(['POST /v1/terminal/session/form/edit']));
+  });
+
+  it('montre le récépissé, et ne laisse plus abandonner', async () => {
+    const base = formIn();
+    during('DOCUMENT_DELIVERY', {
+      case: { ...base.case, status: 'SUBMITTED', submittedAt: NOW },
+    });
+    expect(await screen.findByText('CP-AAAA-BBBB-CCCC')).toBeTruthy();
+    expect(screen.queryByText('12 mai 1990')).toBeNull();
+    await click('appel /v1/terminal/session/video');
+    expect(screen.getByText(/L’opérateur va terminer la session avec vous/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Terminer' })).toBeNull();
+  });
+
+  it.each(['CONNECTION_LOST', 'OPERATOR_DISCONNECTED', 'SESSION_RECOVERY'] as const)(
+    'n’affiche plus rien du dossier dans l’état %s',
+    async (session) => {
+      during(session);
+      await screen.findByText('appel /v1/terminal/session/video');
+      expect(screen.queryByText(/Demande d’extrait/)).toBeNull();
+      expect(fetch).not.toHaveBeenCalledWith(
+        'http://api.test/v1/terminal/session/form',
+        expect.anything(),
+      );
+    },
+  );
 });
 
 describe('traductions', () => {

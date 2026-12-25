@@ -1,0 +1,42 @@
+import type { SessionView } from '@citipod/shared';
+import type { CallLabels } from '@citipod/ui/video';
+
+export const LANGUAGES: Record<string, string> = { fr: 'Français', wo: 'Wolof', en: 'Anglais' };
+
+export const STATES: Partial<Record<SessionView['state'], string>> = {
+  CONNECTED: 'En communication',
+  FORM_ACTIVE: 'Formulaire ouvert',
+  DATA_COLLECTION: 'Saisie en cours',
+  REVIEW: 'Vérification',
+  CITIZEN_CONFIRMATION: 'Accord du citoyen attendu',
+  SUBMISSION: 'Transmission du dossier',
+  DOCUMENT_DELIVERY: 'Remise des documents',
+  DEVICE_ERROR: 'Problème de périphérique',
+  CONNECTION_LOST: 'Borne déconnectée',
+  OPERATOR_DISCONNECTED: 'Reprise à confirmer',
+  SESSION_RECOVERY: 'Reprise à confirmer',
+};
+
+export const CALL: CallLabels = {
+  title: 'Visioconférence',
+  citizen: 'Citoyen',
+  self: 'Vous',
+  microphone: 'Micro',
+  camera: 'Caméra',
+  speaker: 'Son',
+  end: 'Terminer',
+  connecting: 'Ouverture de l’appel…',
+  reconnecting: 'Reconnexion à l’appel…',
+  waiting: 'Le citoyen arrive…',
+  elsewhere: 'L’appel est ouvert dans une autre fenêtre',
+  resumeHere: 'Reprendre ici',
+  deviceProblem: 'La caméra ou le micro ne répond pas. Vérifiez l’autorisation du navigateur.',
+  allowSound: 'Activer le son',
+};
+
+/** Une demande sans service est une demande d'aide générale. */
+export const serviceOf = ({ service }: Pick<SessionView, 'service'>): string =>
+  service?.name.fr ?? 'Assistance générale';
+
+export const placeOf = ({ terminal: { center } }: Pick<SessionView, 'terminal'>): string =>
+  center.city ? `${center.name} – ${center.city}` : center.name;

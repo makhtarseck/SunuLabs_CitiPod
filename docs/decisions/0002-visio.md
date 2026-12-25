@@ -21,4 +21,5 @@ externe. Le cahier des charges cite Jitsi Meet et LiveKit.
 - La visio exige HTTPS hors de `localhost`, et l'ouverture de ports UDP.
 - À vérifier avec OpenVidu : édition et licence retenues, reconnexion sur réseau instable, transfert
   d'opérateur, consommation par session.
-- Le socle ne contient ni salle, ni jeton, ni écran de visio.
+- L'API signe les jetons et appelle RoomService elle-même, sans le SDK serveur : cinq appels simples
+  ne justifient pas une dépendance de plus. Aucun écran de visio n'existe encore.

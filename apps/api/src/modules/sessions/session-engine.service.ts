@@ -14,6 +14,7 @@ import {
   type Candidate,
   DELAYS,
   elapsed,
+  isAuthorized,
   isEligible,
   isPresent,
   nextStep,
@@ -38,6 +39,8 @@ interface Operator extends Candidate {
   displayName: string;
   busy: boolean;
 }
+
+export type Colleague = Operator & { canTakeOver: boolean };
 
 /** Opération en cours : une transaction, un auteur (null pour le système), une heure. */
 export interface Unit {
@@ -181,8 +184,8 @@ export class SessionEngine {
       return this.enqueue(unit, session, target.serviceId, 'transferred', data);
     }
     // L'invité connaît déjà le dossier : il peut prendre la suite.
-    const colleague = (await this.colleagues(unit, session, session.guestId)).find(
-      ({ id }) => id === target.operatorId,
+    const colleague = (await this.colleagues(unit, session)).find(
+      ({ id, canTakeOver }) => canTakeOver && id === target.operatorId,
     );
     if (!colleague) throw new ConflictException('Cet opérateur n’est pas disponible');
     const queued = await this.step(unit, session, 'QUEUED', {
@@ -192,18 +195,16 @@ export class SessionEngine {
     return this.assignTo(unit, queued, colleague.id);
   }
 
-  /** Opérateurs habilités et libres, à qui la session peut être confiée directement. */
-  async colleagues(
-    unit: Pick<Unit, 'tx' | 'now'>,
-    session: Session,
-    guestId: string | null = null,
-  ): Promise<Operator[]> {
-    const service = await this.service(unit.tx, session.serviceId);
-    return (await this.operators(unit)).filter(
-      (operator) =>
-        (!operator.busy || operator.id === guestId) &&
-        isEligible(operator, session.serviceId, service),
-    );
+  /**
+   * Opérateurs habilités et libres (ou déjà invités), que l'on peut inviter. `canTakeOver` : la
+   * session peut aussi leur être confiée, selon la règle d'affectation du service.
+   */
+  async colleagues({ tx, now }: Pick<Unit, 'tx' | 'now'>, session: Session): Promise<Colleague[]> {
+    const { serviceId, guestId } = session;
+    const service = await this.service(tx, serviceId);
+    return (await this.operators({ tx, now }))
+      .filter((item) => (!item.busy || item.id === guestId) && isAuthorized(item, serviceId))
+      .map((item) => ({ ...item, canTakeOver: isEligible(item, serviceId, service) }));
   }
 
   cancel(unit: Unit, session: Session, reason: string): Promise<Session> {

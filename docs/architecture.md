@@ -130,6 +130,25 @@ l'interface seule n'est pas détecté.
 **Temps réel.** `session.changed` prévient la borne et l'opérateur, `queue.changed` le personnel
 habilité sur le service. Ce sont des signaux sans contenu métier : le client relit l'API.
 
+## Visio
+
+L'API délivre les accès (`POST .../video`) et surveille les salles ; l'image et le son passent
+directement entre les navigateurs et LiveKit. `VideoServer` n'utilise que l'API standard de LiveKit.
+
+- **Une salle par affectation.** Son nom est aléatoire et change à chaque transfert : l'ancien
+  opérateur ne peut pas revenir avec son ancien jeton. Après `session.changed`, la borne demande un
+  nouvel accès. Pendant une coupure, la salle reste la même.
+- **Ouverture** à l'acceptation de l'opérateur, fermeture à la clôture. Un jeton d'entrée vaut deux
+  minutes, sans droit d'enregistrement ni d'envoi de données. Le citoyen n'y est jamais nommé.
+- **Surveillance** toutes les dix secondes : les salles sans session sont fermées, et tout participant
+  non prévu est retiré, par exemple un compte désactivé pendant un appel.
+- **Invitation** : un collègue libre et habilité, un seul à la fois. Il ne pilote pas la session. Elle
+  peut lui être confiée par un transfert, si la règle d'affectation du service le permet.
+- **Panne du serveur vidéo** : l'accès répond 503 et la session continue.
+
+Micro, caméra et adaptation au débit se règlent dans les interfaces, avec le SDK LiveKit. Il faudra
+alors autoriser l'adresse de LiveKit dans leur politique CSP.
+
 ## Audit
 
 `AuditService.record` écrit dans la transaction de l'opération. Le rôle de l'API peut ajouter et lire
@@ -159,7 +178,7 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
    `KEYCLOAK_API_SECRET`.
 4. Fournir les certificats TLS (`TLS_CERTS_DIR`, avec `fullchain.pem` et `privkey.pem`).
 5. Définir les sauvegardes, le chiffrement des volumes et les durées de conservation.
-6. Déployer et tester OpenVidu.
+6. Déployer et tester OpenVidu (`LIVEKIT_INTERNAL_URL`, `PUBLIC_LIVEKIT_URL` en `wss://`).
 7. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
 8. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.
 

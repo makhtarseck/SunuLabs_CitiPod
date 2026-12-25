@@ -581,6 +581,24 @@ describe('visio', () => {
     expect((await sessions.operatorStatus(guest)).session?.id).toBe(session.id);
   });
 
+  it('service dédié : un mutualisé habilité peut être invité, pas reprendre la session', async () => {
+    const service = await newService('DEDICATED');
+    const operator = await newOperator(service.administrationId, [service]);
+    const mutual = await newOperator(null, [service]);
+    await sessions.setAvailability(operator, true);
+    await sessions.setAvailability(mutual, true);
+    await queued(service.id);
+    await sessions.accept(operator);
+    expect(await sessions.colleagues(operator)).toMatchObject([
+      { id: mutual.id, canTakeOver: false },
+    ]);
+    await expect(sessions.transferOwn(operator, { operatorId: mutual.id })).rejects.toThrow(
+      'pas disponible',
+    );
+    await invitations.invite(operator, mutual.id);
+    await invitations.accept(mutual);
+  });
+
   it('refuse un collègue non habilité', async () => {
     const { operator } = await connected();
     const stranger = await newOperator(null, [await newService('SHARED')]);

@@ -184,7 +184,12 @@ export class SessionsService {
       if (!session) throw noSession();
       return this.engine.colleagues({ tx, now: new Date() }, session);
     });
-    return found.map(({ id, displayName, languages }) => ({ id, displayName, languages }));
+    return found.map(({ id, displayName, languages, canTakeOver }) => ({
+      id,
+      displayName,
+      languages,
+      canTakeOver,
+    }));
   }
 
   // --- Supervision --------------------------------------------------------

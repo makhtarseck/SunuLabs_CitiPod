@@ -1,6 +1,7 @@
 # Développement : rechargement à chaud, ports exposés sur 127.0.0.1, données fictives.
 x-dev-env: &dev-env
   NODE_ENV: development
+  SIMULATED_CONNECTOR: 'true'
 
 services:
   # Le réseau « internal » interdit toute publication de port : on ajoute « public » en dev.

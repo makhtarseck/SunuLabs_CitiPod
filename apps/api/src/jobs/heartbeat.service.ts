@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { RedisService } from '../database/redis.service.js';
 
+export const HEARTBEAT_KEY = 'citipod:worker:heartbeat';
 export const HEARTBEAT_FILE = '/tmp/worker-heartbeat';
 const INTERVAL_MS = 5_000;
 
@@ -29,7 +30,8 @@ export class HeartbeatService implements OnApplicationBootstrap, OnModuleDestroy
 
   private async beat(): Promise<void> {
     try {
-      await this.redis.ping();
+      // Lu par la supervision : la clé disparaît si le worker s'arrête.
+      await this.redis.client.set(HEARTBEAT_KEY, '1', 'EX', 20);
       await writeFile(HEARTBEAT_FILE, String(Date.now()));
     } catch {
       this.logger.warn('Battement manqué : Redis injoignable');

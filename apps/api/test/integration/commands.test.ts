@@ -26,7 +26,7 @@ import { lower, staffActor } from './support.js';
 const forms = new SessionForms(db, engine, audit, realtime);
 const templates = new TemplatesService(db, audit);
 const attachments = new Attachments(db, storage, forms, audit);
-const cases = new SessionCases(db, engine, forms, audit);
+const cases = new SessionCases(db, engine, forms, audit, storage);
 const commands = new CommandsService(db, engine, forms, attachments, cases, audit, realtime);
 const root = staffActor('super_admin');
 
@@ -137,6 +137,8 @@ it('déroule une démarche : numérisation, photo, dépôt, impression du récé
     peripheralId: call.camera,
     request: { operation: 'capture', parameters: { target: portrait } },
   });
+  expect(photo.status).toBe('AWAITING_CONSENT');
+  await commands.consent(call.terminal, photo.id, true);
   await start(call.agent, photo.id);
   await commands.result(call.agent, photo.id, jpeg);
 
@@ -207,6 +209,66 @@ describe('création', () => {
     await expire(first!.id);
     await scan(call);
     expect(await statusOf(first!.id)).toBe('EXPIRED');
+  });
+});
+
+describe('accord du citoyen avant une photo', () => {
+  const shoot = (call: Ready) =>
+    commands.create(call.operator, {
+      peripheralId: call.camera,
+      request: { operation: 'capture', parameters: { target: portrait } },
+    });
+  const signals = () => emitted.filter((item) => item.event === 'command.available').length;
+
+  it('ne transmet rien à l’agent avant la réponse', async () => {
+    const call = await ready();
+    const { id } = await shoot(call);
+    expect(signals()).toBe(0);
+    expect(await commands.claim(call.agent)).toEqual([]);
+    await expect(commands.progress(call.agent, id, { status: 'ACCEPTED' })).rejects.toThrow(
+      'AWAITING_CONSENT',
+    );
+    await expect(shoot(call)).rejects.toThrow('déjà une commande');
+
+    await commands.consent(call.terminal, id, true);
+    await commands.consent(call.terminal, id, true);
+    expect(signals()).toBe(1);
+    expect((await commands.claim(call.agent)).map((item) => item.id)).toEqual([id]);
+    const trail = await owner.auditEvent.findMany({ where: { resourceId: id } });
+    expect(trail.map((item) => [item.action, item.actorType])).toEqual([
+      ['command.created', 'staff'],
+      ['command.consented', 'terminal'],
+    ]);
+  });
+
+  it('un refus est définitif, et la session continue', async () => {
+    const call = await ready();
+    const { id } = await shoot(call);
+    await commands.consent(call.terminal, id, false);
+    await expect(commands.consent(call.terminal, id, true)).rejects.toThrow('plus de réponse');
+    expect(await commands.claim(call.agent)).toEqual([]);
+    expect((await commands.list(call.operator, 'operator'))[0]).toMatchObject({
+      status: 'REFUSED',
+      errorCode: 'CITIZEN_REFUSED',
+    });
+    await shoot(call);
+  });
+
+  it('ne vaut ni pour une autre borne, ni après le délai, ni pour un autre opérateur', async () => {
+    const call = await ready();
+    const { id } = await shoot(call);
+    await expect(commands.consent(await newTerminal(), id, true)).rejects.toThrow('introuvable');
+    await expire(id);
+    await expect(commands.consent(call.terminal, id, true)).rejects.toThrow('plus de réponse');
+
+    const moved = await shoot(call);
+    const colleague = await newOperator(null, [call.service]);
+    await sessions.setAvailability(colleague, true);
+    await sessions.transferOwn(call.operator, { operatorId: colleague.id });
+    await sessions.accept(colleague);
+    await expect(commands.consent(call.terminal, moved.id, true)).rejects.toThrow(
+      'plus de réponse',
+    );
   });
 });
 

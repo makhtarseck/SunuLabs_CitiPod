@@ -105,9 +105,12 @@ def test_capture_sends_a_jpeg() -> None:
     assert api.results[0][1].startswith(b"\xff\xd8\xff")
 
 
-def test_print_reports_its_completion() -> None:
+@pytest.mark.parametrize(
+    "parameters", [PRINT, {"document": "delivered", "attachmentId": "a1", "copies": 2}]
+)
+def test_print_reports_its_completion(parameters: dict[str, Any]) -> None:
     peripherals = simulated_peripherals()
-    api = FakeApi(command("print", "Imprimante simulée", PRINT))
+    api = FakeApi(command("print", "Imprimante simulée", parameters))
     run(api, peripherals)
     assert api.statuses[-1] == ("COMPLETED", None)
     printer = peripherals[1]

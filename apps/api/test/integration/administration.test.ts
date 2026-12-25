@@ -12,7 +12,7 @@ import { TerminalsService } from '../../src/modules/terminals/terminals.service.
 import type { RealtimeGateway } from '../../src/realtime/realtime.gateway.js';
 import { connect, lower, staffActor, upper } from './support.js';
 
-const { owner, db, close } = connect();
+const { owner, db, env, close } = connect();
 afterAll(close);
 
 /** Keycloak en mémoire. Le vrai est couvert par « make e2e ». */
@@ -53,7 +53,7 @@ const realtime = {
 const audit = new AuditService();
 const staff = new StaffService(db, keycloak, audit, realtime);
 const terminals = new TerminalsService(db, keycloak, audit, realtime);
-const catalog = new CatalogService(db, audit);
+const catalog = new CatalogService(db, audit, env);
 const root = staffActor('super_admin');
 
 const newAdministration = () =>

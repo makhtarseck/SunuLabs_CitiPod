@@ -1,10 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { type AttachmentType, isFileField, visibleFields } from '@citipod/shared';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
-  InternalServerErrorException,
   Logger,
   NotFoundException,
   UnsupportedMediaTypeException,
@@ -24,11 +23,12 @@ import {
   valuesOf,
 } from '../forms/session-forms.service.js';
 import { requireState } from '../sessions/session-engine.service.js';
+import { loadFile, sha256Of } from './case-files.js';
 import { detectType, requiredDocuments, storagePrefix } from './case-policy.js';
 
 /** Champ `document` ou `photo` du formulaire, ou justificatif demandé par le service. */
 export interface Target {
-  kind: Attachment['kind'];
+  kind: Exclude<Attachment['kind'], 'DELIVERED'>;
   code: string;
 }
 
@@ -52,7 +52,7 @@ export class Attachments {
     if (content.length === 0) throw new BadRequestException('Fichier vide');
     const contentType = detectType(content);
     if (!contentType) throw new UnsupportedMediaTypeException('Formats acceptés : PDF, JPEG, PNG');
-    const sha256 = createHash('sha256').update(content).digest('hex');
+    const sha256 = sha256Of(content);
 
     // Contrôle avant l'envoi au stockage, puis de nouveau sous verrou.
     const { caseId } = await this.db.asSystem(async (tx) => {
@@ -127,11 +127,8 @@ export class Attachments {
     return this.load(found);
   }
 
-  async load({ storageKey, sha256, contentType, code }: Attachment): Promise<StoredFile> {
-    const content = await this.storage.get(storageKey);
-    if (createHash('sha256').update(content).digest('hex') !== sha256)
-      throw new InternalServerErrorException('Pièce altérée dans le stockage');
-    return { content, contentType, name: `${code}.${EXTENSIONS[contentType as AttachmentType]}` };
+  load(attachment: Attachment): Promise<StoredFile> {
+    return loadFile(this.storage, attachment);
   }
 
   /** Met à jour le champ concerné, et annule l'accord du citoyen : le contenu a changé. */
@@ -139,7 +136,7 @@ export class Attachments {
     tx: Transaction,
     actor: Actor,
     form: Form,
-    { kind, code }: Target,
+    { kind, code }: Pick<Attachment, 'kind' | 'code'>,
     action: string,
     id: string | null,
   ) {
@@ -163,12 +160,6 @@ export class Attachments {
     await this.storage.remove(key).catch(() => this.logger.warn('Fichier inutile non supprimé'));
   }
 }
-
-const EXTENSIONS: Record<AttachmentType, string> = {
-  'application/pdf': 'pdf',
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-};
 
 const find = (form: Form, { kind, code }: Target) =>
   form.case.attachments.find((item) => item.kind === kind && item.code === code);

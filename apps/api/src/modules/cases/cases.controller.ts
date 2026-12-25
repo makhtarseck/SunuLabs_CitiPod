@@ -19,6 +19,7 @@ import type { z } from 'zod';
 import { type Actor, CurrentActor } from '../../auth/principal.js';
 import { AllowTerminal, Roles } from '../../auth/roles.decorator.js';
 import { ApiFileBody, Download, readFile, stream } from '../../common/files.js';
+import { lowerCode } from '../../common/fields.js';
 import { ApiZodBody, ApiZodQuery, ZodPipe } from '../../common/zod.js';
 import { Attachments } from './attachments.service.js';
 import {
@@ -28,7 +29,12 @@ import {
   type MoveCase,
   moveCaseSchema,
 } from './cases.service.js';
-import { referenceSchema, SessionCases, submitSchema } from './session-cases.service.js';
+import {
+  deliverSchema,
+  referenceSchema,
+  SessionCases,
+  submitSchema,
+} from './session-cases.service.js';
 
 type Reference = z.infer<typeof referenceSchema>;
 
@@ -80,6 +86,18 @@ export class TerminalCaseController {
   @Download('application/pdf')
   async receipt(@CurrentActor() actor: Actor) {
     return stream(await this.cases.receipt(actor, 'terminal'));
+  }
+
+  /** Documents que l'opérateur est en train de remettre. */
+  @Get('documents')
+  documents(@CurrentActor() actor: Actor) {
+    return this.cases.documents(actor, 'terminal');
+  }
+
+  @Get('documents/:id')
+  @Download('application/pdf')
+  async document(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {
+    return stream(await this.cases.document(actor, id));
   }
 }
 
@@ -138,6 +156,23 @@ export class OperatorCaseController {
     @Body(new ZodPipe(referenceSchema)) { reference }: Reference,
   ) {
     return this.cases.lookup(actor, reference);
+  }
+
+  /** Remet au citoyen les documents délivrés. L'opérateur atteste avoir vérifié son identité. */
+  @Post('session/case/deliver')
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(deliverSchema)
+  deliver(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(deliverSchema)) { reference }: z.infer<typeof deliverSchema>,
+  ) {
+    return this.cases.deliver(actor, reference);
+  }
+
+  /** Documents en cours de remise : leur liste, sans leur contenu. */
+  @Get('session/documents')
+  documents(@CurrentActor() actor: Actor) {
+    return this.cases.documents(actor, 'operator');
   }
 
   @Post('session/case/submit')
@@ -200,5 +235,26 @@ export class CasesController {
     @Body(new ZodPipe(moveCaseSchema)) input: MoveCase,
   ) {
     return this.cases.move(actor, id, input);
+  }
+
+  /** Dépose un document délivré, si l'administration n'a pas de connecteur. */
+  @Put(':id/documents/:code')
+  @Roles('agency_admin')
+  @ApiFileBody(['application/pdf'])
+  async addDocument(
+    @CurrentActor() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('code', new ZodPipe(lowerCode)) code: string,
+    @Req() request: IncomingMessage,
+  ) {
+    return this.cases.addDocument(actor, id, code, await readFile(request));
+  }
+
+  /** Relance un envoi en échec vers l'administration. */
+  @Post(':id/transmission/retry')
+  @Roles('agency_admin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  retry(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.cases.retryTransmission(actor, id);
   }
 }

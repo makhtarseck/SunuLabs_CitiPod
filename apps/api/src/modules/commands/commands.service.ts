@@ -33,16 +33,24 @@ import { EDITABLE, SessionForms } from '../forms/session-forms.service.js';
 import { requireState, SessionEngine } from '../sessions/session-engine.service.js';
 import { isPresent } from '../sessions/session-policy.js';
 
-/** Durée de validité d'une commande, exécution comprise. */
+/** Le citoyen n'a pas voulu être photographié. */
+const CITIZEN_REFUSED = 'CITIZEN_REFUSED';
+
+/** Durée de validité d'une commande, exécution comprise. Le citoyen a autant pour répondre. */
 const VALIDITY_MS = 2 * 60_000;
 
 export const createCommandSchema = z.strictObject({
   peripheralId: z.uuid(),
   request: operationSchema,
 });
+export const consentSchema = z.strictObject({ accepted: z.boolean() });
 export type CreateCommand = z.infer<typeof createCommandSchema>;
 
 export const reportSchema = z.strictObject({
+  version: z
+    .string()
+    .regex(/^[\w.+-]{1,40}$/)
+    .optional(),
   peripherals: z
     .array(
       z.strictObject({
@@ -71,6 +79,8 @@ const VIEW = {
   operation: true,
   status: true,
   errorCode: true,
+  parameters: true,
+  expiresAt: true,
   createdAt: true,
   completedAt: true,
   peripheral: { select: { id: true, type: true, label: true } },
@@ -144,7 +154,7 @@ export class CommandsService {
         throw error;
       });
     this.announce([command]);
-    this.realtime.emit([agentRoom(command.terminalId)], WS_EVENTS.COMMAND_AVAILABLE, {});
+    if (command.status === 'PENDING') this.wake(command);
     return { id: command.id, status: command.status, expiresAt: command.expiresAt };
   }
 
@@ -183,6 +193,13 @@ export class CommandsService {
         operation === 'scan' ? 'application/pdf' : 'image/jpeg',
       );
 
+    if ('document' in parameters)
+      await this.cases.assertPrintable(
+        tx,
+        session,
+        parameters.document === 'delivered' ? parameters.attachmentId : undefined,
+      );
+
     await this.expire(tx, now, { peripheralId: id });
     const command = await tx.deviceCommand.create({
       data: {
@@ -193,6 +210,7 @@ export class CommandsService {
         operatorId,
         operation,
         parameters,
+        status: operation === 'capture' ? 'AWAITING_CONSENT' : 'PENDING',
         expiresAt: new Date(now.getTime() + VALIDITY_MS),
       },
     });
@@ -200,12 +218,46 @@ export class CommandsService {
     return command;
   }
 
+  /** Réponse du citoyen, à l'écran de la borne. L'opérateur ne peut pas répondre à sa place. */
+  async consent(actor: Actor, id: string, accepted: boolean): Promise<void> {
+    const command = await this.db.asSystem(async (tx) => {
+      const found = await this.locked(tx, actor, id);
+      const session = await this.forms.session(tx, actor, 'terminal');
+      if (found.sessionId !== session.id) throw new NotFoundException('Commande introuvable');
+      // Réponse répétée : la première a déjà été suivie d'effet.
+      if (accepted ? found.status === 'PENDING' : found.errorCode === CITIZEN_REFUSED) return null;
+      const now = new Date();
+      if (
+        found.status !== 'AWAITING_CONSENT' ||
+        found.expiresAt <= now ||
+        found.operatorId !== session.operatorId
+      )
+        throw new ConflictException('Cette demande n’attend plus de réponse');
+      const updated = await tx.deviceCommand.update({
+        where: { id },
+        data: accepted
+          ? { status: 'PENDING', expiresAt: new Date(now.getTime() + VALIDITY_MS) }
+          : { status: 'REFUSED', errorCode: CITIZEN_REFUSED, completedAt: now },
+      });
+      await this.trace(tx, actor, updated, accepted ? 'command.consented' : 'command.finished');
+      return updated;
+    });
+    if (!command) return;
+    this.announce([command]);
+    if (accepted) this.wake(command);
+  }
+
   // --- Device Agent -------------------------------------------------------
 
   /** Périphériques détectés. Ceux qui ne sont plus signalés deviennent indisponibles. */
-  report(actor: Actor, { peripherals }: Report): Promise<void> {
+  report(actor: Actor, { version, peripherals }: Report): Promise<void> {
     const owner = terminalId(actor);
     return this.db.asSystem(async (tx) => {
+      if (version)
+        await tx.terminal.updateMany({
+          where: { id: owner, OR: [{ agentVersion: null }, { agentVersion: { not: version } }] },
+          data: { agentVersion: version },
+        });
       const known = await tx.peripheral.findMany({ where: { terminalId: owner } });
       const seen = new Map(peripherals.map((item) => [item.label, item]));
       for (const { id, label, type, status } of known) {
@@ -292,14 +344,18 @@ export class CommandsService {
 
   /** Document à imprimer. */
   async document(actor: Actor, id: string): Promise<StoredFile> {
-    await this.db.asSystem(async (tx) => {
+    const wanted = await this.db.asSystem(async (tx) => {
       const found = await this.locked(tx, actor, id);
-      if (parse(found).operation !== 'print') throw new ConflictException('Rien à imprimer');
+      const { parameters } = parse(found);
+      if (!('document' in parameters)) throw new ConflictException('Rien à imprimer');
       this.assertRunning(found);
       const session = await this.engine.ofTerminal({ tx }, found.terminalId);
       if (session?.id !== found.sessionId) throw new ConflictException('La session a changé');
+      return parameters;
     });
-    return this.cases.receipt(actor, 'terminal');
+    return wanted.document === 'delivered'
+      ? this.cases.document(actor, wanted.attachmentId)
+      : this.cases.receipt(actor, 'terminal');
   }
 
   // --- Technique ----------------------------------------------------------
@@ -359,6 +415,10 @@ export class CommandsService {
   private assertRunning({ status, expiresAt }: DeviceCommand): void {
     if (status !== 'RUNNING' || expiresAt <= new Date())
       throw new ConflictException('Cette commande n’est pas en cours d’exécution');
+  }
+
+  private wake({ terminalId }: DeviceCommand): void {
+    this.realtime.emit([agentRoom(terminalId)], WS_EVENTS.COMMAND_AVAILABLE, {});
   }
 
   private announce(commands: readonly DeviceCommand[]): void {

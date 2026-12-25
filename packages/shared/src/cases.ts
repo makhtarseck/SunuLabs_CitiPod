@@ -37,6 +37,19 @@ export const CASE_TRANSITIONS: Record<CaseStatus, readonly CaseStatus[]> = {
 export const canMoveCase = (from: CaseStatus, to: CaseStatus): boolean =>
   CASE_TRANSITIONS[from].includes(to);
 
+/** Vrai si un dossier peut atteindre ce statut, directement ou en passant par d'autres. */
+export function canReachCase(from: CaseStatus, to: CaseStatus): boolean {
+  const seen = new Set<CaseStatus>();
+  const next = [...CASE_TRANSITIONS[from]];
+  for (let status = next.pop(); status; status = next.pop()) {
+    if (status === to) return true;
+    if (seen.has(status)) continue;
+    seen.add(status);
+    next.push(...CASE_TRANSITIONS[status]);
+  }
+  return false;
+}
+
 /** Taille maximale d'une pièce. Nginx applique la même limite sur la route de dépôt. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;

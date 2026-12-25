@@ -1,16 +1,23 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { Prisma } from '#prisma/client.js';
 import { type Actor, managementScope, scopeOf } from '../../auth/principal.js';
 import { label, localizedText, lowerCode, notEmpty, upperCode } from '../../common/fields.js';
 import { pageArgs, pageSchema, toPage } from '../../common/pagination.js';
+import { ENV, type Env } from '../../config/env.js';
 import { ScopedDatabase } from '../../database/scoped-database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { CONNECTORS } from '../connectors/connector.js';
 
 export const createAdministrationSchema = z.strictObject({ code: upperCode, name: label });
 export type CreateAdministration = z.infer<typeof createAdministrationSchema>;
 export const updateAdministrationSchema = z
-  .strictObject({ name: label.optional(), isActive: z.boolean().optional() })
+  .strictObject({
+    name: label.optional(),
+    isActive: z.boolean().optional(),
+    /** Null : les dossiers se traitent dans le back-office. */
+    connector: z.enum(CONNECTORS).nullable().optional(),
+  })
   .refine(notEmpty, 'aucune modification');
 export type UpdateAdministration = z.infer<typeof updateAdministrationSchema>;
 
@@ -58,7 +65,13 @@ export const searchCatalogSchema = z.object({
 });
 export type SearchCatalog = z.infer<typeof searchCatalogSchema>;
 
-const ADMINISTRATION = { id: true, code: true, name: true, isActive: true } as const;
+const ADMINISTRATION = {
+  id: true,
+  code: true,
+  name: true,
+  isActive: true,
+  connector: true,
+} as const;
 const SERVICE = {
   id: true,
   administrationId: true,
@@ -87,6 +100,7 @@ export class CatalogService {
   constructor(
     private readonly db: ScopedDatabase,
     private readonly audit: AuditService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async listAdministrations({ principal }: Actor, query: z.infer<typeof pageSchema>) {
@@ -110,10 +124,13 @@ export class CatalogService {
   }
 
   updateAdministration(actor: Actor, id: string, input: UpdateAdministration) {
+    if (input.connector === 'simulation' && !this.env.SIMULATED_CONNECTOR)
+      throw new BadRequestException('Le connecteur de démonstration n’est pas autorisé ici');
     return this.db.run(managementScope(actor.principal), async (tx) => {
       const data = {
         ...(input.name !== undefined && { name: input.name }),
         ...(input.isActive !== undefined && { isActive: input.isActive }),
+        ...(input.connector !== undefined && { connector: input.connector }),
       };
       const updated = await tx.administration.update({
         where: { id },

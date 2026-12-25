@@ -2,6 +2,8 @@ import { z } from './zod.js';
 
 /** Statuts d'une commande de périphérique (cahier des charges, §4.11). */
 export const COMMAND_STATUSES = [
+  /** Photo : le citoyen doit accepter avant que la commande existe pour l'agent. */
+  'AWAITING_CONSENT',
   'PENDING',
   'RECEIVED',
   'ACCEPTED',
@@ -16,6 +18,7 @@ export type CommandStatus = (typeof COMMAND_STATUSES)[number];
 
 /** Une commande ne revient jamais en arrière : elle ne peut donc pas être exécutée deux fois. */
 export const COMMAND_TRANSITIONS: Record<CommandStatus, readonly CommandStatus[]> = {
+  AWAITING_CONSENT: ['PENDING', 'REFUSED', 'EXPIRED'],
   PENDING: ['RECEIVED', 'EXPIRED'],
   RECEIVED: ['ACCEPTED', 'REFUSED', 'DEVICE_UNAVAILABLE', 'FAILED', 'EXPIRED'],
   ACCEPTED: ['RUNNING', 'DEVICE_UNAVAILABLE', 'FAILED', 'EXPIRED'],
@@ -40,6 +43,8 @@ const target = z.strictObject({
   code: z.string().min(1).max(61),
 });
 
+const copies = z.number().int().min(1).max(3).default(1);
+
 /**
  * Liste fermée des opérations, avec leurs seuls paramètres possibles. Aucune ne contient de chemin,
  * d'adresse ni de commande système. Le Device Agent a sa propre liste et la contrôle aussi.
@@ -56,10 +61,11 @@ export const operationSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('capture'), parameters: z.strictObject({ target }) }),
   z.strictObject({
     operation: z.literal('print'),
-    parameters: z.strictObject({
-      document: z.literal('receipt'),
-      copies: z.number().int().min(1).max(3).default(1),
-    }),
+    parameters: z.discriminatedUnion('document', [
+      z.strictObject({ document: z.literal('receipt'), copies }),
+      /** Document délivré par l'administration, pendant sa remise. */
+      z.strictObject({ document: z.literal('delivered'), attachmentId: z.uuid(), copies }),
+    ]),
   }),
 ]);
 export type Operation = z.infer<typeof operationSchema>;

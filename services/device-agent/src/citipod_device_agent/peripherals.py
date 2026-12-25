@@ -58,7 +58,9 @@ class CaptureParameters(Strict):
 
 
 class PrintParameters(Strict):
-    document: Literal["receipt"]
+    # Le document vient toujours de l'API, jamais d'un chemin ou d'une adresse.
+    document: Literal["receipt", "delivered"]
+    attachmentId: str | None = None
     copies: Annotated[int, Field(ge=1, le=3)]
 
 

@@ -43,6 +43,11 @@ export const envSchema = z.object({
   /** Services d'IA : lecture de documents et voix. Interchangeables, à contrat égal. */
   OCR_URL: z.url({ protocol: /^https?$/ }),
   VOICE_URL: z.url({ protocol: /^https?$/ }),
+  /** Administration fictive, pour les démonstrations. Interdite avec de vrais dossiers. */
+  SIMULATED_CONNECTOR: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   CORS_ORIGINS: originList,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 });

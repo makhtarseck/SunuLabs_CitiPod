@@ -42,6 +42,7 @@ const TERMINAL = {
   status: true,
   lastSeenAt: true,
   agentSeenAt: true,
+  agentVersion: true,
   peripherals: { select: PERIPHERAL, orderBy: { label: 'asc' } },
 } as const;
 

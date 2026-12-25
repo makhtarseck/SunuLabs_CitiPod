@@ -1,10 +1,13 @@
 import asyncio
 import time
+import tomllib
+from pathlib import Path
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from citipod_device_agent import __version__
 from citipod_device_agent.identity import Settings, TerminalIdentity
 from citipod_device_agent.main import create_app
 
@@ -87,3 +90,8 @@ def test_token_is_reused_then_renewed_before_expiry() -> None:
         assert len(calls) == 2
 
     asyncio.run(scenario())
+
+
+def test_version_matches_the_package() -> None:
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    assert project["project"]["version"] == __version__

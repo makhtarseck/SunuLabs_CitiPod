@@ -22,6 +22,7 @@ services:
       PUBLIC_OPERATOR_URL: ${PUBLIC_OPERATOR_URL}
       PUBLIC_ADMIN_URL: ${PUBLIC_ADMIN_URL}
       DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:?lancez make setup}
+      KEYCLOAK_API_SECRET: ${KEYCLOAK_API_SECRET:?lancez make setup}
       DEV_TERMINAL_SECRET: ${DEV_TERMINAL_SECRET:?lancez make setup}
     volumes:
       - ./infra/keycloak/citipod-dev-realm.json:/opt/keycloak/data/import/citipod-realm.json:ro

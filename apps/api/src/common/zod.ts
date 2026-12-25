@@ -1,5 +1,5 @@
 import { applyDecorators, BadRequestException, type PipeTransform } from '@nestjs/common';
-import { ApiBody } from '@nestjs/swagger';
+import { ApiBody, ApiQuery } from '@nestjs/swagger';
 import { z } from 'zod';
 
 /** Valide une entrée. L'erreur nomme les champs, sans jamais reprendre leur valeur. */
@@ -21,4 +21,18 @@ export class ZodPipe<T> implements PipeTransform<unknown, T> {
 export function ApiZodBody(schema: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(schema, { io: 'input', target: 'openapi-3.0' });
   return applyDecorators(ApiBody({ schema: json as never }));
+}
+
+/** Décrit dans OpenAPI les paramètres d'URL validés par Zod. */
+export function ApiZodQuery(schema: z.ZodObject) {
+  const { properties = {} } = z.toJSONSchema(schema, { io: 'input', target: 'openapi-3.0' });
+  return applyDecorators(
+    ...Object.entries(properties).map(([name, property]) =>
+      ApiQuery({
+        name,
+        required: !schema.shape[name]?.safeParse(undefined).success,
+        schema: property as never,
+      }),
+    ),
+  );
 }

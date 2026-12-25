@@ -1,7 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { type Actor, isPlatformAdmin, type StaffPrincipal } from '../../auth/principal.js';
-import type { AccessScope } from '../../database/access-scope.js';
+import { type Actor, managementScope } from '../../auth/principal.js';
 import { ScopedDatabase } from '../../database/scoped-database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 
@@ -32,13 +31,13 @@ export class AuthorizationsService {
   ) {}
 
   list({ principal }: Actor) {
-    return this.db.run(this.managedScope(principal as StaffPrincipal), (tx) =>
+    return this.db.run(managementScope(principal), (tx) =>
       tx.operatorAuthorization.findMany({ select: VIEW, orderBy: { id: 'asc' }, take: 500 }),
     );
   }
 
   grant(actor: Actor, { userId, serviceId, expiresAt }: GrantInput) {
-    return this.db.run(this.managedScope(actor.principal as StaffPrincipal), async (tx) => {
+    return this.db.run(managementScope(actor.principal), async (tx) => {
       // Hors périmètre, ces lignes sont invisibles : la réponse ne révèle pas leur existence.
       const [user, service] = await Promise.all([
         tx.user.findUnique({ where: { id: userId }, select: { id: true } }),
@@ -68,7 +67,7 @@ export class AuthorizationsService {
   }
 
   revoke(actor: Actor, id: string): Promise<void> {
-    return this.db.run(this.managedScope(actor.principal as StaffPrincipal), async (tx) => {
+    return this.db.run(managementScope(actor.principal), async (tx) => {
       const found = await tx.operatorAuthorization.findUnique({ where: { id }, select: VIEW });
       if (!found) throw new NotFoundException('Habilitation introuvable');
       await tx.operatorAuthorization.delete({ where: { id } });
@@ -80,12 +79,5 @@ export class AuthorizationsService {
         metadata: { userId: found.userId, serviceId: found.serviceId },
       });
     });
-  }
-
-  /** Un agency_admin gère sa seule administration, même s'il est habilité ailleurs. */
-  private managedScope(principal: StaffPrincipal): AccessScope {
-    if (isPlatformAdmin(principal)) return { kind: 'platform' };
-    const own = principal.administrationId;
-    return { kind: 'administrations', administrationIds: own ? [own] : [] };
   }
 }

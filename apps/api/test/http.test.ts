@@ -24,7 +24,13 @@ const transaction = {
   user: {
     findUnique: async ({ where }: { where: { keycloakId: string } }) =>
       where.keycloakId === USER
-        ? { id: USER, isActive: directory.userActive, administrationId: null, authorizations: [] }
+        ? {
+            id: USER,
+            isActive: directory.userActive,
+            administrationId: null,
+            administration: null,
+            authorizations: [],
+          }
         : null,
   },
   terminal: {

@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { PrismaExceptionFilter } from './common/prisma-exception.filter.js';
 import type { Env } from './config/env.js';
 
 /** Réglages HTTP communs au serveur réel et aux tests. */
@@ -21,6 +22,7 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id'],
     exposedHeaders: ['X-Request-Id'],
   });
+  app.useGlobalFilters(new PrismaExceptionFilter(app.getHttpAdapter()));
   app.enableShutdownHooks();
 
   if (env.NODE_ENV !== 'production') {

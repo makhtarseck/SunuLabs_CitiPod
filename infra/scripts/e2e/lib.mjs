@@ -1,12 +1,12 @@
-// Vérifie la pile de bout en bout à travers Nginx, avec le vrai parcours OAuth (PKCE).
+// Outils communs aux vérifications de bout en bout, à travers Nginx.
 import { createHash, randomBytes } from 'node:crypto';
 import http from 'node:http';
 
-const env = process.env;
+export const env = process.env;
 let failed = false;
 
 // Les URL publiques visent le port de la machine ; dans le réseau de Nginx, c'est 8080.
-function call(url, { method = 'GET', headers = {}, body } = {}) {
+export function call(url, { method = 'GET', headers = {}, body } = {}) {
   const target = new URL(url);
   return new Promise((resolve, reject) => {
     const request = http.request(
@@ -32,7 +32,7 @@ function call(url, { method = 'GET', headers = {}, body } = {}) {
   });
 }
 
-async function check(label, run) {
+export async function check(label, run) {
   try {
     await run();
     console.log(`OK     ${label}`);
@@ -42,13 +42,13 @@ async function check(label, run) {
   }
 }
 
-function equal(actual, expected, what) {
+export function equal(actual, expected, what) {
   if (actual !== expected) throw new Error(`${what} : ${actual} au lieu de ${expected}`);
 }
 
 const realm = `${env.PUBLIC_AUTH_URL}/realms/citipod/protocol/openid-connect`;
 
-async function login(username, appUrl) {
+export async function login(username, appUrl) {
   const verifier = randomBytes(32).toString('base64url');
   const redirect = `${appUrl}/`;
   const authorize = new URLSearchParams({
@@ -90,13 +90,13 @@ async function login(username, appUrl) {
 }
 
 /** Jeton d'une borne, comme l'obtient le Device Agent. */
-async function terminalToken(secret) {
+export async function terminalToken(secret, clientId = 'terminal-demo-borne-01') {
   const answer = await call(`${realm}/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'client_credentials',
-      client_id: 'terminal-demo-borne-01',
+      client_id: clientId,
       client_secret: secret,
     }).toString(),
   });
@@ -104,80 +104,25 @@ async function terminalToken(secret) {
   return JSON.parse(answer.text).access_token;
 }
 
-const api = (path, token) =>
+export const api = (path, token) =>
   call(`${env.PUBLIC_API_URL}${path}`, token && { headers: { Authorization: `Bearer ${token}` } });
 
-await check("l'API et ses dépendances répondent", async () => {
-  equal((await api('/health/ready')).status, 200, 'statut');
-});
-
-for (const [name, url] of [
-  ['citizen', env.PUBLIC_CITIZEN_URL],
-  ['operator', env.PUBLIC_OPERATOR_URL],
-  ['admin', env.PUBLIC_ADMIN_URL],
-]) {
-  if (!env.RUNNING.split(' ').includes(name)) {
-    console.log(`-      ${name} n'est pas démarré : ignoré`);
-    continue;
-  }
-  await check(`${name} est servi, avec la bonne adresse d'API`, async () => {
-    equal((await call(`${url}/`)).status, 200, 'page');
-    const config = JSON.parse((await call(`${url}/config.json`)).text);
-    equal(config.apiUrl, env.PUBLIC_API_URL, 'apiUrl');
-    const cors = await call(`${env.PUBLIC_API_URL}/health/live`, { headers: { Origin: url } });
-    equal(cors.headers['access-control-allow-origin'], url, 'CORS');
+/** Requête JSON authentifiée ; échoue si le statut n'est pas celui attendu. */
+export async function send(method, path, token, status, body) {
+  const answer = await call(`${env.PUBLIC_API_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body && { 'Content-Type': 'application/json' }),
+    },
+    ...(body && { body: JSON.stringify(body) }),
   });
+  equal(answer.status, status, `${method} ${path}`);
+  return answer.text ? JSON.parse(answer.text) : null;
 }
 
-await check('sans jeton, une route protégée répond 401', async () => {
-  equal((await api('/v1/access/me')).status, 401, 'statut');
-});
-
-await check('operator se connecte ; le back-office lui est refusé (403)', async () => {
-  const token = await login('operator', env.PUBLIC_OPERATOR_URL);
-  equal((await api('/v1/access/operator', token)).status, 204, 'console');
-  equal((await api('/v1/access/admin', token)).status, 403, 'back-office');
-});
-
-await check('agency_admin accède au back-office, pas à la console', async () => {
-  const token = await login('agency_admin', env.PUBLIC_ADMIN_URL);
-  equal((await api('/v1/access/admin', token)).status, 204, 'back-office');
-  equal((await api('/v1/access/operator', token)).status, 403, 'console');
-});
-
-await check('un opérateur mutualisé couvre deux administrations', async () => {
-  const token = await login('operator_mutualise', env.PUBLIC_OPERATOR_URL);
-  const me = JSON.parse((await api('/v1/access/me', token)).text);
-  equal(me.administrationId, null, 'rattachement');
-  equal(me.administrationIds.length, 2, 'administrations');
-});
-
-await check('agency_admin ne voit que les habilitations de son administration', async () => {
-  const count = async (user) => {
-    const answer = await api('/v1/access/authorizations', await login(user, env.PUBLIC_ADMIN_URL));
-    return new Set(JSON.parse(answer.text).map((item) => item.administrationId)).size;
-  };
-  equal(await count('super_admin'), 2, 'super_admin');
-  equal(await count('agency_admin'), 1, 'agency_admin');
-});
-
-let terminal;
-await check('une borne est reconnue, et refusée sur les routes du personnel', async () => {
-  terminal = await terminalToken(env.DEV_TERMINAL_SECRET);
-  equal(JSON.parse((await api('/v1/access/me', terminal)).text).kind, 'terminal', 'identité');
-  equal((await api('/v1/access/admin', terminal)).status, 403, 'back-office');
-});
-
-await check('une borne avec un mauvais secret est refusée', async () => {
-  const refused = await terminalToken('faux').then(
-    () => false,
-    () => true,
-  );
-  equal(refused, true, 'refus');
-});
-
 /** Dialogue Socket.IO minimal, en WebSocket pur, à travers Nginx. */
-function pingPong(origin, token) {
+export function pingPong(origin, token) {
   return new Promise((resolve, reject) => {
     const url = new URL('/socket.io/?EIO=4&transport=websocket', env.PUBLIC_API_URL);
     const request = http.request({
@@ -236,22 +181,6 @@ function pingPong(origin, token) {
   });
 }
 
-await check('ping/pong WebSocket de la borne à travers Nginx', () =>
-  pingPong(env.PUBLIC_CITIZEN_URL, terminal),
-);
-await check('WebSocket refusé sans jeton valide', async () => {
-  const reason = await pingPong(env.PUBLIC_CITIZEN_URL, 'faux').then(
-    () => 'accepté',
-    (error) => error.message,
-  );
-  equal(reason, 'non autorisé', 'réponse');
-});
-await check('WebSocket refusé depuis une origine inconnue', async () => {
-  const refused = await pingPong('http://pirate.test', terminal).then(
-    () => false,
-    () => true,
-  );
-  equal(refused, true, 'refus');
-});
-
-process.exit(failed ? 1 : 0);
+export function finish() {
+  process.exit(failed ? 1 : 0);
+}

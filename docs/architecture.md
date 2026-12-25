@@ -61,6 +61,20 @@ non autorisés, mais seul le contrôle de l'API fait foi.
 Une connexion Socket.IO exige un jeton (`auth: { token }`) et une origine connue. Elle est coupée à
 l'expiration du jeton : le client se reconnecte avec un jeton neuf.
 
+### Comptes et bornes gérés par l'API
+
+L'API crée elle-même les comptes du personnel et les clients des bornes, avec le compte de service
+`citipod-api`. Un mot de passe provisoire ou un secret de borne n'est affiché qu'une fois.
+
+- **Droits** : `manage-users`, `manage-clients` et `view-realm` sur ce seul realm. La portée
+  `kc-admin-api` est obligatoire depuis Keycloak 26.8.2 : sans elle, Keycloak répond 401.
+- **Audience des bornes** : le rôle `terminal` inclut le rôle `access` du client `citipod-api`, ce qui
+  ajoute l'audience attendue au jeton. Keycloak interdit à l'API d'ajouter un mapper à un client.
+- **Ordre des écritures** : un accès se ferme d'abord en base et s'y ouvre en dernier. Une panne de
+  Keycloak ne laisse donc jamais un accès ouvert par erreur.
+- **`agency_admin`** ne gère que les opérateurs et superviseurs de son administration. Personne ne
+  modifie ses propres droits.
+
 ## Cloisonnement entre administrations
 
 Deux contrôles indépendants :
@@ -104,7 +118,9 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 
 1. Distinguer le jeton du navigateur de celui de l'agent : aujourd'hui, les deux ont les mêmes droits.
 2. Installer le Device Agent et son secret sur chaque borne.
-3. Créer un realm Keycloak de production, avec double authentification des administrateurs.
+3. Créer un realm Keycloak de production, avec double authentification des administrateurs, le client
+   `citipod-api` (droits, portée et rôle `access` décrits plus haut) et son secret
+   `KEYCLOAK_API_SECRET`.
 4. Fournir les certificats TLS (`TLS_CERTS_DIR`, avec `fullchain.pem` et `privkey.pem`).
 5. Définir les sauvegardes, le chiffrement des volumes et les durées de conservation.
 6. Déployer et tester OpenVidu.

@@ -28,6 +28,10 @@ x-api-env: &api-env
   KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/citipod/protocol/openid-connect/certs
   KEYCLOAK_AUDIENCE: citipod-api
   KEYCLOAK_STAFF_CLIENT_ID: citipod-staff
+  KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/citipod/protocol/openid-connect/token
+  KEYCLOAK_ADMIN_URL: http://keycloak:8080/admin/realms/citipod
+  KEYCLOAK_API_CLIENT_ID: citipod-api
+  KEYCLOAK_API_CLIENT_SECRET: ${KEYCLOAK_API_SECRET:?lancez make setup}
   CORS_ORIGINS: ${PUBLIC_CITIZEN_URL},${PUBLIC_OPERATOR_URL},${PUBLIC_ADMIN_URL}
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
 

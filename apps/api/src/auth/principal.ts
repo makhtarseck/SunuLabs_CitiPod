@@ -43,6 +43,13 @@ export function scopeOf(principal: Principal): AccessScope {
   return { kind: 'administrations', administrationIds: principal.administrationIds };
 }
 
+/** Périmètre de gestion : un agency_admin ne gère que son administration, même habilité ailleurs. */
+export function managementScope(principal: Principal): AccessScope {
+  if (isPlatformAdmin(principal)) return { kind: 'platform' };
+  const own = principal.kind === 'staff' ? principal.administrationId : null;
+  return { kind: 'administrations', administrationIds: own ? [own] : [] };
+}
+
 export function socketPrincipal(socket: Socket): Principal | undefined {
   return (socket.data as { principal?: Principal }).principal;
 }

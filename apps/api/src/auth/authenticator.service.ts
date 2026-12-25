@@ -69,14 +69,20 @@ export class Authenticator {
           id: true,
           isActive: true,
           administrationId: true,
+          administration: { select: { isActive: true } },
           authorizations: {
-            where: { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+            where: {
+              administration: { isActive: true },
+              service: { isActive: true },
+              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+            },
             select: { administrationId: true, serviceId: true },
           },
         },
       }),
     );
-    if (!user?.isActive) throw new ForbiddenException('Compte inconnu ou désactivé');
+    if (!user?.isActive || user.administration?.isActive === false)
+      throw new ForbiddenException('Compte inconnu ou désactivé');
     const administrationIds = new Set(user.authorizations.map((item) => item.administrationId));
     if (user.administrationId) administrationIds.add(user.administrationId);
     return {

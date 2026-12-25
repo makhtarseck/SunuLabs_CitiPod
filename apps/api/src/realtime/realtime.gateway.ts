@@ -19,10 +19,13 @@ import { TerminalPresence } from './terminal-presence.service.js';
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 200;
 
+export const userRoom = (userId: string) => `user:${userId}`;
+export const terminalRoom = (terminalId: string) => `terminal:${terminalId}`;
+
 export function roomOf(principal: Principal): string {
   return principal.kind === 'staff'
-    ? `user:${principal.userId}`
-    : `terminal:${principal.terminalId}`;
+    ? userRoom(principal.userId)
+    : terminalRoom(principal.terminalId);
 }
 
 /** Point d'entrée temps réel. Aucune connexion anonyme : le jeton est vérifié à l'ouverture. */
@@ -82,8 +85,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   /** Coupe toutes les connexions d'une identité, sur toutes les instances de l'API. */
-  disconnect(principal: Principal): void {
-    this.server.in(roomOf(principal)).disconnectSockets(true);
+  disconnect(room: string): void {
+    this.server.in(room).disconnectSockets(true);
   }
 
   @Public()

@@ -69,6 +69,8 @@ export const operationSchema = z.discriminatedUnion('operation', [
   }),
 ]);
 export type Operation = z.infer<typeof operationSchema>;
+/** Demande envoyée par un écran : les valeurs par défaut sont facultatives. */
+export type OperationRequest = z.input<typeof operationSchema>;
 
 export const PERIPHERAL_OPERATIONS: Readonly<Record<string, Operation['operation']>> = {
   SCANNER: 'scan',

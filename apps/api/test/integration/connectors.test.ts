@@ -1,4 +1,4 @@
-import { formDefinitionSchema } from '@citipod/shared';
+import { deliveredSchema, formDefinitionSchema } from '@citipod/shared';
 import { Logger } from '@nestjs/common';
 import { Attachments } from '../../src/modules/cases/attachments.service.js';
 import { CasesService } from '../../src/modules/cases/cases.service.js';
@@ -353,6 +353,10 @@ describe('remise des documents', () => {
     const { documents } = await cases.deliver(call.operator, call.reference);
     expect(documents.map((item) => item.code)).toEqual(['acte']);
     const { id } = documents[0]!;
+    const shown: unknown = JSON.parse(
+      JSON.stringify(await cases.documents(call.operator, 'operator')),
+    );
+    expect(deliveredSchema.parse(shown).map((item) => item.id)).toEqual([id]);
     expect((await cases.document(call.terminal, id)).content).toEqual(pdf('acte'));
     const events = await owner.auditEvent.findMany({ where: { resourceId: call.caseId } });
     expect(events.map((item) => item.action)).toContain('case.delivered');

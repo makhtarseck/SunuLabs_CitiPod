@@ -405,4 +405,12 @@ it('répond aux écrans dans le format partagé', async () => {
   await commands.result(call.agent, id, pdf);
   const after = await received(forms.view(call.operator, 'operator'));
   expect(currentFormSchema.parse(after).form?.case.attachments).toMatchObject([cni]);
+
+  const { id: photo } = await commands.create(call.operator, {
+    peripheralId: call.camera,
+    request: { operation: 'capture', parameters: { target: portrait } },
+  });
+  await commands.consent(call.terminal, photo, false);
+  const refused = commandsSchema.parse(await received(commands.list(call.operator, 'operator')));
+  expect(refused[0]).toMatchObject({ status: 'REFUSED', errorCode: 'CITIZEN_REFUSED' });
 });

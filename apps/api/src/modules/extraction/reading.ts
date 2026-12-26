@@ -1,20 +1,4 @@
-import { AUDIO_TYPES, type AudioType, type FormField, type FieldType } from '@citipod/shared';
-
-/** Champs qu'un texte lu ou entendu peut remplir. La confirmation reste un acte du citoyen. */
-const READABLE = [
-  'text',
-  'number',
-  'date',
-  'address',
-  'phone',
-  'email',
-  'select',
-  'checkbox',
-  'idReference',
-] as const satisfies readonly FieldType[];
-
-export const isReadable = (type: FieldType): boolean =>
-  (READABLE as readonly FieldType[]).includes(type);
+import { AUDIO_TYPES, type AudioType, type FormField, isReadable } from '@citipod/shared';
 
 const fold = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase('fr');

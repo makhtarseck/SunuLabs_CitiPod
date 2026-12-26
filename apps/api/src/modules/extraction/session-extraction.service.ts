@@ -1,4 +1,4 @@
-import { DOCUMENT_TYPES, isEditableCase, visibleFields } from '@citipod/shared';
+import { DOCUMENT_TYPES, isEditableCase, isReadable, visibleFields } from '@citipod/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -27,7 +27,7 @@ import {
   ExtractionEngine,
   type ReadingResult,
 } from './extraction-engine.service.js';
-import { detectAudio, isReadable } from './reading.js';
+import { detectAudio } from './reading.js';
 
 export const readDocumentSchema = z.strictObject({
   attachmentId: z.uuid(),

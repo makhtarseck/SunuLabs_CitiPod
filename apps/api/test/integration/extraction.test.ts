@@ -1,4 +1,9 @@
-import { type FormChanged, formDefinitionSchema } from '@citipod/shared';
+import {
+  extractionSchema,
+  type FormChanged,
+  formDefinitionSchema,
+  heardSchema,
+} from '@citipod/shared';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { Attachments } from '../../src/modules/cases/attachments.service.js';
 import { SessionCases } from '../../src/modules/cases/session-cases.service.js';
@@ -207,6 +212,21 @@ it('préremplit le formulaire, puis exige une confirmation humaine avant la vér
     expect.arrayContaining(['form.extracted', 'form.values_validated']),
   );
   expect(JSON.stringify(traces)).not.toMatch(/Ndiaye|1990/);
+});
+
+it('répond aux écrans dans le format partagé', async () => {
+  const received = async (answer: Promise<unknown>): Promise<unknown> =>
+    JSON.parse(JSON.stringify(await answer));
+  const call = await ready();
+  machine.readings = IDENTITY;
+  const { form, results } = extractionSchema.parse(await received(read(call)));
+  expect(form.values['born']).toMatchObject({ validationStatus: 'PENDING', uncertain: true });
+  expect(results).toHaveLength(3);
+  await extraction.setVoice(call.operator, true);
+  machine.readings = [reading('answer', '3')];
+  const heard = heardSchema.parse(await received(extraction.hear(call.terminal, ogg, 'copies')));
+  expect(heard).toMatchObject({ text: 'entendu', form: { voiceEnabled: true } });
+  expect(heard.form.values['copies']).toMatchObject({ value: 3, source: 'VOICE' });
 });
 
 it('n’écrase jamais une saisie humaine, et montre ce qui a été lu', async () => {

@@ -1,5 +1,6 @@
 import { CASE_STATUSES, TRANSMISSION_STATUSES } from './cases.js';
 import { COMMAND_STATUSES } from './devices.js';
+import { READING_OUTCOMES } from './extraction.js';
 import { FORM_HOLDERS, formDefinitionSchema } from './forms.js';
 import { SESSION_STATES } from './session.js';
 import { z } from './zod.js';
@@ -127,15 +128,28 @@ const attachment = z.object({
 });
 export type AttachmentView = z.infer<typeof attachment>;
 
+const formValue = z.object({
+  value: z.unknown(),
+  revision: z.number(),
+  source: z.string(),
+  /** `PENDING` : lue ou entendue, et encore confirmée par personne. */
+  validationStatus: z.string(),
+  /** Le moteur n'est pas sûr de lui : à regarder de près. */
+  uncertain: z.boolean(),
+});
+export type FormValue = z.infer<typeof formValue>;
+
 const formView = z.object({
   id: z.uuid(),
   revision: z.number(),
   holder: z.enum(FORM_HOLDERS),
   /** Accord du citoyen sur le contenu actuel. Toute modification l'annule. */
   confirmedAt: date.nullable(),
+  /** L'opérateur a autorisé la saisie vocale. */
+  voiceEnabled: z.boolean(),
   template: z.object({ id: z.uuid(), name: localized }),
   definition: formDefinitionSchema,
-  values: z.record(z.string(), z.object({ value: z.unknown(), revision: z.number() })),
+  values: z.record(z.string(), formValue),
   case: z.object({
     reference: z.string(),
     status: z.enum(CASE_STATUSES),
@@ -149,6 +163,23 @@ const formView = z.object({
 });
 export type FormView = z.infer<typeof formView>;
 export const currentFormSchema = z.object({ form: formView.nullable() });
+
+/** Ce qu'une lecture de pièce a donné, champ par champ. */
+export const extractionSchema = z.object({
+  form: formView,
+  /** Moteur de démonstration : les valeurs sont inventées. */
+  simulated: z.boolean(),
+  results: z.array(
+    z.object({
+      name: z.string(),
+      field: z.string().nullable(),
+      outcome: z.enum(READING_OUTCOMES),
+      proposed: z.unknown().optional(),
+    }),
+  ),
+});
+export type Extraction = z.infer<typeof extractionSchema>;
+export const heardSchema = extractionSchema.extend({ text: z.string() });
 
 export const formChoicesSchema = z.array(z.object({ id: z.uuid(), name: localized }));
 
@@ -170,12 +201,28 @@ export const commandsSchema = z.array(
     id: z.uuid(),
     operation: z.string(),
     status: z.enum(COMMAND_STATUSES),
+    errorCode: z.string().nullable(),
     parameters: z.object({
       target: z.object({ kind: z.string(), code: z.string() }).optional(),
+      document: z.enum(['receipt', 'delivered']).optional(),
+      attachmentId: z.uuid().optional(),
     }),
   }),
 );
 export type CommandView = z.infer<typeof commandsSchema>[number];
+
+/** Où en est un dossier, sans aucune donnée du citoyen. */
+export const caseLookupSchema = z.object({
+  reference: z.string(),
+  status: z.enum(CASE_STATUSES),
+  statusNote: z.string().nullable(),
+  submittedAt: date.nullable(),
+  service: z.object({ id: z.uuid(), name: localized }),
+});
+export type CaseLookup = z.infer<typeof caseLookupSchema>;
+
+/** Documents remis pendant la session. */
+export const deliveredSchema = z.array(attachment);
 
 const caseSummary = z.object({
   id: z.uuid(),

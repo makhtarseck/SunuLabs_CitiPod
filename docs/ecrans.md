@@ -54,27 +54,28 @@ borne, liste des formulaires, administrations.
 
 ## Écarts à corriger côté backend, après les écrans
 
-| Écart                            | Aujourd'hui                                                                        | À faire                                                          |
-| -------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Clôture par le citoyen           | Après le dépôt, seul l'opérateur peut fermer la session                            | L'autoriser à la borne, pour ne pas laisser de données affichées |
-| Impression par le citoyen        | Lancée par l'opérateur                                                             | L'autoriser à la borne, pour le récépissé seulement              |
-| Aide générale en attente         | Attribuée à un opérateur mutualisé, mais absente de la file affichée               | La montrer aux opérateurs mutualisés                             |
-| Transfert entre administrations  | L'API l'accepte, mais un opérateur ne voit que les services de ses administrations | Décider qui peut transférer, et vers quels services              |
-| Délai de langue                  | La borne annonce un délai sans dire qu'aucun opérateur libre ne parle la langue    | Le signaler au citoyen                                           |
-| Fin de saisie par le citoyen     | Il le dit à l'opérateur, de vive voix                                              | Un bouton « j'ai terminé » qui prévient l'opérateur              |
-| Recherche vocale à l'accueil     | La voix ne fonctionne que dans un formulaire ouvert                                | Une recherche dans le catalogue à partir de la voix              |
-| Journaux dans la supervision     | Les actions sont tracées, sans route pour les lire                                 | Une route de consultation, selon le rôle                         |
-| Détail des bornes en supervision | Ni latence réseau, ni état précis de la session                                    | Les ajouter, sans donnée du citoyen                              |
-
-| Suivi par le citoyen seul | L'opérateur consulte le dossier pour lui | Décider comment vérifier l'identité : le numéro ne suffit pas |
-| Actions sur un dossier | Ni réaffectation, ni message au citoyen, ni export | Décider lesquelles sont utiles à une administration |
-| Compteurs de dossiers | La liste ne donne pas de total par statut | Une route de comptage, sans donnée du citoyen |
-| Files d'attente | Une file par service, sans règle de débordement | Décider si plusieurs files et des priorités sont nécessaires |
-| Rôle dans la liste des comptes | Connu seulement à l'ouverture du compte, car il est dans Keycloak | Le garder aussi en base, pour l'afficher et filtrer |
-| Nom d'un formulaire | Ne change plus après la création | Permettre de le corriger |
-| Deux éditeurs d'un formulaire | Vérifié par l'écran juste avant l'enregistrement | Le contrôler dans l'API, sans intervalle possible |
-| Adresse et horaires d'un centre | Seulement le nom et la ville | Décider s'ils sont utiles au citoyen |
-| Redémarrage d'une borne | Aucune commande de ce type | À étudier avec les vraies bornes |
+| Écart                            | Aujourd'hui                                                                        | À faire                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Clôture par le citoyen           | Après le dépôt, seul l'opérateur peut fermer la session                            | L'autoriser à la borne, pour ne pas laisser de données affichées  |
+| Impression par le citoyen        | Lancée par l'opérateur                                                             | L'autoriser à la borne, pour le récépissé seulement               |
+| Aide générale en attente         | Attribuée à un opérateur mutualisé, mais absente de la file affichée               | La montrer aux opérateurs mutualisés                              |
+| Transfert entre administrations  | L'API l'accepte, mais un opérateur ne voit que les services de ses administrations | Décider qui peut transférer, et vers quels services               |
+| Délai de langue                  | La borne annonce un délai sans dire qu'aucun opérateur libre ne parle la langue    | Le signaler au citoyen                                            |
+| Fin de saisie par le citoyen     | Il le dit à l'opérateur, de vive voix                                              | Un bouton « j'ai terminé » qui prévient l'opérateur               |
+| Recherche vocale à l'accueil     | La voix ne fonctionne que dans un formulaire ouvert                                | Une recherche dans le catalogue à partir de la voix               |
+| Journaux dans la supervision     | Les actions sont tracées, sans route pour les lire                                 | Une route de consultation, selon le rôle                          |
+| Suivi par le citoyen seul        | L'opérateur consulte le dossier pour lui                                           | Décider comment vérifier l'identité : le numéro ne suffit pas     |
+| Actions sur un dossier           | Ni réaffectation, ni message au citoyen, ni export                                 | Décider lesquelles sont utiles à une administration               |
+| Compteurs de dossiers            | La liste ne donne pas de total par statut                                          | Une route de comptage, sans donnée du citoyen                     |
+| Files d'attente                  | Une file par service, sans règle de débordement                                    | Décider si plusieurs files et des priorités sont nécessaires      |
+| Rôle dans la liste des comptes   | Connu seulement à l'ouverture du compte, car il est dans Keycloak                  | Le garder aussi en base, pour l'afficher et filtrer               |
+| Nom d'un formulaire              | Ne change plus après la création                                                   | Permettre de le corriger                                          |
+| Deux éditeurs d'un formulaire    | Vérifié par l'écran juste avant l'enregistrement                                   | Le contrôler dans l'API, sans intervalle possible                 |
+| Adresse et horaires d'un centre  | Seulement le nom et la ville                                                       | Décider s'ils sont utiles au citoyen                              |
+| Redémarrage d'une borne          | Aucune commande de ce type                                                         | À étudier avec les vraies bornes                                  |
+| Détail des bornes en supervision | Ni latence réseau, ni état précis de la session                                    | Les ajouter, sans donnée du citoyen                               |
+| Écran « hors service »           | Il renvoie à l'accueil du centre                                                   | Décider d'un numéro d'assistance et d'une liste de bornes proches |
+| Évolution des chiffres           | Une seule période à la fois                                                        | Comparer à la période précédente, si c'est utile                  |
 
 En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qui fonctionne.
 
@@ -187,3 +188,18 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 - **Tailles de texte** : agrandies sur la borne, où 12 à 14 px se lisent mal debout.
 - **Polices et icônes** : servies par CitiPod et non par Google. La borne n'en dépend pas, et la
   politique de sécurité des pages interdit les ressources extérieures.
+
+## Comportement de la supervision et de la maintenance
+
+- **Chacun voit sa part.** Le technicien : les bornes et les services de la plateforme. L'administrateur
+  d'agence et le superviseur : l'activité et les statistiques de leur périmètre. Le super administrateur :
+  tout, en nombres seulement, sans accès aux dossiers.
+- **Rafraîchissement** : toutes les 15 secondes, et chaque minute pour les statistiques.
+- **À vérifier** : la page dit quoi réparer, par exemple « Scanner : en panne ». Une borne en maintenance
+  ne signale rien.
+- **Statistiques** : un an au plus. Au-delà de 62 jours, le graphique passe d'une colonne par jour à une
+  colonne par semaine. Les mêmes chiffres se lisent dans un tableau.
+- **Mise en maintenance** : la borne est prévenue aussitôt et affiche « Borne en maintenance ». Une session
+  en cours va à son terme ; aucune nouvelle ne s'ouvre.
+- **Fin de maintenance** : la borne revient seule à l'accueil. Dans le back-office, elle repasse en ligne en
+  une dizaine de secondes.

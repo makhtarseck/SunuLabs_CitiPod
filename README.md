@@ -4,12 +4,13 @@ Guichet administratif à distance pour le Sénégal. Depuis une borne, un citoye
 démarche en visio avec un opérateur distant. Ils partagent un formulaire en temps réel, et
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
-**État actuel : backend terminé, écrans commencés.** L'API couvre une démarche complète : file d'attente,
+**État actuel : backend et écrans terminés, avec des périphériques simulés.** L'API couvre une démarche complète : file d'attente,
 visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques, l'OCR,
 la voix et l'administration destinataire sont simulés. Côté écrans, un citoyen fait sa
 démarche avec un opérateur, du choix du service au récépissé imprimé puis à la remise du
 document, et l'administration traite le dossier dans le back-office, où se règlent aussi services,
-formulaires, comptes et bornes.
+formulaires, comptes et bornes. Une page de supervision montre l'état des bornes et des services,
+l'activité et les statistiques.
 Détail dans [Avancement](docs/avancement.md).
 
 ## Prérequis

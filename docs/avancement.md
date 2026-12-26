@@ -50,8 +50,8 @@ Situation au 26 décembre 2026.
 | E3 Formulaire partagé          | Mergé                | #13      |
 | E5 Back-office : dossiers      | Mergé                | #14      |
 | E5 Back-office : réglages      | Mergé                | #15      |
-| E4 Périphériques et extraction | Terminé, PR à ouvrir | à ouvrir |
-| E6 Supervision                 | À faire              |          |
+| E4 Périphériques et extraction | Mergé                | #16      |
+| E6 Supervision                 | Terminé, PR à ouvrir | à ouvrir |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -120,16 +120,22 @@ borne. Il fait lire une pièce numérisée et peut activer la voix : ce qui est 
 par une personne. Il imprime le récépissé, et remet le document délivré lors d'une autre visite après avoir
 vérifié l'identité.
 
+**E6 Supervision.** Le technicien voit d'un coup d'œil les bornes en difficulté, ce qu'il faut réparer et
+les services de la plateforme en panne. Les administrations suivent leur activité et leurs statistiques, par
+période et par service. Une borne mise en maintenance l'affiche aussitôt et n'ouvre plus de session.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Le 26 décembre 2026. Les contrôles marqués E2, E3, E5 ou B9 n'ont pas été relancés en entier pour le lot E4.
+Le 26 décembre 2026. Les contrôles marqués E2, E3, E4, E5 ou B9 n'ont pas été relancés en entier pour le lot E6.
 
 | Contrôle                                                          | Lot | Résultat     |
 | ----------------------------------------------------------------- | --- | ------------ |
-| Format, lint, types et tests unitaires                            | E4  | Réussi       |
-| Tests d'intégration avec PostgreSQL                               | E4  | 138 sur 138  |
+| Format, lint, types et tests unitaires                            | E6  | Réussi       |
+| Tests d'intégration avec PostgreSQL                               | E6  | 139 sur 139  |
+| Supervision par rôle, statistiques, maintenance d'une borne       | E6  | Réussies     |
+| Accessibilité des écrans E6 (contrôle automatique)                | E6  | Aucun défaut |
 | Photo, lecture, voix, impression, puis remise à une autre visite  | E4  | Réussis      |
 | Lecture et voix en panne, coupure pendant une demande de photo    | E4  | Réussies     |
 | Accessibilité des écrans E4 (contrôle automatique)                | E4  | Aucun défaut |
@@ -155,7 +161,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 
 ## Ce qui reste à faire
 
-- **Écrans métier**, lot E6, puis les écarts notés dans [Écrans](ecrans.md).
+- **Écarts côté backend**, relevés pendant les écrans et notés dans [Écrans](ecrans.md).
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.

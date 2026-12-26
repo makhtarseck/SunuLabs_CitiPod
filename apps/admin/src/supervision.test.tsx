@@ -209,6 +209,9 @@ describe('statistiques', () => {
     fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-12-27' } });
     expect(await screen.findByText(/date de début/)).toBeTruthy();
     expect(asked.some((path) => path.includes('from=2026-12-27'))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2024-01-01' } });
+    expect(await screen.findByText(/un an au plus/)).toBeTruthy();
+    expect(asked.some((path) => path.includes('from=2024'))).toBe(false);
   });
 
   it('donne les chiffres du graphique au clavier et dans un tableau', async () => {

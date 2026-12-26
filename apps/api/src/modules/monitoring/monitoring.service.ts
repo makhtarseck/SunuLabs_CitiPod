@@ -1,4 +1,4 @@
-import { type PlatformService, TERMINAL_ISSUES } from '@citipod/shared';
+import { type PlatformService, STATISTICS_MAX_DAYS, TERMINAL_ISSUES } from '@citipod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { Prisma } from '#prisma/client.js';
@@ -14,7 +14,6 @@ import { issuesOf } from './terminal-health.js';
 
 const CHECK_TIMEOUT_MS = 3_000;
 const DAY_MS = 24 * 3_600_000;
-const MAX_DAYS = 366;
 
 const day = z.iso.date();
 export const statisticsQuery = z.object({
@@ -31,7 +30,7 @@ export const statisticsSchema = statisticsQuery
     return { ...rest, from: first, to: last };
   })
   .refine(({ from, to }) => from <= to, { path: ['from'], message: 'doit précéder la fin' })
-  .refine(({ from, to }) => (Date.parse(to) - Date.parse(from)) / DAY_MS < MAX_DAYS, {
+  .refine(({ from, to }) => (Date.parse(to) - Date.parse(from)) / DAY_MS < STATISTICS_MAX_DAYS, {
     path: ['from'],
     message: 'un an au plus',
   });

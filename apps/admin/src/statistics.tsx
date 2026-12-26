@@ -1,4 +1,9 @@
-import { queuesSchema, type StatisticsView, statisticsViewSchema } from '@citipod/shared';
+import {
+  queuesSchema,
+  STATISTICS_MAX_DAYS,
+  type StatisticsView,
+  statisticsViewSchema,
+} from '@citipod/shared';
 import {
   type ApiClient,
   Card,
@@ -46,6 +51,14 @@ export function duration(seconds: number | null): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 }
 
+function problemOf({ from, to }: { from: string; to: string }): string | null {
+  if (!from || !to) return 'Choisissez les deux dates';
+  if (from > to) return 'Choisissez une date de début qui précède la fin';
+  if ((Date.parse(to) - Date.parse(from)) / DAY_MS >= STATISTICS_MAX_DAYS)
+    return 'Choisissez une période d’un an au plus';
+  return null;
+}
+
 // Ouvert aux trois rôles, avec la même étendue que les statistiques.
 const loadServices = (api: ApiClient, signal: AbortSignal) =>
   api.get('/v1/queues', queuesSchema, signal);
@@ -59,7 +72,7 @@ export function Statistics() {
   const isCustom = period === CUSTOM;
   const from = isCustom ? custom.from : daysAgo(Number(period) - 1);
   const to = isCustom ? custom.to : '';
-  const valid = !isCustom || (from !== '' && to !== '' && from <= to);
+  const problem = isCustom ? problemOf(custom) : null;
 
   const names = new Map(queues.data?.map((item) => [item.serviceId, item.serviceName.fr]));
   return (
@@ -106,10 +119,10 @@ export function Statistics() {
           ))}
         </SelectField>
       </div>
-      {valid ? (
-        <Figures {...{ from, to, serviceId, names }} />
+      {problem ? (
+        <Notice status="warning" title={problem} />
       ) : (
-        <Notice status="warning" title="Choisissez une date de début qui précède la fin" />
+        <Figures {...{ from, to, serviceId, names }} />
       )}
     </Card>
   );
@@ -313,7 +326,7 @@ function SessionsChart({
       </div>
       <details>
         <summary>Voir les chiffres</summary>
-        <div className="cp-table">
+        <div className="cp-table" role="region" aria-label={`${title}, en chiffres`} tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -353,7 +366,7 @@ function ByService({ view, names }: { view: StatisticsView; names: ReadonlyMap<s
   return (
     <section className="desk__form">
       <h3>Par service</h3>
-      <div className="cp-table">
+      <div className="cp-table" role="region" aria-label="Sessions par service" tabIndex={0}>
         <table>
           <thead>
             <tr>

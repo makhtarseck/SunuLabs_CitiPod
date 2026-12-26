@@ -63,6 +63,9 @@ export const fleetSchema = z.object({
 });
 export type FleetTerminal = z.infer<typeof fleetSchema>['items'][number];
 
+/** Plus longue période que les statistiques acceptent, en jours. */
+export const STATISTICS_MAX_DAYS = 366;
+
 const casesByStatus = z.array(z.object({ status: z.enum(CASE_STATUSES), count }));
 
 export const activitySchema = z.object({

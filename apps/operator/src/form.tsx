@@ -14,7 +14,6 @@ import {
   Chip,
   DocumentViewer,
   Notice,
-  TextField,
   useAction,
   useResource,
 } from '@citipod/ui';
@@ -24,10 +23,13 @@ import {
   FormFields,
   FormSummary,
   missingDocuments,
+  pendingFields,
   type SharedForm,
   shownValues,
 } from '@citipod/ui/form';
 import { useState } from 'react';
+import { CaseDesk, Delivery } from './cases.js';
+import { type Devices, Print } from './devices.js';
 
 const PATH = '/v1/operator/session';
 const FILLING: readonly SessionView['state'][] = ['FORM_ACTIVE', 'DATA_COLLECTION'];
@@ -36,7 +38,17 @@ const loadChoices = (api: ApiClient, signal: AbortSignal) =>
   api.get(`${PATH}/forms`, formChoicesSchema, signal);
 
 /** Formulaire de la session : ouverture, saisie, accord du citoyen et dépôt. */
-export function FormDesk({ session, shared }: { session: SessionView; shared: SharedForm }) {
+export function FormDesk({
+  session,
+  shared,
+  devices,
+  onChange,
+}: {
+  session: SessionView;
+  shared: SharedForm;
+  devices: Devices;
+  onChange: () => void;
+}) {
   const { form } = shared.state;
   const { state } = session;
   if (shared.error)
@@ -48,20 +60,33 @@ export function FormDesk({ session, shared }: { session: SessionView; shared: Sh
       </Notice>
     );
   if (shared.loading) return <p role="status">Chargement du formulaire…</p>;
-  if (form?.case.submittedAt)
+  const submitted = form?.case.submittedAt ? form : null;
+  if (!form || submitted || state === 'CONNECTED')
     return (
       <>
-        <Submitted form={form} />
-        <OpenForm shared={shared} title="Autre démarche" />
+        {state === 'DOCUMENT_DELIVERY' && <Delivery devices={devices} />}
+        {submitted && (
+          <Submitted form={submitted} printable={state === 'DOCUMENT_DELIVERY'} devices={devices} />
+        )}
+        {session.service ? (
+          <OpenForm
+            shared={shared}
+            title={submitted ? 'Autre démarche' : 'Démarche'}
+            started={submitted ? null : form}
+          />
+        ) : (
+          <Notice title="Aucun service choisi">
+            Précisez le besoin avec le citoyen, puis transférez la session vers le service concerné.
+          </Notice>
+        )}
+        <CaseDesk
+          session={session}
+          onChange={() => {
+            shared.reload();
+            onChange();
+          }}
+        />
       </>
-    );
-  if (!form || state === 'CONNECTED')
-    return session.service ? (
-      <OpenForm shared={shared} title="Démarche" started={form} />
-    ) : (
-      <Notice title="Aucun service choisi">
-        Précisez le besoin avec le citoyen, puis transférez la session vers le service concerné.
-      </Notice>
     );
   return <OpenedForm form={form} state={state} shared={shared} />;
 }
@@ -77,17 +102,10 @@ function OpenForm({
   started?: FormView | null;
 }) {
   const { data, error } = useResource(loadChoices);
-  const [reference, setReference] = useState('');
   const open = useAction(
     (api, templateId: string) => api.send('POST', `${PATH}/form`, { templateId }),
     reload,
   );
-  const resume = useAction(
-    (api) => api.send('POST', `${PATH}/case/resume`, { reference: reference.trim() }),
-    reload,
-  );
-  const busy = open.busy || resume.busy;
-  const failure = open.error ?? resume.error;
   return (
     <Card title={title}>
       {error && <Notice status="error" title="Formulaires non chargés" />}
@@ -96,32 +114,46 @@ function OpenForm({
         {data?.map(({ id, name }) => (
           <li key={id}>
             <strong>{name.fr}</strong>
-            <Button icon="description" disabled={busy} onClick={() => open.run(id)}>
+            <Button icon="description" disabled={open.busy} onClick={() => open.run(id)}>
               {started?.template.id === id ? 'Continuer' : 'Ouvrir'}
             </Button>
           </li>
         ))}
       </ul>
-      <form
-        className="transfer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          resume.run();
-        }}
-      >
-        <TextField
-          label="Reprendre un dossier sauvegardé"
-          placeholder="CP-XXXX-XXXX-XXXX"
-          autoComplete="off"
-          value={reference}
-          onChange={(event) => setReference(event.target.value)}
-        />
-        <Button type="submit" variant="secondary" disabled={busy || !reference.trim()}>
-          Reprendre
-        </Button>
-      </form>
-      {failure && <Notice status="error" title={failure.message} />}
+      {open.error && <Notice status="error" title={open.error.message} />}
     </Card>
+  );
+}
+
+/** Le citoyen peut répondre à voix haute, si l'opérateur l'y autorise. */
+function Voice({ form, reload }: { form: FormView; reload: () => void }) {
+  const { voiceEnabled: enabled } = form;
+  const change = useAction(
+    (api) => api.send('PUT', `${PATH}/form/voice`, { enabled: !enabled }),
+    reload,
+  );
+  return (
+    <>
+      <div className="desk__guest control" data-mine={enabled}>
+        <span>
+          <strong>{enabled ? 'Saisie vocale activée' : 'Saisie vocale coupée'}</strong>{' '}
+          {!enabled
+            ? 'le citoyen peut aussi répondre à voix haute'
+            : form.holder === 'CITIZEN'
+              ? 'un bouton « Parler » s’affiche sur la borne'
+              : 'possible dès que le citoyen a la main'}
+        </span>
+        <Button
+          variant="secondary"
+          icon={enabled ? 'mic_off' : 'mic'}
+          disabled={change.busy}
+          onClick={() => change.run()}
+        >
+          {enabled ? 'Couper' : 'Activer'}
+        </Button>
+      </div>
+      {change.error && <Notice status="error" title={change.error.message} />}
+    </>
   );
 }
 
@@ -180,6 +212,7 @@ function OpenedForm({
           </Button>
         </div>
       )}
+      {filling && <Voice form={form} reload={reload} />}
       {problem && (
         <Notice
           status="warning"
@@ -248,6 +281,7 @@ function Missing({ shared: { state } }: { shared: SharedForm }) {
       type === 'confirmation' ? `${label.fr} (à cocher par le citoyen)` : label.fr,
     ),
     ...missingDocuments(form).map(({ label }) => localize(label, 'fr')),
+    ...pendingFields(form).map(({ field }) => `${field.label.fr} (à confirmer)`),
   ];
   if (names.length === 0) return <Notice status="success" title="Tout est rempli" />;
   return (
@@ -296,7 +330,15 @@ function Submission({
   );
 }
 
-function Submitted({ form }: { form: FormView }) {
+function Submitted({
+  form,
+  printable,
+  devices,
+}: {
+  form: FormView;
+  printable: boolean;
+  devices: Devices;
+}) {
   const [viewing, setViewing] = useState(false);
   return (
     <Card
@@ -311,6 +353,7 @@ function Submitted({ form }: { form: FormView }) {
           Voir le récépissé
         </Button>
       </div>
+      {printable && <Print devices={devices} label="Imprimer le récépissé" document="receipt" />}
       {viewing && (
         <DocumentViewer
           title="Récépissé"

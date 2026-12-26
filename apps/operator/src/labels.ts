@@ -1,4 +1,5 @@
 import type { CommandStatus, SessionView } from '@citipod/shared';
+import type { IconName } from '@citipod/ui';
 import type { CallLabels } from '@citipod/ui/video';
 
 export const LANGUAGES: Record<string, string> = { fr: 'Français', wo: 'Wolof', en: 'Anglais' };
@@ -42,14 +43,27 @@ export const placeOf = ({ terminal: { center } }: Pick<SessionView, 'terminal'>)
   center.city ? `${center.name} – ${center.city}` : center.name;
 
 export const COMMANDS: Record<CommandStatus, string> = {
-  AWAITING_CONSENT: 'Attend l’accord du citoyen',
+  AWAITING_CONSENT: 'Le citoyen doit accepter la photo',
   PENDING: 'Envoyé à la borne',
   RECEIVED: 'Reçu par la borne',
   ACCEPTED: 'Accepté',
-  RUNNING: 'Numérisation…',
+  RUNNING: 'En cours…',
   COMPLETED: 'Terminé',
-  DEVICE_UNAVAILABLE: 'Scanner indisponible',
-  REFUSED: 'Refusé',
-  FAILED: 'La numérisation a échoué',
+  DEVICE_UNAVAILABLE: 'Le périphérique ne répond pas',
+  REFUSED: 'Refusé par la borne',
+  FAILED: 'Le périphérique a échoué, réessayez',
   EXPIRED: 'Pas de réponse à temps',
+};
+
+/** Ce que le citoyen doit faire pendant ce temps. */
+export const WAITING_FOR: Record<string, string> = {
+  scan: 'Demandez au citoyen de poser le document sur le scanner.',
+  capture: 'Demandez au citoyen de regarder la caméra.',
+  print: 'Les feuilles sortent sur la borne.',
+};
+
+export const DEVICES: Record<string, { name: string; icon: IconName }> = {
+  SCANNER: { name: 'Scanner', icon: 'scanner' },
+  CAMERA: { name: 'Caméra', icon: 'photo_camera' },
+  PRINTER: { name: 'Imprimante', icon: 'print' },
 };

@@ -8,6 +8,8 @@ import {
   visibleFields,
 } from '@citipod/shared';
 import { type FocusEvent, Fragment, type ReactNode, useState } from 'react';
+import { Button } from '../button.js';
+import { Chip, Notice } from '../feedback.js';
 import { Check, Field, FieldGroup, SelectField, TextField } from '../field.js';
 import { shownValues } from './form-store.js';
 import {
@@ -15,6 +17,7 @@ import {
   type DateInput,
   type FormContent,
   fromInput,
+  pendingFields,
   toInput,
   valuesOf,
 } from './input.js';
@@ -34,6 +37,19 @@ export interface FormLabels {
   city: string;
   region: string;
   provided: string;
+  /** Réponses lues sur une pièce ou entendues. */
+  pending: {
+    title: string;
+    hint: string;
+    /** Confirme d'un coup celles dont le moteur est sûr. */
+    confirmSure: string;
+    confirm: string;
+    read: string;
+    heard: string;
+    uncertain: string;
+    unconfirmed: string;
+    failed: string;
+  };
   /** Message pour chaque refus de `parseFieldValue`. */
   errors: { invalid: string } & Partial<Record<string, string>>;
 }
@@ -43,18 +59,39 @@ const MAX_RADIOS = 4;
 
 /** Champs modifiables. Les fichiers ne se saisissent pas : ils sont avec les pièces. */
 export function FormFields({
-  shared: { state, store },
+  shared: { state, store, confirm },
   labels,
+  tools,
 }: {
   shared: SharedForm;
   labels: FormLabels;
+  /** Autre façon de remplir un champ, sous celui-ci. */
+  tools?: (field: FormField) => ReactNode;
 }) {
   const { form, drafts } = state;
   if (!form) return null;
+  // Une réponse en cours de correction n'est plus à confirmer.
+  const pending = new Map(
+    pendingFields(form)
+      .filter(({ field: { key } }) => !drafts[key] || drafts[key].saved)
+      .map(({ field: { key }, uncertain }) => [key, uncertain]),
+  );
+  const sure = [...pending].filter(([, uncertain]) => !uncertain).map(([key]) => key);
   const values = shownValues(state);
   const visible = new Set(visibleFields(form.definition, values).map(({ key }) => key));
   return (
     <div className="cp-form">
+      {pending.size > 0 && (
+        <Notice status="warning" title={labels.pending.title}>
+          <p>{labels.pending.hint}</p>
+          {sure.length > 1 && (
+            <Button icon="check" disabled={confirm.busy} onClick={() => confirm.run(sure)}>
+              {labels.pending.confirmSure}
+            </Button>
+          )}
+        </Notice>
+      )}
+      {confirm.error && <Notice status="error" title={labels.pending.failed} />}
       {form.definition.sections.map((section) => {
         const fields = section.fields.filter(
           ({ key, type }) => visible.has(key) && !isFileField(type),
@@ -85,6 +122,28 @@ export function FormFields({
                       input={draft ? draft.input : toInput(field, values[field.key])}
                       onInput={(input) => store.input(field, input)}
                     />
+                    {pending.has(field.key) && (
+                      <div className="cp-pending" data-uncertain={pending.get(field.key)}>
+                        <span>
+                          {form.values[field.key]?.source === 'VOICE'
+                            ? labels.pending.heard
+                            : labels.pending.read}
+                          {pending.get(field.key) && (
+                            <strong>{` ${labels.pending.uncertain}`}</strong>
+                          )}
+                        </span>
+                        <Button
+                          variant="secondary"
+                          icon="check"
+                          disabled={confirm.busy}
+                          aria-label={`${labels.pending.confirm} : ${localize(field.label, labels.language)}`}
+                          onClick={() => confirm.run([field.key])}
+                        >
+                          {labels.pending.confirm}
+                        </Button>
+                      </div>
+                    )}
+                    {tools?.(field)}
                   </div>
                 );
               })}
@@ -405,6 +464,7 @@ export function FormSummary({ form, labels }: { form: FormContent; labels: FormL
   const values = valuesOf(form);
   const visible = new Set(visibleFields(form.definition, values).map(({ key }) => key));
   const missing = new Set(missingFields(form.definition, values));
+  const pending = new Set(pendingFields(form).map(({ field }) => field.key));
   return (
     <div className="cp-form">
       {form.definition.sections.map((section) => {
@@ -422,6 +482,12 @@ export function FormSummary({ form, labels }: { form: FormContent; labels: FormL
                     <dt>{localize(field.label, labels.language)}</dt>
                     <dd data-missing={missing.has(field.key) || undefined}>
                       {value ?? (missing.has(field.key) ? labels.empty : '–')}
+                      {pending.has(field.key) && (
+                        <>
+                          {' '}
+                          <Chip status="warning">{labels.pending.unconfirmed}</Chip>
+                        </>
+                      )}
                     </dd>
                   </Fragment>
                 );

@@ -335,6 +335,41 @@ html {
   color: var(--cp-error);
 }
 
+.kiosk__consent {
+  display: grid;
+  gap: 1rem;
+  border-color: var(--cp-gold);
+}
+
+.kiosk__consent h2:focus {
+  outline: none;
+}
+
+.kiosk__consent .kiosk__mark {
+  justify-self: center;
+}
+
+.kiosk__voice {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--cp-success-soft);
+  border-radius: var(--cp-radius-lg);
+}
+
+.kiosk__voice p {
+  font-size: var(--cp-text-xs);
+}
+
+.kiosk__speak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+
 @media (orientation: landscape) {
   html {
     font-size: clamp(16px, 1.3vw, 24px);

@@ -1,6 +1,7 @@
 import { Button, Icon, Notice, useAction } from '@citipod/ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '../layout.js';
 
 /** Assez long pour être lu, et bien plus court que le délai laissé par l'API. */
 const GOODBYE_MS = 8_000;
@@ -28,6 +29,19 @@ export function Goodbye({ onChange }: Props) {
       <Button size="large" disabled={busy} onClick={() => run()}>
         {t('goodbye.done')}
       </Button>
+    </div>
+  );
+}
+
+/** Un technicien a mis la borne en maintenance. L'écran disparaît seul à la remise en service. */
+export function OutOfService() {
+  const { t } = useTranslation();
+  return (
+    <div className="kiosk__center">
+      <Icon name="build" className="kiosk__mark kiosk__mark--stopped" />
+      <h1>{t('maintenance.title')}</h1>
+      <p>{t('maintenance.hint')}</p>
+      <LanguageSwitcher />
     </div>
   );
 }

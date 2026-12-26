@@ -123,6 +123,10 @@
     "title": "Borne momentanément indisponible",
     "hint": "Elle se reconnecte toute seule. Merci de patienter."
   },
+  "maintenance": {
+    "title": "Borne en maintenance",
+    "hint": "Elle n’accepte pas de demande pour le moment. Adressez-vous à l’accueil du centre."
+  },
   "errors": {
     "network": "Le service ne répond pas. Réessayez dans un instant.",
     "closed": "Ce service n’est pas disponible pour le moment."

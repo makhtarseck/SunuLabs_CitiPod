@@ -306,6 +306,10 @@ html {
   color: var(--cp-success);
 }
 
+.kiosk__mark--stopped {
+  color: var(--cp-warning);
+}
+
 .kiosk__footer {
   display: flex;
   flex-wrap: wrap;

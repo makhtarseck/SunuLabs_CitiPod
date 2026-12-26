@@ -106,6 +106,7 @@ du schéma Prisma demande `make build` puis `make dev`.
 ## Documentation
 
 - [Avancement](docs/avancement.md) : ce qui est fait, ce qui reste, les décisions à prendre
+- [Installation pour une démo](docs/installation.md) : lancer CitiPod sur un nouveau PC, Ubuntu ou Windows
 - [Cahier de test](docs/recette.md) : vérifier à la main chaque fonctionnalité, écran par écran
 - [Architecture](docs/architecture.md) : fonctionnement détaillé et préparation de la production
 - [Écrans](docs/ecrans.md) : maquettes, lots, et écarts avec le backend à corriger ensuite

@@ -1,4 +1,11 @@
-import { type FormField, type FormView, parseFieldValue, type ParsedValue } from '@citipod/shared';
+import {
+  type FormField,
+  type FormValue,
+  type FormView,
+  parseFieldValue,
+  type ParsedValue,
+  visibleFields,
+} from '@citipod/shared';
 
 /** Date en cours de saisie. Le champ du navigateur suit la langue de la machine, pas la nôtre. */
 export interface DateInput {
@@ -15,7 +22,7 @@ export interface AddressInput {
 /** Formulaire à lire : celui d'une session, ou celui d'un dossier déposé. */
 export interface FormContent {
   definition: FormView['definition'];
-  values: Record<string, { value: unknown }>;
+  values: Record<string, Pick<FormValue, 'value'> & Partial<FormValue>>;
 }
 
 const two = (text: string) => text.padStart(2, '0');
@@ -72,6 +79,16 @@ export function fromInput(field: FormField, input: unknown): ParsedValue {
 
 export const valuesOf = (form: FormContent): Record<string, unknown> =>
   Object.fromEntries(Object.entries(form.values).map(([key, { value }]) => [key, value]));
+
+/** Réponses affichées, lues ou entendues, que personne n'a encore confirmées. */
+export function pendingFields(form: FormContent): { field: FormField; uncertain: boolean }[] {
+  return visibleFields(form.definition, valuesOf(form)).flatMap((field) => {
+    const value = form.values[field.key];
+    return value?.validationStatus === 'PENDING'
+      ? [{ field, uncertain: value.uncertain === true }]
+      : [];
+  });
+}
 
 /** Pièces obligatoires qui manquent encore. */
 export function missingDocuments({ case: { requiredDocuments, attachments } }: FormView) {

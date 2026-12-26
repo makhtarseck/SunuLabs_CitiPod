@@ -1,9 +1,8 @@
-import { commandsSchema, localize, type SessionView } from '@citipod/shared';
-import { type ApiClient, Button, Card, Icon, Notice, useAction, useResource } from '@citipod/ui';
+import { type CommandView, localize, type SessionView } from '@citipod/shared';
+import { Button, Card, Icon, Notice, useAction } from '@citipod/ui';
 import {
   expectedFiles,
   FileList,
-  FormFields,
   type FormLabels,
   FormSummary,
   type SharedForm,
@@ -11,6 +10,8 @@ import {
 } from '@citipod/ui/form';
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Acquisition, PhotoButton, PhotoConsent, targetOf } from './devices.js';
+import { Writing } from './writing.js';
 
 const PATH = '/v1/terminal/session/form';
 const FILLING: readonly SessionView['state'][] = ['FORM_ACTIVE', 'DATA_COLLECTION'];
@@ -37,6 +38,17 @@ function useFormLabels(): FormLabels {
         (typeof names)[number],
         string
       >),
+      pending: {
+        title: t('pending.title'),
+        hint: t('pending.hint'),
+        confirmSure: t('pending.confirmSure'),
+        confirm: t('pending.confirm'),
+        read: t('pending.read'),
+        heard: t('pending.heard'),
+        uncertain: t('pending.uncertain'),
+        unconfirmed: t('pending.unconfirmed'),
+        failed: t('pending.failed'),
+      },
       language: i18n.resolvedLanguage ?? 'fr',
       errors: {
         invalid: t('form.errors.invalid'),
@@ -47,7 +59,15 @@ function useFormLabels(): FormLabels {
 }
 
 /** Formulaire de la démarche : saisie, accord, puis récépissé. Vide tant que rien n'est ouvert. */
-export function FormPanel({ session }: { session: SessionView }) {
+export function FormPanel({
+  session,
+  commands,
+  onCommand,
+}: {
+  session: SessionView;
+  commands: readonly CommandView[];
+  onCommand: () => void;
+}) {
   const { t } = useTranslation();
   const shared = useSharedForm(PATH, 'CITIZEN');
   const labels = useFormLabels();
@@ -57,6 +77,17 @@ export function FormPanel({ session }: { session: SessionView }) {
   if (form.case.submittedAt) return <Receipt session={session} shared={shared} />;
 
   const files = expectedFiles(form, labels.language);
+  const asked = commands.find(({ status }) => status === 'AWAITING_CONSENT');
+  if (asked && FILLING.includes(state))
+    return (
+      <PhotoConsent
+        key={asked.id}
+        command={asked}
+        file={targetOf(asked, files)}
+        procedure={localize(form.template.name, labels.language)}
+        onChange={onCommand}
+      />
+    );
   const documents = files.length > 0 && (
     <Card title={t('files.title')}>
       <FileList
@@ -66,7 +97,9 @@ export function FormPanel({ session }: { session: SessionView }) {
           missing: t('files.missing'),
           optional: t('documents.optional'),
         }}
-      />
+      >
+        {(file) => <PhotoButton file={file} />}
+      </FileList>
     </Card>
   );
   const saved = form.case.savedAt && (
@@ -80,7 +113,7 @@ export function FormPanel({ session }: { session: SessionView }) {
   const writing = FILLING.includes(state) && form.holder === 'CITIZEN';
   return (
     <>
-      <Scanning files={files} />
+      <Acquisition commands={commands} files={files} />
       {saved}
       <Card title={localize(form.template.name, labels.language)}>
         {!writing && (
@@ -95,7 +128,7 @@ export function FormPanel({ session }: { session: SessionView }) {
         {writing ? (
           <>
             <p>{t('form.hint')}</p>
-            <FormFields shared={shared} labels={labels} />
+            <Writing shared={shared} labels={labels} />
           </>
         ) : (
           <FormSummary form={form} labels={labels} />
@@ -159,28 +192,6 @@ function Agreement({
         />
       )}
     </>
-  );
-}
-
-const loadCommands = (api: ApiClient, signal: AbortSignal) =>
-  api.get('/v1/terminal/session/commands', commandsSchema, signal);
-const SIGNALS = ['command.changed'] as const;
-const WAITING = ['PENDING', 'RECEIVED', 'ACCEPTED', 'RUNNING'];
-
-/** Dit au citoyen quoi poser sur le scanner. */
-function Scanning({ files }: { files: ReturnType<typeof expectedFiles> }) {
-  const { t } = useTranslation();
-  const { data } = useResource(loadCommands, SIGNALS);
-  const command = data?.find(
-    ({ operation, status }) => operation === 'scan' && WAITING.includes(status),
-  );
-  if (!command) return null;
-  const { target } = command.parameters;
-  const file = files.find(({ kind, code }) => kind === target?.kind && code === target.code);
-  return (
-    <Notice status="warning" title={t('files.scanning')}>
-      {file?.label}
-    </Notice>
   );
 }
 

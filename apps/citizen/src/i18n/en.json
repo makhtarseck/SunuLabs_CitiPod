@@ -101,7 +101,7 @@
     "stay": "Continue the call",
     "leave": "End",
     "askOperator": "Ask the operator to end the session",
-    "submitted": "Your application has been sent. The operator will end the session with you."
+    "submitted": "Your request is recorded. The operator will end the session with you."
   },
   "goodbye": {
     "title": "Thank you, see you soon",
@@ -158,7 +158,7 @@
   "files": {
     "title": "Your documents",
     "provided": "Received",
-    "missing": "To scan with the operator",
+    "missing": "To provide with the operator",
     "scanning": "Place your document on the scanner"
   },
   "agreement": {
@@ -179,5 +179,59 @@
     "administration": "Administration",
     "date": "Sent on",
     "end": "The operator will end the session. Your information will be cleared from the screen."
+  },
+  "pending": {
+    "title": "Some answers were filled in for you",
+    "hint": "Read them again. Correct them, or say they are right.",
+    "confirmSure": "The reliable answers are right",
+    "confirm": "This is right",
+    "read": "Read from your document.",
+    "heard": "Heard.",
+    "uncertain": "Please check.",
+    "unconfirmed": "to confirm",
+    "failed": "This answer has just changed. Read it again."
+  },
+  "photo": {
+    "title": "The operator is asking to take your photo",
+    "purpose": "It is only used for your application: {{procedure}}.",
+    "kiosk": "It is not kept on this kiosk.",
+    "again": "You can look at it and ask to take it again.",
+    "accept": "I accept the photo",
+    "refuse": "I refuse",
+    "expired": "This request no longer needs an answer. The operator can ask again.",
+    "taking": "Look at the camera and stay still",
+    "view": "See my photo"
+  },
+  "voice": {
+    "title": "Answer out loud",
+    "hint": "Touch “Speak” below a question, then answer.",
+    "hintAll": "Touch “Speak” below a question, or give several details at once.",
+    "privacy": "Your voice is not recorded.",
+    "all": "Say everything at once",
+    "speak": "Speak",
+    "done": "I have finished speaking",
+    "asking": "Listen to the question…",
+    "listening": "I am listening…",
+    "sending": "One moment…",
+    "heard": "Understood: {{text}}",
+    "simulated": "Demonstration: the suggested answer is made up.",
+    "notUnderstood": "I did not understand. Try again, or write your answer.",
+    "unavailable": "Voice is not responding. Write your answer.",
+    "microphone": "The microphone is not responding. Write your answer.",
+    "changed": "Voice input has just been turned off. Write your answer."
+  },
+  "print": {
+    "running": "Printing…",
+    "done": "It is printed. Take your sheets before you leave.",
+    "failed": "Printing did not work. The operator will help you."
+  },
+  "delivery": {
+    "title": "Your document is ready",
+    "hint": "Check that it is in your name. The operator prints it for you.",
+    "read": "Read my document"
+  },
+  "viewer": {
+    "close": "Close",
+    "loading": "Loading…"
   }
 }

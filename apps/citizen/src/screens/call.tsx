@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Steps } from '../layout.js';
 import { Requirements } from './browse.js';
+import { Delivery, Printing, useCommands } from './devices.js';
 import { FormPanel } from './form.js';
 import type { SessionScreenProps } from './waiting.js';
 
@@ -66,16 +67,8 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
           onEnd={() => setLeaving(true)}
         />
         <div className="kiosk__panel">
-          {session.state === 'CONNECTED' && (
-            <>
-              <Card title={t('call.guideTitle')}>
-                <p>{t('call.guide')}</p>
-              </Card>
-              {service && <Requirements service={service} />}
-            </>
-          )}
           {/* Après une coupure, quelqu'un d'autre a pu s'installer : rien ne reste affiché. */}
-          {isAssisted(session.state) && <FormPanel session={session} />}
+          {isAssisted(session.state) && <Assistance session={session} service={service} />}
         </div>
       </div>
       {leaving && (
@@ -104,6 +97,32 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
           )}
         </Dialog>
       )}
+    </>
+  );
+}
+
+/** Ce qui se fait avec l'opérateur : la démarche, les périphériques, la remise. */
+function Assistance({ session, service }: Pick<SessionScreenProps, 'session' | 'service'>) {
+  const { t } = useTranslation();
+  const { commands, reload } = useCommands();
+  const { state } = session;
+  return (
+    <>
+      {state === 'CONNECTED' && (
+        <>
+          <Card title={t('call.guideTitle')}>
+            <p>{t('call.guide')}</p>
+          </Card>
+          {service && <Requirements service={service} />}
+        </>
+      )}
+      {state === 'DOCUMENT_DELIVERY' && (
+        <>
+          <Printing commands={commands} />
+          <Delivery />
+        </>
+      )}
+      <FormPanel session={session} commands={commands} onCommand={reload} />
     </>
   );
 }

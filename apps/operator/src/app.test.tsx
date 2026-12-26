@@ -1,5 +1,6 @@
 import {
   formDefinitionSchema,
+  type FormValue,
   type FormView,
   type OperatorStatus,
   type Role,
@@ -60,6 +61,14 @@ const service = (n: number, name: string) => ({
   requiredDocuments: [{ code: 'cni', label: 'Pièce d’identité', mandatory: true }],
 });
 
+const typed = (value: unknown, extra: Partial<FormValue> = {}): FormValue => ({
+  value,
+  revision: 1,
+  source: 'CITIZEN',
+  validationStatus: 'CONFIRMED',
+  uncertain: false,
+  ...extra,
+});
 const formIn = (extra: Partial<FormView> = {}): FormView => ({
   id: uuid(9),
   revision: 3,
@@ -79,7 +88,8 @@ const formIn = (extra: Partial<FormView> = {}): FormView => ({
       },
     ],
   }),
-  values: { birth: { value: '1990-05-12', revision: 1 } },
+  voiceEnabled: false,
+  values: { birth: typed('1990-05-12') },
   case: {
     reference: 'CP-AAAA-BBBB-CCCC',
     status: 'DRAFT',
@@ -135,6 +145,8 @@ beforeEach(() => {
       agentConnected: true,
       peripherals: [
         { id: uuid(5), type: 'SCANNER', label: 'Scanner', status: 'READY', operation: 'scan' },
+        { id: uuid(6), type: 'CAMERA', label: 'Caméra', status: 'READY', operation: 'capture' },
+        { id: uuid(7), type: 'PRINTER', label: 'Imprimante', status: 'READY', operation: 'print' },
       ],
     },
     '/v1/queues': [
@@ -306,13 +318,53 @@ describe('dossier', () => {
     await expectCalls(`POST /v1/operator/session/form {"templateId":"${uuid(9)}"}`);
   });
 
-  it('reprend un dossier sauvegardé', async () => {
+  const LOOKUP = 'POST /v1/operator/session/case/lookup {"reference":"cp-aaaa-bbbb-cccc"}';
+  const lookUp = async (status: string, serviceId = uuid(4)) => {
+    answers['/v1/operator/session/case/lookup'] = {
+      reference: 'CP-AAAA-BBBB-CCCC',
+      status,
+      statusNote: status === 'REJECTED' ? 'Pièce périmée' : null,
+      submittedAt: NOW,
+      service: { id: serviceId, name: { fr: 'Extrait' } },
+    };
     during('CONNECTED', null);
-    fireEvent.change(await screen.findByLabelText('Reprendre un dossier sauvegardé'), {
+    fireEvent.change(await screen.findByLabelText('Numéro de dossier'), {
       target: { value: ' cp-aaaa-bbbb-cccc ' },
     });
-    await click('Reprendre');
-    await expectCalls('POST /v1/operator/session/case/resume {"reference":"cp-aaaa-bbbb-cccc"}');
+    await click('Rechercher');
+  };
+
+  it('reprend un dossier sauvegardé', async () => {
+    await lookUp('AWAITING_DOCUMENTS');
+    await click('Reprendre ce dossier');
+    await expectCalls(
+      LOOKUP,
+      'POST /v1/operator/session/case/resume {"reference":"CP-AAAA-BBBB-CCCC"}',
+    );
+  });
+
+  it('remet un document seulement après avoir vérifié l’identité', async () => {
+    await lookUp('DOCUMENT_AVAILABLE');
+    const deliver = await screen.findByRole('button', { name: 'Remettre le document' });
+    expect((deliver as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(deliver);
+    await expectCalls(
+      LOOKUP,
+      'POST /v1/operator/session/case/deliver {"reference":"CP-AAAA-BBBB-CCCC","identityVerified":true}',
+    );
+  });
+
+  it('dit où en est un dossier, sans action quand il n’y en a pas', async () => {
+    await lookUp('REJECTED');
+    expect(await screen.findByText('Pièce périmée')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Reprendre|Remettre/ })).toBeNull();
+  });
+
+  it('renvoie vers le bon service', async () => {
+    await lookUp('DOCUMENT_AVAILABLE', uuid(5));
+    expect(await screen.findByText('Dossier d’un autre service')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remettre le document' })).toBeNull();
   });
 
   it('suit la saisie du citoyen, dit ce qui manque, et prend la main', async () => {
@@ -361,6 +413,127 @@ describe('dossier', () => {
     await click('Numériser');
     await expectCalls(
       `POST /v1/operator/session/commands {"peripheralId":"${uuid(5)}","request":{"operation":"scan","parameters":{"target":{"kind":"SUPPORTING","code":"cni"}}}}`,
+    );
+  });
+
+  const command = (operation: string, status: string, parameters: object, errorCode?: string) => ({
+    id: uuid(1),
+    operation,
+    status,
+    errorCode: errorCode ?? null,
+    parameters,
+  });
+  const enabled = async (name: string) => {
+    const button = (await screen.findByRole('button', { name })) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+  };
+
+  it('demande une photo, et dit quand le citoyen refuse', async () => {
+    const definition = formDefinitionSchema.parse({
+      sections: [
+        {
+          key: 'main',
+          title: { fr: 'Demandeur' },
+          fields: [{ key: 'portrait', type: 'photo', label: { fr: 'Portrait' }, required: true }],
+        },
+      ],
+    });
+    const target = { kind: 'FIELD', code: 'portrait' };
+    answers['/v1/operator/session/commands'] = [
+      command('capture', 'REFUSED', { target }, 'CITIZEN_REFUSED'),
+    ];
+    during('DATA_COLLECTION', { definition, values: {} });
+    expect(await screen.findByText('Le citoyen a refusé la photo')).toBeTruthy();
+    await enabled('Prendre la photo');
+    await expectCalls(
+      `POST /v1/operator/session/commands {"peripheralId":"${uuid(6)}","request":{"operation":"capture","parameters":{"target":{"kind":"FIELD","code":"portrait"}}}}`,
+    );
+  });
+
+  it('n’envoie pas deux commandes au même périphérique', async () => {
+    const target = { kind: 'SUPPORTING', code: 'cni' };
+    answers['/v1/operator/session/commands'] = [command('scan', 'RUNNING', { target })];
+    during('DATA_COLLECTION');
+    await screen.findByText('Demandez au citoyen de poser le document sur le scanner.');
+    const scan = screen.getByRole('button', { name: 'Numériser' }) as HTMLButtonElement;
+    expect(scan.disabled).toBe(true);
+  });
+
+  it('fait lire une pièce, et montre ce qui n’a pas été retenu', async () => {
+    const definition = formDefinitionSchema.parse({
+      sections: [
+        {
+          key: 'main',
+          title: { fr: 'Demandeur' },
+          fields: ['name', 'birth'].map((key) => ({
+            key,
+            type: key === 'name' ? 'text' : 'date',
+            label: { fr: key === 'name' ? 'Nom' : 'Naissance' },
+            prefill: [{ source: 'IDENTITY_DOCUMENT', name: key }],
+          })),
+        },
+      ],
+    });
+    const attachments = [
+      {
+        id: uuid(8),
+        kind: 'SUPPORTING' as const,
+        code: 'cni',
+        contentType: 'application/pdf',
+        sizeBytes: 10,
+        createdAt: NOW,
+      },
+    ];
+    const form = { definition, case: { ...base, attachments } };
+    answers['/v1/operator/session/form/extract'] = {
+      form: formIn({
+        ...form,
+        revision: 4,
+        values: {
+          name: typed('Exemple', { source: 'IDENTITY_DOCUMENT', validationStatus: 'PENDING' }),
+          birth: typed('1990-05-12'),
+        },
+      }),
+      simulated: true,
+      results: [
+        { name: 'lastName', field: 'name', outcome: 'FILLED' },
+        { name: 'birthDate', field: 'birth', outcome: 'KEPT', proposed: '2000-01-01' },
+      ],
+    };
+    during('DATA_COLLECTION', form);
+    await click('Lire');
+    const choice = await screen.findByLabelText('Type de pièce');
+    expect(choice.querySelectorAll('option')).toHaveLength(4);
+    await click('Lire la pièce');
+    expect(await screen.findByText('1 réponse à confirmer dans le formulaire')).toBeTruthy();
+    expect(screen.getByText('Lecture de démonstration')).toBeTruthy();
+    expect(
+      screen.getByText('Naissance : réponse gardée, la pièce indique « 1 janvier 2000 »'),
+    ).toBeTruthy();
+    expect(screen.getByText('Nom (à confirmer)')).toBeTruthy();
+    await expectCalls(
+      `POST /v1/operator/session/form/extract {"attachmentId":"${uuid(8)}","documentType":"NATIONAL_ID"}`,
+    );
+  });
+
+  it('active la saisie vocale', async () => {
+    during('DATA_COLLECTION');
+    await click('Activer');
+    await expectCalls('PUT /v1/operator/session/form/voice {"enabled":true}');
+  });
+
+  it('imprime le récépissé, et suit l’impression', async () => {
+    answers['/v1/operator/session/documents'] = [];
+    answers['/v1/operator/session/commands'] = [
+      command('print', 'COMPLETED', { document: 'receipt', copies: 1 }),
+    ];
+    during('DOCUMENT_DELIVERY', { case: { ...base, status: 'SUBMITTED', submittedAt: NOW } });
+    expect(await screen.findByText('Imprimé')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Exemplaires'), { target: { value: '2' } });
+    await enabled('Imprimer le récépissé');
+    await expectCalls(
+      `POST /v1/operator/session/commands {"peripheralId":"${uuid(7)}","request":{"operation":"print","parameters":{"document":"receipt","copies":2}}}`,
     );
   });
 

@@ -1,97 +1,61 @@
-import {
-  type CommandView,
-  commandsSchema,
-  type FormView,
-  peripheralsSchema,
-  type SessionView,
-} from '@citipod/shared';
-import {
-  type ApiClient,
-  Button,
-  Card,
-  Chip,
-  DocumentViewer,
-  Notice,
-  useAction,
-  useInterval,
-  useResource,
-} from '@citipod/ui';
-import { type ExpectedFile, expectedFiles, FileList } from '@citipod/ui/form';
+import type { FormView, SessionView } from '@citipod/shared';
+import { type ApiClient, Button, Card, DocumentViewer, Notice, useAction } from '@citipod/ui';
+import { type ExpectedFile, expectedFiles, FileList, type SharedForm } from '@citipod/ui/form';
 import { useState } from 'react';
-import { COMMANDS } from './labels.js';
+import { CommandNotice, type Devices } from './devices.js';
+import { ReadDialog, readableTypes } from './read-document.js';
 
 const PATH = '/v1/operator/session';
-const SIGNALS = ['command.changed'] as const;
-/** L'état d'un périphérique n'est pas signalé : il se relit. */
-const REFRESH_MS = 10_000;
 const EDITABLE: readonly SessionView['state'][] = ['FORM_ACTIVE', 'DATA_COLLECTION'];
-const RUNNING: readonly CommandView['status'][] = ['PENDING', 'RECEIVED', 'ACCEPTED', 'RUNNING'];
-
-const loadPeripherals = (api: ApiClient, signal: AbortSignal) =>
-  api.get(`${PATH}/peripherals`, peripheralsSchema, signal);
-const loadCommands = (api: ApiClient, signal: AbortSignal) =>
-  api.get(`${PATH}/commands`, commandsSchema, signal);
 
 const FILES = { provided: 'Reçue', missing: 'Obligatoire', optional: 'Facultative' };
 
-/** Pièces du dossier, numérisées sur la borne à la demande de l'opérateur. */
+/** Pièces du dossier : numérisées ou photographiées sur la borne, à la demande de l'opérateur. */
 export function DocumentDesk({
   form,
   state,
-  onChange,
+  shared,
+  devices,
 }: {
   form: FormView;
   state: SessionView['state'];
-  onChange: () => void;
+  shared: SharedForm;
+  devices: Devices;
 }) {
-  const peripherals = useResource(loadPeripherals);
-  const commands = useResource(loadCommands, SIGNALS);
-  useInterval(peripherals.reload, REFRESH_MS);
-  // Une commande peut expirer sans que la borne réponde.
-  useInterval(commands.reload, REFRESH_MS);
   const [viewed, setViewed] = useState<ExpectedFile | null>(null);
+  const [reading, setReading] = useState<ExpectedFile | null>(null);
   const files = expectedFiles(form, 'fr');
   const editable = EDITABLE.includes(state);
+  const readable = readableTypes(form).length > 0;
 
-  const scanner = peripherals.data?.peripherals.find(({ operation }) => operation === 'scan');
-  const ready = scanner?.status === 'READY';
-  const last = commands.data?.find(({ operation }) => operation === 'scan');
-  const running = last !== undefined && RUNNING.includes(last.status);
-
-  const scan = useAction(async (api: ApiClient, { kind, code }: ExpectedFile) => {
-    await api.send('POST', `${PATH}/commands`, {
-      peripheralId: scanner?.id,
-      request: { operation: 'scan', parameters: { target: { kind, code } } },
-    });
-  }, commands.reload);
+  const acquire = useAction(
+    (api: ApiClient, { kind, code, photo }: ExpectedFile) =>
+      devices.start(api, {
+        operation: photo ? 'capture' : 'scan',
+        parameters: { target: { kind, code } },
+      }),
+    devices.reload,
+  );
   const remove = useAction(
     (api, id: string) => api.send('DELETE', `${PATH}/attachments/${id}`),
-    onChange,
+    shared.reload,
   );
-  const error = scan.error ?? remove.error;
+  const error = acquire.error ?? remove.error;
   if (files.length === 0) return null;
 
   return (
-    <Card
-      title="Pièces"
-      aside={
-        peripherals.data && (
-          <Chip status={ready ? 'success' : 'warning'}>
-            {ready
-              ? 'Scanner prêt'
-              : peripherals.data.agentConnected
-                ? 'Scanner indisponible'
-                : 'Borne sans périphériques'}
-          </Chip>
-        )
-      }
-    >
+    <Card title="Pièces">
       <FileList files={files} labels={FILES}>
         {(file) => (
           <div className="desk__actions">
             {file.attachmentId && (
               <Button variant="secondary" onClick={() => setViewed(file)}>
                 Voir
+              </Button>
+            )}
+            {editable && file.attachmentId && !file.photo && readable && (
+              <Button variant="secondary" icon="id_card" onClick={() => setReading(file)}>
+                Lire
               </Button>
             )}
             {editable && file.attachmentId && (
@@ -103,25 +67,20 @@ export function DocumentDesk({
                 Retirer
               </Button>
             )}
-            {editable && !file.photo && !file.attachmentId && (
+            {editable && !file.attachmentId && (
               <Button
-                icon="scanner"
-                disabled={!ready || running || scan.busy}
-                onClick={() => scan.run(file)}
+                icon={file.photo ? 'photo_camera' : 'scanner'}
+                disabled={!devices.ready(file.photo ? 'capture' : 'scan') || acquire.busy}
+                onClick={() => acquire.run(file)}
               >
-                Numériser
+                {file.photo ? 'Prendre la photo' : 'Numériser'}
               </Button>
             )}
           </div>
         )}
       </FileList>
-      {editable && files.some(({ photo, attachmentId }) => photo && !attachmentId) && (
-        <p>La prise de photo depuis la console n’est pas encore disponible.</p>
-      )}
-      {last && last.status !== 'COMPLETED' && (
-        <Notice status={running ? 'neutral' : 'warning'} title={COMMANDS[last.status]}>
-          {running && 'Demandez au citoyen de poser le document sur le scanner.'}
-        </Notice>
+      {editable && (
+        <CommandNotice command={devices.commands.find(({ operation }) => operation !== 'print')} />
       )}
       {error && <Notice status="error" title={error.message} />}
       {viewed?.attachmentId && (
@@ -129,6 +88,14 @@ export function DocumentDesk({
           title={viewed.label}
           path={`${PATH}/attachments/${viewed.attachmentId}`}
           onClose={() => setViewed(null)}
+        />
+      )}
+      {reading?.attachmentId && (
+        <ReadDialog
+          file={{ ...reading, attachmentId: reading.attachmentId }}
+          form={form}
+          shared={shared}
+          onClose={() => setReading(null)}
         />
       )}
     </Card>

@@ -1,5 +1,6 @@
 import {
   formDefinitionSchema,
+  type FormValue,
   type FormView,
   type SessionState,
   type SessionView,
@@ -27,6 +28,12 @@ vi.mock('@citipod/ui/video', () => ({
     <button onClick={onEnd}>appel {path}</button>
   ),
 }));
+
+const recorder = vi.hoisted(() => ({
+  play: vi.fn(async () => {}),
+  record: vi.fn(),
+}));
+vi.mock('./recorder.js', () => recorder);
 
 const config = { apiUrl: 'http://api.test', agentUrl: 'http://agent.test' };
 const SERVICE = '7d5f0c1e-3a0b-4a53-9d8e-2f4f5d6c7b8a';
@@ -64,6 +71,14 @@ const sessionIn = (state: SessionState, extra: Partial<SessionView> = {}): Sessi
 });
 const operator = { id: '9b2f0c1e-3a0b-4a53-9d8e-2f4f5d6c7b8a', displayName: 'Opérateur' };
 
+const typed = (value: unknown, extra: Partial<FormValue> = {}): FormValue => ({
+  value,
+  revision: 1,
+  source: 'CITIZEN',
+  validationStatus: 'CONFIRMED',
+  uncertain: false,
+  ...extra,
+});
 const formIn = (extra: Partial<FormView> = {}): FormView => ({
   id: SERVICE,
   revision: 3,
@@ -84,7 +99,8 @@ const formIn = (extra: Partial<FormView> = {}): FormView => ({
       },
     ],
   }),
-  values: { birth: { value: '1990-05-12', revision: 1 } },
+  voiceEnabled: false,
+  values: { birth: typed('1990-05-12') },
   case: {
     reference: 'CP-AAAA-BBBB-CCCC',
     status: 'DRAFT',
@@ -101,6 +117,9 @@ let state: {
   session: SessionView | null;
   form: FormView | null;
   commands: unknown[];
+  documents: unknown[];
+  /** Réponse à la voix, ou son refus. */
+  heard: Response | null;
   down: boolean;
 };
 let calls: string[];
@@ -114,7 +133,7 @@ beforeEach(async () => {
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
   };
-  state = { session: null, form: null, commands: [], down: false };
+  state = { session: null, form: null, commands: [], documents: [], heard: null, down: false };
   calls = [];
   vi.stubGlobal(
     'fetch',
@@ -125,8 +144,11 @@ beforeEach(async () => {
       if (state.down) return json({}, 503);
       const method = init.method ?? 'GET';
       if (method !== 'GET')
-        calls.push(`${method} ${pathname}${init.body ? ` ${init.body as string}` : ''}`);
+        calls.push(`${method} ${pathname}${typeof init.body === 'string' ? ` ${init.body}` : ''}`);
       if (pathname === '/v1/catalog/services') return json(catalog);
+      if (pathname.endsWith('/form/voice')) return state.heard ?? json({}, 503);
+      if (pathname.endsWith('/audio')) return new Response('son');
+      if (pathname === '/v1/terminal/session/documents') return json(state.documents);
       if (pathname.startsWith('/v1/terminal/session/form')) return json({ form: state.form });
       if (pathname === '/v1/terminal/session/commands') return json(state.commands);
       return json({ session: state.session });
@@ -280,7 +302,7 @@ describe('formulaire', () => {
         'PUT /v1/terminal/session/form/values {"changes":[{"field":"name","value":"Ndiaye","baseRevision":0}]}',
       ]),
     );
-    expect(screen.getByText('À numériser avec l’opérateur')).toBeTruthy();
+    expect(screen.getByText('À fournir avec l’opérateur')).toBeTruthy();
   });
 
   it('montre la saisie de l’opérateur sans pouvoir la modifier', async () => {
@@ -299,12 +321,180 @@ describe('formulaire', () => {
         id: SERVICE,
         operation: 'scan',
         status: 'RUNNING',
+        errorCode: null,
         parameters: { target: { kind: 'SUPPORTING', code: 'cni' } },
       },
     ];
     during('DATA_COLLECTION');
     const notice = await screen.findByText('Posez votre document sur le scanner');
     expect(notice.parentElement?.textContent).toContain('Pièce d’identité');
+  });
+
+  const photo = {
+    definition: formDefinitionSchema.parse({
+      sections: [
+        {
+          key: 'main',
+          title: { fr: 'Demandeur' },
+          fields: [
+            { key: 'name', type: 'text', label: { fr: 'Nom' } },
+            { key: 'portrait', type: 'photo', label: { fr: 'Votre portrait' }, required: true },
+          ],
+        },
+      ],
+    }),
+  };
+  const command = (operation: string, status: string, parameters: object) => ({
+    id: SERVICE,
+    operation,
+    status,
+    errorCode: null,
+    parameters,
+  });
+  const portrait = { target: { kind: 'FIELD', code: 'portrait' } };
+
+  it.each([
+    ['J’accepte la photo', true],
+    ['Je refuse', false],
+  ])('demande avant de photographier : %s', async (answer, accepted) => {
+    state.commands = [command('capture', 'AWAITING_CONSENT', portrait)];
+    during('DATA_COLLECTION', photo);
+    const title = await screen.findByText('L’opérateur demande à prendre votre photo');
+    expect(document.activeElement).toBe(title);
+    expect(screen.getByText('Votre portrait')).toBeTruthy();
+    // Le formulaire laisse la place à la question.
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(calls).toEqual([]);
+    await click(answer);
+    await waitFor(() =>
+      expect(calls).toEqual([
+        `POST /v1/terminal/session/commands/${SERVICE}/consent {"accepted":${accepted}}`,
+      ]),
+    );
+  });
+
+  it('laisse le citoyen revoir sa photo', async () => {
+    const base = formIn();
+    const attachment = {
+      id: SERVICE,
+      kind: 'FIELD' as const,
+      code: 'portrait',
+      contentType: 'image/jpeg',
+      sizeBytes: 10,
+      createdAt: NOW,
+    };
+    during('DATA_COLLECTION', { ...photo, case: { ...base.case, attachments: [attachment] } });
+    // jsdom ne sait pas afficher un fichier : seule la demande est vérifiée ici.
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:photo' }));
+    await click('Voir ma photo');
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `http://api.test/v1/terminal/session/attachments/${SERVICE}`,
+        expect.anything(),
+      ),
+    );
+  });
+
+  it('fait confirmer ce qui a été lu, un par un si la lecture est incertaine', async () => {
+    const pending = { source: 'IDENTITY_DOCUMENT', validationStatus: 'PENDING' };
+    during('DATA_COLLECTION', {
+      values: {
+        name: typed('Exemple', pending),
+        phone: typed('770000000', pending),
+        birth: typed('2000-01-01', { ...pending, revision: 2, uncertain: true }),
+      },
+    });
+    await screen.findByText('Des réponses ont été remplies pour vous');
+    await click('Les réponses fiables sont exactes');
+    await waitFor(() =>
+      expect(calls).toEqual([
+        'POST /v1/terminal/session/form/validate {"fields":[{"field":"name","revision":1},{"field":"phone","revision":1}]}',
+      ]),
+    );
+    await click('C’est exact : Naissance');
+    await waitFor(() =>
+      expect(calls[1]).toBe(
+        'POST /v1/terminal/session/form/validate {"fields":[{"field":"birth","revision":2}]}',
+      ),
+    );
+  });
+
+  describe('voix', () => {
+    const speaking = () => {
+      const recording = { stop: vi.fn(async () => new Blob(['son'])), cancel: vi.fn() };
+      recorder.record.mockResolvedValue(recording);
+      return recording;
+    };
+
+    it('n’est proposée que si l’opérateur l’a activée', async () => {
+      during('DATA_COLLECTION');
+      await screen.findByLabelText(/Nom/);
+      expect(screen.queryByRole('button', { name: /Parler/ })).toBeNull();
+    });
+
+    it('lit la question, écoute, puis montre la réponse à confirmer', async () => {
+      const recording = speaking();
+      const form = formIn({
+        revision: 4,
+        voiceEnabled: true,
+        values: { name: typed('Réponse', { source: 'VOICE', validationStatus: 'PENDING' }) },
+      });
+      state.heard = json({
+        form,
+        simulated: true,
+        text: 'je m’appelle Réponse',
+        results: [{ name: 'answer', field: 'name', outcome: 'FILLED' }],
+      });
+      during('DATA_COLLECTION', { voiceEnabled: true });
+      await click('Parler : Nom');
+      await click('J’ai fini de parler');
+      expect(await screen.findByText('Compris : je m’appelle Réponse')).toBeTruthy();
+      expect(screen.getByText(/la réponse proposée est inventée/)).toBeTruthy();
+      expect((screen.getByLabelText(/^Nom/) as HTMLInputElement).value).toBe('Réponse');
+      expect(screen.getByRole('button', { name: 'C’est exact : Nom' })).toBeTruthy();
+      expect(recorder.play).toHaveBeenCalledTimes(1);
+      expect(recording.stop).toHaveBeenCalledTimes(1);
+      // Une certification ne se donne pas à la voix.
+      expect(screen.queryByRole('button', { name: 'Parler : Je certifie' })).toBeNull();
+    });
+
+    it('invite à écrire quand la voix ne répond pas', async () => {
+      speaking();
+      during('DATA_COLLECTION', { voiceEnabled: true });
+      await click('Parler : Nom');
+      await click('J’ai fini de parler');
+      expect(await screen.findByText(/La voix ne répond pas/)).toBeTruthy();
+    });
+
+    it('ferme le micro si l’écran change', async () => {
+      const recording = speaking();
+      during('DATA_COLLECTION', { voiceEnabled: true });
+      await click('Parler : Nom');
+      await screen.findByRole('button', { name: 'J’ai fini de parler' });
+      cleanup();
+      expect(recording.cancel).toHaveBeenCalledTimes(1);
+      expect(recording.stop).not.toHaveBeenCalled();
+    });
+  });
+
+  it('remet un document d’une visite précédente, sans formulaire', async () => {
+    state.documents = [
+      {
+        id: SERVICE,
+        kind: 'DELIVERED',
+        code: 'document',
+        contentType: 'application/pdf',
+        sizeBytes: 10,
+        createdAt: NOW,
+      },
+    ];
+    state.commands = [
+      command('print', 'COMPLETED', { document: 'delivered', attachmentId: SERVICE, copies: 1 }),
+    ];
+    show(sessionIn('DOCUMENT_DELIVERY', { operator }));
+    expect(await screen.findByText('Votre document est prêt')).toBeTruthy();
+    expect(screen.getByText(/Prenez vos feuilles/)).toBeTruthy();
+    expect(screen.queryByText('Votre dossier est transmis')).toBeNull();
   });
 
   it('donne son accord sur la version affichée', async () => {

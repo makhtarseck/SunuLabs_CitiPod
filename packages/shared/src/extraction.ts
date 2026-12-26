@@ -1,3 +1,5 @@
+import type { FieldType } from './forms.js';
+
 /** Pièces d'identité lues par CitiPod Identity Reader (§4.9). */
 export const IDENTITY_DOCUMENTS = [
   'NATIONAL_ID',
@@ -30,3 +32,17 @@ export const READING_OUTCOMES = [
   'UNMATCHED',
 ] as const;
 export type ReadingOutcome = (typeof READING_OUTCOMES)[number];
+
+/** Champs qu'un texte lu ou entendu peut remplir. La confirmation reste un acte du citoyen. */
+const READABLE: readonly FieldType[] = [
+  'text',
+  'number',
+  'date',
+  'address',
+  'phone',
+  'email',
+  'select',
+  'checkbox',
+  'idReference',
+];
+export const isReadable = (type: FieldType): boolean => READABLE.includes(type);

@@ -2,6 +2,7 @@ import { currentFormSchema, type FormHolder } from '@citipod/shared';
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { ApiClient, ApiError } from '../api/client.js';
 import { useApi, useResource, useSignal } from '../backend.js';
+import { type Action, useAction } from '../hooks.js';
 import { type FormState, FormStore } from './form-store.js';
 
 export interface SharedForm {
@@ -11,6 +12,8 @@ export interface SharedForm {
   loading: boolean;
   error: ApiError | undefined;
   reload: () => void;
+  /** Confirme, sans les changer, des réponses lues ou entendues. */
+  confirm: Action<[keys: readonly string[]]>;
 }
 
 const SIGNALS = ['session.changed'] as const;
@@ -42,5 +45,24 @@ export function useSharedForm(path: string, role: FormHolder | null): SharedForm
     useCallback((listener) => store.subscribe(listener), [store]),
     () => store.state,
   );
-  return { state, store, loading: !data && !error, error: data ? undefined : error, reload };
+  const confirm = useAction(async (client, keys: readonly string[]) => {
+    // La révision affichée : une réponse changée entre-temps n'est pas confirmée par erreur.
+    const values = store.state.form?.values ?? {};
+    const fields = keys.map((field) => ({ field, revision: values[field]?.revision }));
+    try {
+      const answer = await client.send('POST', `${path}/validate`, { fields }, currentFormSchema);
+      store.receive(answer.form);
+    } catch (reason) {
+      reload();
+      throw reason;
+    }
+  });
+  return {
+    state,
+    store,
+    loading: !data && !error,
+    error: data ? undefined : error,
+    reload,
+    confirm,
+  };
 }

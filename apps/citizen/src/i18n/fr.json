@@ -101,7 +101,7 @@
     "stay": "Continuer l’appel",
     "leave": "Terminer",
     "askOperator": "Demandez à l’opérateur de terminer la session",
-    "submitted": "Votre dossier est transmis. L’opérateur va terminer la session avec vous."
+    "submitted": "Votre demande est enregistrée. L’opérateur va terminer la session avec vous."
   },
   "goodbye": {
     "title": "Merci et à bientôt",
@@ -158,7 +158,7 @@
   "files": {
     "title": "Vos documents",
     "provided": "Reçu",
-    "missing": "À numériser avec l’opérateur",
+    "missing": "À fournir avec l’opérateur",
     "scanning": "Posez votre document sur le scanner"
   },
   "agreement": {
@@ -179,5 +179,59 @@
     "administration": "Administration",
     "date": "Transmis le",
     "end": "L’opérateur va terminer la session. Vos informations seront effacées de l’écran."
+  },
+  "pending": {
+    "title": "Des réponses ont été remplies pour vous",
+    "hint": "Relisez-les. Corrigez-les, ou dites qu’elles sont exactes.",
+    "confirmSure": "Les réponses fiables sont exactes",
+    "confirm": "C’est exact",
+    "read": "Lu sur votre pièce.",
+    "heard": "Entendu.",
+    "uncertain": "À vérifier.",
+    "unconfirmed": "à confirmer",
+    "failed": "Cette réponse vient de changer. Relisez-la."
+  },
+  "photo": {
+    "title": "L’opérateur demande à prendre votre photo",
+    "purpose": "Elle sert seulement à votre dossier : {{procedure}}.",
+    "kiosk": "Elle n’est pas gardée sur cette borne.",
+    "again": "Vous pourrez la voir et demander à la reprendre.",
+    "accept": "J’accepte la photo",
+    "refuse": "Je refuse",
+    "expired": "Cette demande n’attend plus de réponse. L’opérateur peut la refaire.",
+    "taking": "Regardez la caméra, sans bouger",
+    "view": "Voir ma photo"
+  },
+  "voice": {
+    "title": "Répondez à voix haute",
+    "hint": "Touchez « Parler » sous une question, puis répondez.",
+    "hintAll": "Touchez « Parler » sous une question, ou donnez plusieurs informations d’un coup.",
+    "privacy": "Votre voix n’est pas enregistrée.",
+    "all": "Tout dire d’un coup",
+    "speak": "Parler",
+    "done": "J’ai fini de parler",
+    "asking": "Écoutez la question…",
+    "listening": "Je vous écoute…",
+    "sending": "Un instant…",
+    "heard": "Compris : {{text}}",
+    "simulated": "Démonstration : la réponse proposée est inventée.",
+    "notUnderstood": "Je n’ai pas compris. Recommencez, ou écrivez votre réponse.",
+    "unavailable": "La voix ne répond pas. Écrivez votre réponse.",
+    "microphone": "Le micro ne répond pas. Écrivez votre réponse.",
+    "changed": "La saisie vocale vient d’être coupée. Écrivez votre réponse."
+  },
+  "print": {
+    "running": "Impression en cours…",
+    "done": "C’est imprimé. Prenez vos feuilles avant de partir.",
+    "failed": "L’impression n’a pas marché. L’opérateur va vous aider."
+  },
+  "delivery": {
+    "title": "Votre document est prêt",
+    "hint": "Vérifiez qu’il est bien à votre nom. L’opérateur l’imprime pour vous.",
+    "read": "Lire mon document"
+  },
+  "viewer": {
+    "close": "Fermer",
+    "loading": "Chargement…"
   }
 }

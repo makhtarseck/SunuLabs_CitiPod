@@ -272,7 +272,7 @@ describe('centres et bornes', () => {
       { request: 'POST /v1/terminals', body: { code: 'BARGNY-02', centerId: CENTER } },
     ]);
     // Échap ne doit pas faire perdre le secret.
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    fireEvent(await screen.findByRole('dialog'), new Event('cancel', { cancelable: true }));
     expect(screen.getByText('secret-unique')).toBeTruthy();
     await click('C’est noté');
     expect(screen.queryByText('secret-unique')).toBeNull();

@@ -125,3 +125,29 @@ h3 {
 .control strong {
   display: block;
 }
+
+.devices {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.devices li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--cp-warning-soft);
+  border-radius: var(--cp-radius);
+  font-size: var(--cp-text-xs);
+}
+
+.devices li[data-ready='true'] {
+  background: var(--cp-success-soft);
+}
+
+.devices strong {
+  flex: 1;
+}

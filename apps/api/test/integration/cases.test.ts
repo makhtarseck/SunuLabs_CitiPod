@@ -1,6 +1,7 @@
 import {
   caseDetailSchema,
   caseListSchema,
+  caseLookupSchema,
   formDefinitionSchema,
   MAX_ATTACHMENT_BYTES,
 } from '@citipod/shared';
@@ -498,6 +499,8 @@ describe('traitement par l’administration', () => {
       statusNote: 'Pièce périmée',
       externalReference: 'EC-42',
     });
+    const seen: unknown = JSON.parse(JSON.stringify(await cases.lookup(operator, reference)));
+    expect(caseLookupSchema.parse(seen).statusNote).toBe('Pièce périmée');
     await expect(office.move(agency, caseId, { status: 'APPROVED' })).rejects.toThrow('REJECTED');
     expect(await office.move(agency, caseId, { status: 'CLOSED' })).toMatchObject({
       statusNote: null,

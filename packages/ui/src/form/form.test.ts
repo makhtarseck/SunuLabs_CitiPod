@@ -40,10 +40,20 @@ const view = (
   revision,
   holder,
   confirmedAt: null,
+  voiceEnabled: false,
   template: { id: ID, name: label },
   definition,
   values: Object.fromEntries(
-    Object.entries(values).map(([key, [value, of]]) => [key, { value, revision: of }]),
+    Object.entries(values).map(([key, [value, of]]) => [
+      key,
+      {
+        value,
+        revision: of,
+        source: 'CITIZEN',
+        validationStatus: 'CONFIRMED',
+        uncertain: false,
+      },
+    ]),
   ),
   case: {
     reference: 'CP-0000-0000-0000',
@@ -108,6 +118,16 @@ describe('saisie partagée', () => {
     await wait(500);
     expect(store.state.drafts['name']).toMatchObject({ input: 'Awa ', saved: true });
     store.blur('name');
+    expect(store.state.drafts).toEqual({});
+  });
+
+  it('montre ce qui vient d’être lu, même dans un champ encore actif', async () => {
+    const { store, send, wait } = open();
+    send.mockResolvedValue(view(2, { name: ['Awa', 1] }));
+    store.focus('name');
+    store.input(field('name'), 'Awa');
+    await wait(500);
+    store.receive(view(3, { name: ['Exemple', 2] }));
     expect(store.state.drafts).toEqual({});
   });
 

@@ -16,6 +16,7 @@ import { CallView } from '@citipod/ui/video';
 import { FORM_LABELS, FormSummary, useSharedForm } from '@citipod/ui/form';
 import { useState } from 'react';
 import { InviteDialog, TransferDialog } from './colleagues.js';
+import { DeviceCard, useDevices } from './devices.js';
 import { DocumentDesk, GuestDocuments } from './documents.js';
 import { FormDesk } from './form.js';
 import { CALL, LANGUAGES, placeOf, serviceOf, STATES } from './labels.js';
@@ -42,6 +43,7 @@ export function SessionDesk({ session, onChange }: Props) {
   const close = useAction((api) => api.send('POST', '/v1/operator/session/close'), onChange);
   const dismiss = useAction((api) => api.send('DELETE', '/v1/operator/session/guest'), onChange);
   const shared = useSharedForm('/v1/operator/session/form', 'OPERATOR');
+  const devices = useDevices();
   const { state, guest } = session;
   const interrupted = INTERRUPTED.includes(state);
   const recovering = interrupted && state !== 'CONNECTION_LOST';
@@ -118,14 +120,15 @@ export function SessionDesk({ session, onChange }: Props) {
             </Card>
           )
         ) : (
-          <FormDesk session={session} shared={shared} />
+          <FormDesk session={session} shared={shared} devices={devices} onChange={onChange} />
         )}
       </div>
       <div className="desk__column">
         <RequestCard session={session} documents={state === 'CONNECTED'} />
         {shared.state.form && state !== 'CONNECTED' && (
-          <DocumentDesk form={shared.state.form} state={state} onChange={shared.reload} />
+          <DocumentDesk form={shared.state.form} state={state} shared={shared} devices={devices} />
         )}
+        {!interrupted && <DeviceCard devices={devices} />}
         <WaitingList />
       </div>
       {dialog === 'invite' && <InviteDialog onClose={hide} onChange={onChange} />}

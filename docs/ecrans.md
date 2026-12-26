@@ -108,8 +108,25 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 - **Sauvegarde** : le numéro du dossier permet de le reprendre pendant 30 jours, dans une autre session.
 - **Collègue invité** : il voit le formulaire et les pièces, sans rien pouvoir changer.
 
-Limites avant E4 : un formulaire qui exige une photo ne peut pas être terminé, et le récépissé se lit à
-l'écran sans s'imprimer.
+## Comportement des périphériques et du préremplissage
+
+- **Photo** : la demande remplace le formulaire à la borne. Seul le citoyen y répond, dans les deux
+  minutes. Il peut refuser, revoir sa photo et demander à la reprendre. Sa saisie en cours est gardée.
+- **Lecture d'une pièce** : lancée par l'opérateur sur une pièce déjà numérisée, si le formulaire en attend
+  des informations. Elle ne vérifie pas l'identité de la personne.
+- **Voix** : coupée au départ, activée par l'opérateur. Le citoyen répond à une question, ou donne
+  plusieurs informations d'un coup. Le micro se ferme après une minute, ou si l'écran change.
+- **Réponse lue ou entendue** : elle s'affiche dans son champ, à confirmer ou à corriger par celui qui
+  remplit. Les réponses fiables se confirment ensemble, les incertaines une par une. La vérification du
+  dossier est refusée tant qu'il en reste.
+- **Réponse déjà saisie** : jamais remplacée par la lecture d'une pièce. L'opérateur voit la différence.
+- **Moteurs simulés** : l'écran dit que les valeurs sont inventées.
+- **Service de lecture ou de voix en panne** : l'écran invite à écrire, la démarche continue.
+- **Impression** : lancée par l'opérateur, de un à trois exemplaires, pendant la remise. Le citoyen voit
+  quand prendre ses feuilles.
+- **Dossier existant** : un seul champ pour savoir où il en est, le reprendre, ou remettre son document.
+- **Remise** : possible seulement après que l'opérateur a attesté avoir comparé la personne avec sa pièce
+  d'identité. Le document se lit alors à la borne et s'imprime.
 
 ## Comportement du traitement des dossiers
 
@@ -149,17 +166,19 @@ l'écran sans s'imprimer.
 
 ## À retirer ou reporter
 
-| Élément des maquettes                   | Raison                                                          |
-| --------------------------------------- | --------------------------------------------------------------- |
-| Empreinte digitale                      | Hors du premier périmètre                                       |
-| Envoi par SMS                           | Aucun service d'envoi                                           |
-| Satisfaction du citoyen                 | Aucun avis n'est recueilli                                      |
-| « Prendre l'appel » dans la file        | L'affectation est automatique                                   |
-| Identité avant de décrocher             | Elle n'est pas encore connue, et la visio attend l'accord       |
-| Signature électronique                  | Pas de champ de ce type                                         |
-| Compteurs « dossiers aujourd'hui »      | Aucune route de comptage, voir plus haut                        |
-| « Synchronisé avec Odoo »               | Odoo est écarté                                                 |
-| « Actions de l'opérateur » sur la borne | Dans la console ; la borne montre seulement ce qui est en cours |
+| Élément des maquettes                   | Raison                                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| Empreinte digitale                      | Hors du premier périmètre                                                              |
+| Envoi par SMS                           | Aucun service d'envoi                                                                  |
+| Satisfaction du citoyen                 | Aucun avis n'est recueilli                                                             |
+| « Prendre l'appel » dans la file        | L'affectation est automatique                                                          |
+| Identité avant de décrocher             | Elle n'est pas encore connue, et la visio attend l'accord                              |
+| Signature électronique                  | Pas de champ de ce type                                                                |
+| Compteurs « dossiers aujourd'hui »      | Aucune route de comptage, voir plus haut                                               |
+| « Synchronisé avec Odoo »               | Odoo est écarté                                                                        |
+| Aperçu de la caméra avant la photo      | La caméra de la borne n'envoie pas d'image en direct ; le citoyen se voit dans l'appel |
+| Informations de l'acte à la remise      | Elles sont dans le PDF, que l'écran ne sait pas lire                                   |
+| « Actions de l'opérateur » sur la borne | Dans la console ; la borne montre seulement ce qui est en cours                        |
 
 ## Adaptations de la charte
 

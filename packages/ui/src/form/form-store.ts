@@ -72,6 +72,17 @@ export class FormStore {
     if (form && known?.id === form.id && form.revision < known.revision) return;
     const keep = form && form.id === known?.id && form.holder === this.role;
     this.update({ form, ...(!keep && { drafts: {}, problem: null }) });
+    if (keep) this.drop(this.outdated(form));
+  }
+
+  /** Texte gardé pour un champ actif, alors qu'une lecture ou la voix vient de le remplir. */
+  private outdated(form: FormView): string[] {
+    return Object.entries(this.current.drafts)
+      .filter(
+        ([key, { saved, parsed }]) =>
+          saved && parsed.ok && !same(form.values[key]?.value, parsed.value),
+      )
+      .map(([key]) => key);
   }
 
   /** Changement annoncé en temps réel. Au moindre doute, tout est relu. */

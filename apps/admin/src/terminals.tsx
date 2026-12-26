@@ -25,19 +25,12 @@ import { useAuth } from '@citipod/ui/auth';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { byName, changes, codeOf, FormDialog, Loaded, SecretDialog, useAll } from './common.js';
-import { dateTime } from './labels.js';
+import { dateTime, PERIPHERAL_STATES, PERIPHERALS } from './labels.js';
 
 const REFRESH_MS = 15_000;
 /** Large : l'horloge du poste peut être décalée de celle du serveur. */
 const AGENT_SILENCE_MS = 60_000;
 
-const PERIPHERALS: Record<(typeof PERIPHERAL_TYPES)[number], string> = {
-  SCANNER: 'Scanner',
-  PRINTER: 'Imprimante',
-  CAMERA: 'Caméra',
-  CARD_READER: 'Lecteur de carte',
-  FINGERPRINT_READER: 'Lecteur d’empreinte',
-};
 /** Hors du premier périmètre : pas de biométrie. */
 const ADDABLE = PERIPHERAL_TYPES.filter((type) => type !== 'FINGERPRINT_READER');
 
@@ -286,7 +279,7 @@ const CONFIRMATIONS = {
   },
   maintenance: {
     title: 'Mettre cette borne en maintenance ?',
-    hint: 'Elle n’accepte plus de nouvelle session tant que la maintenance n’est pas terminée.',
+    hint: 'Elle affiche qu’elle est hors service et n’accepte plus de nouvelle session. Une session en cours va à son terme.',
     submit: 'Mettre en maintenance',
   },
 } as const;
@@ -384,12 +377,6 @@ function Machine({
     </>
   );
 }
-
-const PERIPHERAL_STATES = {
-  READY: { label: 'Prêt', tone: 'success' },
-  UNAVAILABLE: { label: 'Indisponible', tone: 'warning' },
-  ERROR: { label: 'En panne', tone: 'error' },
-} as const;
 
 function Peripherals({
   terminal: { id, agentSeenAt, peripherals },

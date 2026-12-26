@@ -164,6 +164,7 @@ describe('menu', () => {
     renderAs('agency_admin', '/');
     expect(links()).toEqual([
       'Dossiers',
+      'Supervision',
       'Centres et bornes',
       'Comptes',
       'Services',
@@ -173,10 +174,10 @@ describe('menu', () => {
     ]);
     cleanup();
     renderAs('supervisor', '/');
-    expect(links()).toEqual(['Dossiers', 'Files d’attente', 'État du service']);
+    expect(links()).toEqual(['Dossiers', 'Supervision', 'Files d’attente', 'État du service']);
     cleanup();
     renderAs('technician', '/');
-    expect(links()).toEqual(['Centres et bornes', 'État du service']);
+    expect(links()).toEqual(['Supervision', 'Centres et bornes', 'État du service']);
   });
 
   it.each([
@@ -377,6 +378,7 @@ describe('files d’attente', () => {
   const queue = {
     id: QUEUE,
     administrationId: ADMIN,
+    serviceId: SERVICE,
     isOpen: true,
     serviceName: { fr: 'Extrait de naissance' },
     routingMode: 'DEDICATED',

@@ -1,4 +1,4 @@
-import { PERIPHERAL_TYPES, TERMINAL_STATUSES } from '@citipod/shared';
+import { PERIPHERAL_TYPES, TERMINAL_STATUSES, WS_EVENTS } from '@citipod/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { type Actor, scopeOf } from '../../auth/principal.js';
@@ -163,9 +163,10 @@ export class TerminalsService {
     return terminal;
   }
 
-  setMaintenance(actor: Actor, id: string, enabled: boolean) {
-    return this.write(actor, async (tx) => {
-      // À la sortie, la borne redevient en ligne lors de sa prochaine connexion.
+  /** La borne est prévenue : elle affiche ou retire son écran « hors service ». */
+  async setMaintenance(actor: Actor, id: string, enabled: boolean) {
+    const terminal = await this.write(actor, async (tx) => {
+      // À la sortie, une borne connectée redevient en ligne à son prochain signe de vie.
       await tx.terminal.updateMany({
         where: { id, ...(!enabled && { status: 'MAINTENANCE' as const }) },
         data: { status: enabled ? 'MAINTENANCE' : 'OFFLINE' },
@@ -175,6 +176,8 @@ export class TerminalsService {
       await this.trace(tx, actor, 'terminal.maintenance', 'Terminal', id, { enabled });
       return terminal;
     });
+    this.realtime.emit([terminalRoom(id)], WS_EVENTS.TERMINAL_CHANGED, { inMaintenance: enabled });
+    return terminal;
   }
 
   addPeripheral(actor: Actor, terminalId: string, input: CreatePeripheral) {

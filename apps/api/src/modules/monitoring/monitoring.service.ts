@@ -1,3 +1,4 @@
+import { type PlatformService, STATISTICS_MAX_DAYS, TERMINAL_ISSUES } from '@citipod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { Prisma } from '#prisma/client.js';
@@ -9,11 +10,10 @@ import { ScopedDatabase } from '../../database/scoped-database.service.js';
 import { HEARTBEAT_KEY } from '../../jobs/heartbeat.service.js';
 import { StorageService } from '../../storage/storage.service.js';
 import { VideoServer } from '../video/video-server.service.js';
-import { issuesOf, TERMINAL_ISSUES } from './terminal-health.js';
+import { issuesOf } from './terminal-health.js';
 
 const CHECK_TIMEOUT_MS = 3_000;
 const DAY_MS = 24 * 3_600_000;
-const MAX_DAYS = 366;
 
 const day = z.iso.date();
 export const statisticsQuery = z.object({
@@ -30,7 +30,7 @@ export const statisticsSchema = statisticsQuery
     return { ...rest, from: first, to: last };
   })
   .refine(({ from, to }) => from <= to, { path: ['from'], message: 'doit précéder la fin' })
-  .refine(({ from, to }) => (Date.parse(to) - Date.parse(from)) / DAY_MS < MAX_DAYS, {
+  .refine(({ from, to }) => (Date.parse(to) - Date.parse(from)) / DAY_MS < STATISTICS_MAX_DAYS, {
     path: ['from'],
     message: 'un an au plus',
   });
@@ -76,7 +76,7 @@ export class MonitoringService {
 
   /** Services dont dépend la plateforme, avec leur temps de réponse. */
   async services() {
-    const checks: Record<string, () => Promise<unknown>> = {
+    const checks: Record<PlatformService, () => Promise<unknown>> = {
       postgres: () => this.prisma.ping(),
       redis: () => this.redis.ping(),
       storage: () => this.storage.ping(),

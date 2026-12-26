@@ -122,6 +122,27 @@ export const LANGUAGE_NAMES: Record<LanguageCode, string> = {
 };
 const LANGUAGES = Object.keys(LANGUAGE_NAMES) as LanguageCode[];
 
+/** Un nombre à lire de loin, dans une liste `dl.tiles`. */
+export function Tile({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="tile">
+      <dt>{label}</dt>
+      <dd>
+        <strong>{children}</strong>
+        {note && <span className="desk__note">{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
 /** Texte en trois langues. Le français sert de repli pour les deux autres. */
 export function LocalizedField({
   label,

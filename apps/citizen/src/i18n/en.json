@@ -123,6 +123,10 @@
     "title": "Kiosk temporarily unavailable",
     "hint": "It is reconnecting by itself. Please wait."
   },
+  "maintenance": {
+    "title": "Kiosk under maintenance",
+    "hint": "It cannot take requests at the moment. Please ask at the reception of the center."
+  },
   "errors": {
     "network": "The service is not responding. Try again in a moment.",
     "closed": "This service is not available at the moment."

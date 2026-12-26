@@ -32,6 +32,7 @@ import { Forms } from './forms.js';
 import { Queues } from './queues.js';
 import { Services } from './services.js';
 import { StaffAccounts } from './staff.js';
+import { Supervision, SUPERVISION_ROLES } from './supervision.js';
 import { Terminals } from './terminals.js';
 
 interface Page {
@@ -52,6 +53,13 @@ const PAGES: readonly Page[] = [
     icon: 'folder_managed',
     allowed: CASE_ROLES,
     Screen: Cases,
+  },
+  {
+    path: 'supervision',
+    label: 'Supervision',
+    icon: 'monitoring',
+    allowed: SUPERVISION_ROLES,
+    Screen: Supervision,
   },
   {
     path: 'bornes',
@@ -134,7 +142,7 @@ function Layout() {
             </NavLink>
           ))}
           <NavLink to="/etat">
-            <Icon name="monitoring" /> État du service
+            <Icon name="info" /> État du service
           </NavLink>
         </nav>
         <Outlet />

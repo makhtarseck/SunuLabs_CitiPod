@@ -15,8 +15,8 @@ import { i18n } from './i18n/index.js';
 import wo from './i18n/wo.json';
 
 const socket = vi.hoisted(() => ({
-  listeners: new Map<string, () => void>(),
-  on(name: string, listener: () => void) {
+  listeners: new Map<string, (payload?: unknown) => void>(),
+  on(name: string, listener: (payload?: unknown) => void) {
     this.listeners.set(name, listener);
   },
   connect: () => {},
@@ -121,6 +121,7 @@ let state: {
   /** Réponse à la voix, ou son refus. */
   heard: Response | null;
   down: boolean;
+  inMaintenance: boolean;
 };
 let calls: string[];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -133,7 +134,15 @@ beforeEach(async () => {
   HTMLDialogElement.prototype.close = function () {
     this.open = false;
   };
-  state = { session: null, form: null, commands: [], documents: [], heard: null, down: false };
+  state = {
+    session: null,
+    form: null,
+    commands: [],
+    documents: [],
+    heard: null,
+    down: false,
+    inMaintenance: false,
+  };
   calls = [];
   vi.stubGlobal(
     'fetch',
@@ -151,7 +160,7 @@ beforeEach(async () => {
       if (pathname === '/v1/terminal/session/documents') return json(state.documents);
       if (pathname.startsWith('/v1/terminal/session/form')) return json({ form: state.form });
       if (pathname === '/v1/terminal/session/commands') return json(state.commands);
-      return json({ session: state.session });
+      return json({ session: state.session, inMaintenance: state.inMaintenance });
     }),
   );
 });
@@ -194,6 +203,27 @@ describe('accueil', () => {
     state.down = true;
     show(null);
     expect(await screen.findByText('Borne momentanément indisponible')).toBeTruthy();
+  });
+
+  it('se dit hors service pendant une maintenance, puis revient seule', async () => {
+    show(null);
+    await screen.findByText('Bienvenue sur CitiPod');
+    const maintain = (inMaintenance: boolean) => {
+      state.inMaintenance = inMaintenance;
+      act(() => socket.listeners.get('terminal.changed')?.({ inMaintenance }));
+    };
+    maintain(true);
+    expect(await screen.findByText('Borne en maintenance')).toBeTruthy();
+    expect(screen.queryByText('Besoin d’aide ?')).toBeNull();
+    maintain(false);
+    expect(await screen.findByText('Bienvenue sur CitiPod')).toBeTruthy();
+  });
+
+  it('ne coupe pas la session en cours pendant une maintenance', async () => {
+    state.inMaintenance = true;
+    show(sessionIn('CONNECTED', { operator }));
+    expect(await screen.findByText(/^appel/)).toBeTruthy();
+    expect(screen.queryByText('Borne en maintenance')).toBeNull();
   });
 
   it('n’enregistre rien avant la demande d’un opérateur, dans la langue choisie', async () => {

@@ -2,6 +2,7 @@ import type {
   CaseDetail,
   CaseStatus,
   FormVersion,
+  PERIPHERAL_TYPES,
   Role,
   ROUTING_MODES,
   TransmissionStatus,
@@ -106,3 +107,18 @@ export function versionState(versions: readonly Pick<FormVersion, 'version' | 's
       .join(' · ') || 'Vide'
   );
 }
+
+export const PERIPHERALS: Record<(typeof PERIPHERAL_TYPES)[number], string> = {
+  SCANNER: 'Scanner',
+  PRINTER: 'Imprimante',
+  CAMERA: 'Caméra',
+  CARD_READER: 'Lecteur de carte',
+  FINGERPRINT_READER: 'Lecteur d’empreinte',
+};
+
+export const PERIPHERAL_STATES = {
+  READY: { label: 'Prêt', tone: 'success' },
+  BUSY: { label: 'Occupé', tone: 'neutral' },
+  UNAVAILABLE: { label: 'Indisponible', tone: 'warning' },
+  ERROR: { label: 'En panne', tone: 'error' },
+} as const;

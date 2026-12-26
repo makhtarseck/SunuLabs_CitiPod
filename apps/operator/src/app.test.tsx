@@ -153,6 +153,7 @@ beforeEach(() => {
       {
         id: uuid(7),
         administrationId: uuid(8),
+        serviceId: uuid(9),
         isOpen: true,
         serviceName: { fr: 'Extrait de naissance' },
         routingMode: 'DEDICATED',

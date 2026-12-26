@@ -10,12 +10,12 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from './i18n/index.js';
 import { Browse } from './screens/browse.js';
 import { CallScreen } from './screens/call.js';
-import { Closed, Goodbye, StillThere } from './screens/pauses.js';
+import { Closed, Goodbye, OutOfService, StillThere } from './screens/pauses.js';
 import { Waiting } from './screens/waiting.js';
 
 const loadSession = (api: ApiClient, signal: AbortSignal) =>
   api.get('/v1/terminal/session', currentSessionSchema, signal);
-const SIGNALS = ['session.changed'] as const;
+const SIGNALS = ['session.changed', 'terminal.changed'] as const;
 
 /** Montre l'écran qui correspond à l'état de la session, tenu par l'API. */
 export function Journey() {
@@ -51,6 +51,7 @@ export function Journey() {
       </div>
     );
 
+  if (!session && data.inMaintenance) return <OutOfService />;
   if (!session || session.state === 'SERVICE_SELECTION')
     return <Browse catalog={catalog} hasSession={session !== null} onChange={reload} />;
 

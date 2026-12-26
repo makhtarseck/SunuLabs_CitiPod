@@ -1,4 +1,10 @@
-import { deliveredSchema, formDefinitionSchema } from '@citipod/shared';
+import {
+  activitySchema,
+  deliveredSchema,
+  fleetSchema,
+  formDefinitionSchema,
+  statisticsViewSchema,
+} from '@citipod/shared';
 import { Logger } from '@nestjs/common';
 import { Attachments } from '../../src/modules/cases/attachments.service.js';
 import { CasesService } from '../../src/modules/cases/cases.service.js';
@@ -441,6 +447,11 @@ describe('supervision', () => {
       transmissions: [{ status: 'PENDING', count: 1, retrying: 0 }],
     });
 
+    const received = async (answer: Promise<unknown>): Promise<unknown> =>
+      JSON.parse(JSON.stringify(await answer));
+    statisticsViewSchema.parse(await received(monitoring.statistics(call.admin, today)));
+    activitySchema.parse(await received(monitoring.activity(call.admin)));
+
     const { administrationId } = await newService('SHARED');
     const empty = { sessions: { total: 0, byDay: [], averageWaitSeconds: null }, cases: [] };
     const stranger = staffActor('agency_admin', administrationId);
@@ -473,6 +484,7 @@ describe('supervision', () => {
       },
     });
     expect((await find()).issues).toEqual(['PERIPHERAL']);
+    fleetSchema.parse(JSON.parse(JSON.stringify(await monitoring.terminals({}))));
     const { items } = await monitoring.terminals({ issue: 'AGENT_OFFLINE' });
     expect(items.some((item) => item.id === terminal.id)).toBe(false);
   });

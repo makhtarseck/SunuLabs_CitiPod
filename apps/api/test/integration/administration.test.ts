@@ -64,8 +64,11 @@ const keycloak = {
   deleteTerminal: async (id: string) => void clients.delete(id),
 } as unknown as KeycloakAdmin;
 const disconnected: string[] = [];
+const emitted: object[] = [];
 const realtime = {
   disconnect: (room: string) => void disconnected.push(room),
+  emit: (rooms: string[], event: string, payload: object) =>
+    void emitted.push({ rooms, event, payload }),
 } as unknown as RealtimeGateway;
 
 const audit = new AuditService();
@@ -182,6 +185,11 @@ describe('bornes', () => {
     const technician = staffActor('technician');
     const maintained = await terminals.setMaintenance(technician, terminal.id, true);
     expect(maintained.status).toBe('MAINTENANCE');
+    expect(emitted.at(-1)).toEqual({
+      rooms: [`terminal:${terminal.id}`],
+      event: 'terminal.changed',
+      payload: { inMaintenance: true },
+    });
     const input = { type: 'SCANNER', label: 'Scanner' } as const;
     const scanner = await terminals.addPeripheral(technician, terminal.id, input);
     expect((await terminals.get(technician, terminal.id)).peripherals).toEqual([scanner]);

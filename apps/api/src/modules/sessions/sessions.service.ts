@@ -89,9 +89,12 @@ export class SessionsService {
     });
   }
 
-  currentOfTerminal(actor: Actor) {
+  async currentOfTerminal(actor: Actor) {
     const id = terminalId(actor);
-    return this.current({ terminalId: id });
+    const { status } = await this.db.asSystem((tx) =>
+      tx.terminal.findUniqueOrThrow({ where: { id }, select: { status: true } }),
+    );
+    return { ...(await this.current({ terminalId: id })), inMaintenance: status === 'MAINTENANCE' };
   }
 
   enqueue(actor: Actor, { serviceId, language }: Enqueue) {

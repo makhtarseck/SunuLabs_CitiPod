@@ -172,7 +172,10 @@ describe('parcours', () => {
       invitation: null,
     });
     await sessions.cleaned(terminal);
-    expect(await sessions.currentOfTerminal(terminal)).toEqual({ session: null });
+    expect(await sessions.currentOfTerminal(terminal)).toEqual({
+      session: null,
+      inMaintenance: false,
+    });
 
     const trail = await owner.auditEvent.findMany({
       where: { resourceId: id },
@@ -200,6 +203,21 @@ describe('parcours', () => {
     const terminal = await newTerminal();
     await owner.terminal.update({ where: { id: terminal.id }, data: { status: 'MAINTENANCE' } });
     await expect(sessions.start(terminal, { language: 'fr' })).rejects.toThrow('maintenance');
+    expect(await sessions.currentOfTerminal(terminal)).toEqual({
+      session: null,
+      inMaintenance: true,
+    });
+  });
+
+  it('laisse finir la session en cours quand la borne passe en maintenance', async () => {
+    const { terminal, operator, id } = await connected();
+    await owner.terminal.update({ where: { id: terminal.id }, data: { status: 'MAINTENANCE' } });
+    expect(await sessions.currentOfTerminal(terminal)).toMatchObject({
+      session: { id },
+      inMaintenance: true,
+    });
+    await sessions.closeOwn(operator);
+    await sessions.cleaned(terminal);
   });
 
   it('empêche en base deux sessions actives sur une borne', async () => {
@@ -352,7 +370,7 @@ describe('réponses lues par les écrans', () => {
     const terminal = await newTerminal();
     expect(
       currentSessionSchema.parse(await received(sessions.currentOfTerminal(terminal))),
-    ).toEqual({ session: null });
+    ).toEqual({ session: null, inMaintenance: false });
     const waiting = await queued(service.id);
     const current = await received(sessions.currentOfTerminal(waiting.terminal));
     expect(currentSessionSchema.parse(current).session).toMatchObject({

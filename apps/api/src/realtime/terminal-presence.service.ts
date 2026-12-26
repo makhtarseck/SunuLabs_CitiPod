@@ -45,8 +45,14 @@ export class TerminalPresence {
     const data = { lastSeenAt: now };
     await this.db.asSystem(async (tx) => {
       if (users.length) await tx.user.updateMany({ where: { id: { in: users } }, data });
-      if (terminals.length)
+      if (terminals.length) {
         await tx.terminal.updateMany({ where: { id: { in: terminals } }, data });
+        // Connectée mais notée hors ligne : elle sort de maintenance, ou la base avait été coupée.
+        await tx.terminal.updateMany({
+          where: { id: { in: terminals }, isActive: true, status: 'OFFLINE' },
+          data: { status: 'ONLINE' },
+        });
+      }
       if (agents.length)
         await tx.terminal.updateMany({
           where: { id: { in: agents } },

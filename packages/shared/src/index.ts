@@ -5,6 +5,7 @@ export * from './extraction.js';
 export * from './forms.js';
 export * from './health.js';
 export * from './localized.js';
+export * from './monitoring.js';
 export * from './roles.js';
 export * from './runtime-config.js';
 export * from './session.js';

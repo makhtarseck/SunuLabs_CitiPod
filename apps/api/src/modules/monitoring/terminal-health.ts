@@ -1,14 +1,5 @@
+import type { TerminalIssue } from '@citipod/shared';
 import { isPresent } from '../sessions/session-policy.js';
-
-export const TERMINAL_ISSUES = [
-  /** L'interface citoyen ne donne plus signe de vie. */
-  'OFFLINE',
-  /** Le Device Agent ne répond plus : aucun périphérique n'est utilisable. */
-  'AGENT_OFFLINE',
-  /** Au moins un périphérique est absent ou en panne. */
-  'PERIPHERAL',
-] as const;
-export type TerminalIssue = (typeof TERMINAL_ISSUES)[number];
 
 export interface Observed {
   status: string;

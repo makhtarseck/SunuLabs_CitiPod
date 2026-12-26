@@ -135,4 +135,13 @@ it('met à jour la présence d’une borne, avec une seule trace par changement'
   expect(stored.lastSeenAt).not.toBeNull();
   expect(stored.agentSeenAt).not.toBeNull();
   expect(await owner.auditEvent.count({ where: { resourceId: terminal.id } })).toBe(1);
+
+  const statusAfterBeat = async (status: 'OFFLINE' | 'MAINTENANCE') => {
+    await owner.terminal.update({ where: { id: terminal.id }, data: { status } });
+    await presence.beat([principal]);
+    return (await owner.terminal.findUniqueOrThrow({ where: { id: terminal.id } })).status;
+  };
+  // Sortie de maintenance : la borne, restée connectée, redevient en ligne d'elle-même.
+  expect(await statusAfterBeat('OFFLINE')).toBe('ONLINE');
+  expect(await statusAfterBeat('MAINTENANCE')).toBe('MAINTENANCE');
 });

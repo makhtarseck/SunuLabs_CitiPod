@@ -59,7 +59,11 @@ export const sessionViewSchema = sessionFields.extend({
 });
 export type SessionView = z.infer<typeof sessionViewSchema>;
 
-export const currentSessionSchema = z.object({ session: sessionViewSchema.nullable() });
+export const currentSessionSchema = z.object({
+  session: sessionViewSchema.nullable(),
+  /** La borne n'ouvre plus de session. Celle en cours va à son terme. */
+  inMaintenance: z.boolean(),
+});
 
 export const operatorStatusSchema = z.object({
   available: z.boolean(),
@@ -76,6 +80,7 @@ export const queuesSchema = z.array(
   z.object({
     id: z.uuid(),
     administrationId: z.uuid(),
+    serviceId: z.uuid(),
     isOpen: z.boolean(),
     serviceName: localized,
     routingMode: z.enum(['DEDICATED', 'SHARED']),

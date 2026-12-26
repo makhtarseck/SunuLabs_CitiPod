@@ -17,6 +17,8 @@ export const WS_EVENTS = {
   COMMAND_CHANGED: 'command.changed',
   /** Vers le Device Agent seul : retirer ses commandes auprès de l'API. */
   COMMAND_AVAILABLE: 'command.available',
+  /** Vers la borne : sa mise en service a changé. */
+  TERMINAL_CHANGED: 'terminal.changed',
 } as const;
 
 export const pingSchema = z.strictObject({ sentAt: z.number().int().nonnegative() });
@@ -35,6 +37,8 @@ export const sessionChangedSchema = z.strictObject({
   revision: z.number().int().positive(),
 });
 export type SessionChanged = z.infer<typeof sessionChangedSchema>;
+
+export const terminalChangedSchema = z.strictObject({ inMaintenance: z.boolean() });
 
 export const queueChangedSchema = z.strictObject({ serviceId: z.uuid() });
 export type QueueChanged = z.infer<typeof queueChangedSchema>;

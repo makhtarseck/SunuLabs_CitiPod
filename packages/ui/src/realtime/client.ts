@@ -3,6 +3,7 @@ import {
   formChangedSchema,
   queueChangedSchema,
   sessionChangedSchema,
+  terminalChangedSchema,
   WS_EVENTS,
 } from '@citipod/shared';
 import { io, type Socket } from 'socket.io-client';
@@ -14,6 +15,7 @@ const SIGNALS = {
   [WS_EVENTS.QUEUE_CHANGED]: queueChangedSchema,
   [WS_EVENTS.FORM_CHANGED]: formChangedSchema,
   [WS_EVENTS.COMMAND_CHANGED]: commandChangedSchema,
+  [WS_EVENTS.TERMINAL_CHANGED]: terminalChangedSchema,
 } as const;
 
 export type SignalName = keyof typeof SIGNALS;

@@ -151,3 +151,8 @@ h3 {
 .devices strong {
   flex: 1;
 }
+
+/* Un message ne décale pas les cartes du poste. */
+.home > .cp-notice {
+  grid-column: 1 / -1;
+}

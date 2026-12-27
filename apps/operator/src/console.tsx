@@ -31,6 +31,13 @@ export function Console() {
     reload,
   );
 
+  // Le citoyen peut clore à la borne : l'opérateur doit comprendre pourquoi l'appel a disparu.
+  const [last, setLast] = useState<SessionView | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
+  const current = data?.session ?? null;
+  if (current && current !== last) setLast(current);
+  const endedElsewhere = !current && last?.state === 'DOCUMENT_DELIVERY' && last.id !== closed;
+
   if (!data)
     return (
       <main className="cp-main">
@@ -47,12 +54,20 @@ export function Console() {
     );
 
   const { available, session, invitation } = data;
-  if (session && isCallOpen(session)) return <SessionDesk session={session} onChange={reload} />;
+  if (session && isCallOpen(session))
+    return (
+      <SessionDesk session={session} onChange={reload} onClose={() => setClosed(session.id)} />
+    );
   if (invitation?.guestJoinedAt) return <GuestDesk session={invitation} onChange={reload} />;
 
   return (
     <main className="cp-main home">
       <h1 className="cp-hidden">Mon poste</h1>
+      {endedElsewhere && (
+        <Notice title="La session est terminée">
+          Le citoyen a pu la clôturer à la borne. Ce qui a été transmis est conservé.
+        </Notice>
+      )}
       <Card
         title="Disponibilité"
         aside={

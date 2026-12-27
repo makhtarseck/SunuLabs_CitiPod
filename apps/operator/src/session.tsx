@@ -37,7 +37,7 @@ interface Props {
 }
 
 /** Session en cours : l'appel, la demande, et ce que l'opérateur peut en faire. */
-export function SessionDesk({ session, onChange }: Props) {
+export function SessionDesk({ session, onChange, onClose }: Props & { onClose: () => void }) {
   const [dialog, setDialog] = useState<'close' | 'invite' | 'transfer' | null>(null);
   const resume = useAction((api) => api.send('POST', '/v1/operator/session/resume'), onChange);
   const close = useAction((api) => api.send('POST', '/v1/operator/session/close'), onChange);
@@ -144,7 +144,14 @@ export function SessionDesk({ session, onChange }: Props) {
               <Button variant="secondary" onClick={hide}>
                 Continuer l’appel
               </Button>
-              <Button variant="danger" disabled={close.busy} onClick={() => close.run()}>
+              <Button
+                variant="danger"
+                disabled={close.busy}
+                onClick={() => {
+                  onClose();
+                  close.run();
+                }}
+              >
                 Terminer
               </Button>
             </>

@@ -228,7 +228,6 @@ function Receipt({ session, shared }: { session: SessionView; shared: SharedForm
           </dd>
         </dl>
       </Card>
-      <Notice title={t('receipt.end')} />
     </>
   );
 }

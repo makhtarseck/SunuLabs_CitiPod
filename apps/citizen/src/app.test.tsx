@@ -550,9 +550,29 @@ describe('formulaire', () => {
     });
     expect(await screen.findByText('CP-AAAA-BBBB-CCCC')).toBeTruthy();
     expect(screen.queryByText('12 mai 1990')).toBeNull();
+    await click('Clôturer la session');
+    expect(calls).toEqual([]);
+    expect(screen.getByText(/Ce qui a été transmis est conservé/)).toBeTruthy();
+    await click('Terminer');
+    await waitFor(() => expect(calls).toEqual(['POST /v1/terminal/session/close']));
+  });
+
+  it('laisse partir après le dépôt, même si l’opérateur a disparu', async () => {
+    show(sessionIn('OPERATOR_DISCONNECTED', { operator, resumeState: 'DOCUMENT_DELIVERY' }));
     await click('appel /v1/terminal/session/video');
-    expect(screen.getByText(/L’opérateur va terminer la session avec vous/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Terminer' })).toBeNull();
+    await click('Terminer');
+    await waitFor(() => expect(calls).toEqual(['POST /v1/terminal/session/close']));
+  });
+
+  it('fait attendre les feuilles avant de clôturer', async () => {
+    state.commands = [command('print', 'RUNNING', { document: 'receipt' })];
+    show(sessionIn('DOCUMENT_DELIVERY', { operator }));
+    await screen.findByText('Impression en cours…');
+    await click('Clôturer la session');
+    expect(screen.getByText(/attendez vos feuilles/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Terminer' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
   it.each(['CONNECTION_LOST', 'OPERATOR_DISCONNECTED', 'SESSION_RECOVERY'] as const)(

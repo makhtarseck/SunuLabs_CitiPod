@@ -120,17 +120,21 @@ await check('trois envois simultanés du dépôt n’en font qu’un', async () 
   await name('Awa Ndiaye');
   await act('case/submit', { submissionKey }, 409);
   await agree();
+  // Avant le dépôt, le citoyen annule ; il ne clôt pas.
+  await send('POST', `${kiosk}/close`, citizen, 409);
   const answers = await Promise.all([1, 2, 3].map(() => act('case/submit', { submissionKey })));
   equal(new Set(answers.map((item) => JSON.stringify(item))).size, 1, 'réponses différentes');
   ({ reference } = answers[0]);
   equal((await send('GET', kiosk, citizen, 200)).session.state, 'DOCUMENT_DELIVERY', 'état');
 });
 
-await check('la borne reçoit le récépissé, puis n’y a plus accès', async () => {
+await check('la borne reçoit le récépissé, clôt la session, puis n’y a plus accès', async () => {
   const receipt = await api(`${kiosk}/receipt`, citizen);
   equal(receipt.status, 200, 'statut');
   equal(receipt.bytes.subarray(0, 5).toString(), '%PDF-', 'format');
-  await end();
+  await send('POST', `${kiosk}/close`, citizen, 204);
+  equal((await send('GET', '/v1/operator', operator, 200)).session, null, 'opérateur libéré');
+  await send('POST', `${kiosk}/cleaned`, citizen, 204);
   equal((await api(`${kiosk}/receipt`, citizen)).status, 404, 'après la session');
 });
 

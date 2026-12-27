@@ -65,24 +65,26 @@ N'utilisez que des informations inventées.
 
 Comptes : `operator` à la console, `agency_admin` au back-office.
 
-| N°   | À faire                                                                                             | Résultat attendu                                                                                                       | OK / KO |
-| ---- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1.1  | Console : se connecter, cliquer sur « Prendre des demandes »                                        | La disponibilité passe de « En pause » à « En service »                                                                |         |
-| 1.2  | Borne : « État civil », « Extrait de naissance », puis « Continuer avec un opérateur »              | La borne dit qu'un opérateur va répondre ; la console sonne et affiche « Nouvelle demande »                            |         |
-| 1.3  | Console : « Répondre »                                                                              | L'appel s'ouvre des deux côtés, avec l'image et le son                                                                 |         |
-| 1.4  | Console : « Ouvrir » la « Demande d'extrait de naissance »                                          | Le formulaire s'affiche à la borne ; la console voit « Le citoyen remplit »                                            |         |
-| 1.5  | Borne : remplir le nom, les prénoms, la date de naissance et le motif, puis cocher la certification | Chaque réponse apparaît à la console en une seconde environ                                                            |         |
-| 1.6  | Console : « Numériser » la pièce d'identité                                                         | La borne demande de poser le document, puis la pièce est « Reçue » des deux côtés                                      |         |
-| 1.7  | Console : « Vérifier le dossier », puis « Demander l'accord du citoyen »                            | La borne affiche « Vérifiez vos informations » ; « Transmettre le dossier » reste grisé à la console                   |         |
-| 1.8  | Borne : « Tout est exact, je donne mon accord »                                                     | La console affiche « Le citoyen a donné son accord »                                                                   |         |
-| 1.9  | Console : « Transmettre le dossier ». **Noter le numéro CP-…**                                      | Les deux écrans affichent le même numéro de dossier                                                                    |         |
-| 1.10 | Console : « Imprimer le récépissé »                                                                 | « Imprimé » à la console ; la borne invite à prendre ses feuilles                                                      |         |
-| 1.11 | Console : « Terminer », puis confirmer                                                              | La borne remercie, puis revient seule à l'accueil en 8 secondes. Aucune donnée ne reste affichée                       |         |
-| 1.12 | Back-office : « Dossiers », ouvrir le numéro noté                                                   | Les réponses, la pièce et le récépissé se consultent                                                                   |         |
-| 1.13 | Back-office : « Accepter », puis « Ajouter le document à remettre » (un PDF quelconque)             | Le dossier passe à « Accepté », puis à « Document disponible »                                                         |         |
-| 1.14 | Refaire 1.2 et 1.3. Console : saisir le numéro dans « Dossier existant », puis « Rechercher »       | L'état « Document disponible » s'affiche ; « Remettre le document » reste grisé tant que l'identité n'est pas attestée |         |
-| 1.15 | Console : cocher l'attestation d'identité, puis « Remettre le document »                            | La borne affiche « Votre document est prêt » ; « Lire mon document » ouvre le PDF ajouté en 1.13                       |         |
-| 1.16 | Console : « Imprimer le document », puis « Terminer »                                               | L'impression est signalée des deux côtés et la borne redevient libre                                                   |         |
+| N°   | À faire                                                                                             | Résultat attendu                                                                                                                    | OK / KO |
+| ---- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1.1  | Console : se connecter, cliquer sur « Prendre des demandes »                                        | La disponibilité passe de « En pause » à « En service »                                                                             |         |
+| 1.2  | Borne : « État civil », « Extrait de naissance », puis « Continuer avec un opérateur »              | La borne dit qu'un opérateur va répondre ; la console sonne et affiche « Nouvelle demande »                                         |         |
+| 1.3  | Console : « Répondre »                                                                              | L'appel s'ouvre des deux côtés, avec l'image et le son                                                                              |         |
+| 1.4  | Console : « Ouvrir » la « Demande d'extrait de naissance »                                          | Le formulaire s'affiche à la borne ; la console voit « Le citoyen remplit »                                                         |         |
+| 1.5  | Borne : remplir le nom, les prénoms, la date de naissance et le motif, puis cocher la certification | Chaque réponse apparaît à la console en une seconde environ                                                                         |         |
+| 1.6  | Console : « Numériser » la pièce d'identité                                                         | La borne demande de poser le document, puis la pièce est « Reçue » des deux côtés                                                   |         |
+| 1.7  | Console : « Vérifier le dossier », puis « Demander l'accord du citoyen »                            | La borne affiche « Vérifiez vos informations » ; « Transmettre le dossier » reste grisé à la console                                |         |
+| 1.8  | Borne : « Tout est exact, je donne mon accord »                                                     | La console affiche « Le citoyen a donné son accord »                                                                                |         |
+| 1.9  | Console : « Transmettre le dossier ». **Noter le numéro CP-…**                                      | Les deux écrans affichent le même numéro de dossier                                                                                 |         |
+| 1.10 | Console : « Imprimer le récépissé »                                                                 | « Imprimé » à la console ; la borne invite à prendre ses feuilles                                                                   |         |
+| 1.11 | Console : « Terminer », puis confirmer                                                              | La borne remercie, puis revient seule à l'accueil en 8 secondes. Aucune donnée ne reste affichée                                    |         |
+| 1.12 | Back-office : « Dossiers », ouvrir le numéro noté                                                   | Les réponses, la pièce et le récépissé se consultent                                                                                |         |
+| 1.13 | Back-office : « Accepter », puis « Ajouter le document à remettre » (un PDF quelconque)             | Le dossier passe à « Accepté », puis à « Document disponible »                                                                      |         |
+| 1.14 | Refaire 1.2 et 1.3. Console : saisir le numéro dans « Dossier existant », puis « Rechercher »       | L'état « Document disponible » s'affiche ; « Remettre le document » reste grisé tant que l'identité n'est pas attestée              |         |
+| 1.15 | Console : cocher l'attestation d'identité, puis « Remettre le document »                            | La borne affiche « Votre document est prêt » ; « Lire mon document » ouvre le PDF ajouté en 1.13                                    |         |
+| 1.16 | Console : « Imprimer le document », puis « Terminer »                                               | L'impression est signalée des deux côtés et la borne redevient libre                                                                |         |
+| 1.17 | Refaire 1.2 à 1.9. Console : « Imprimer le récépissé ». Borne : « Clôturer la session »             | Pendant l'impression, « Terminer » reste grisé et la borne dit d'attendre les feuilles                                              |         |
+| 1.18 | Borne : une fois l'impression finie, « Terminer »                                                   | La borne remercie et n'affiche plus rien du dossier. La console indique « La session est terminée » et l'opérateur reste en service |         |
 
 ## 2. Borne : accueil et attente
 
@@ -252,7 +254,7 @@ entre administrations, double dépôt, administration connectée en panne.
 ## Ce qui n'est pas à tester
 
 - **Hors du premier périmètre** : paiement, empreinte digitale, envoi de SMS.
-- **Pas encore fait** : fermeture de la session par le citoyen après le dépôt, impression lancée par le
+- **Pas encore fait** : impression lancée par le
   citoyen, suivi d'un dossier sans opérateur, consultation des journaux. La liste complète est dans
   [Écrans](ecrans.md).
 - **À prévoir avec le vrai matériel** : scanner, caméra, imprimante, lecture, voix en français et en wolof,
@@ -275,7 +277,7 @@ Testé par, le :
 
 | Partie                            | Tests | OK  | KO  | Remarques |
 | --------------------------------- | ----- | --- | --- | --------- |
-| 1. Démarche complète              | 16    |     |     |           |
+| 1. Démarche complète              | 18    |     |     |           |
 | 2. Borne : accueil et attente     | 7     |     |     |           |
 | 3. Appel, transfert et invitation | 10    |     |     |           |
 | 4. Formulaire à deux              | 9     |     |     |           |

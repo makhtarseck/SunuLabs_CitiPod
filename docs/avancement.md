@@ -1,6 +1,6 @@
 # Avancement de CitiPod
 
-Situation au 26 décembre 2026.
+Situation au 27 décembre 2026.
 
 ## En bref
 
@@ -13,7 +13,7 @@ Situation au 26 décembre 2026.
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
 - **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
   essayé sur une vraie borne ni avec une vraie administration.
-- **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés.** Le dernier, E6, attend sa PR. La
+- **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** La
   suite proposée : les écarts relevés côté backend pendant les écrans.
 - **Tout se teste à la main** avec le [Cahier de test](recette.md).
 
@@ -53,7 +53,8 @@ Situation au 26 décembre 2026.
 | E5 Back-office : dossiers      | Mergé                | #14      |
 | E5 Back-office : réglages      | Mergé                | #15      |
 | E4 Périphériques et extraction | Mergé                | #16      |
-| E6 Supervision                 | Terminé, PR à ouvrir | à ouvrir |
+| E6 Supervision                 | Mergé                | #17      |
+| Écart : clôture par le citoyen | Terminé, PR à ouvrir | à ouvrir |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -126,37 +127,42 @@ vérifié l'identité.
 les services de la plateforme en panne. Les administrations suivent leur activité et leurs statistiques, par
 période et par service. Une borne mise en maintenance l'affiche aussitôt et n'ouvre plus de session.
 
+**Clôture par le citoyen.** Une fois le dossier transmis ou le document remis, le citoyen ferme lui-même la
+session à la borne, même si l'opérateur a perdu la connexion. Ses informations s'effacent aussitôt, et
+l'opérateur est prévenu.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Le 26 décembre 2026. Les contrôles marqués E2, E3, E4, E5 ou B9 n'ont pas été relancés en entier pour le lot E6.
+Le 27 décembre 2026. Seuls les contrôles marqués « Clôture » ont été relancés pour ce dernier lot.
 
-| Contrôle                                                                                           | Lot | Résultat     |
-| -------------------------------------------------------------------------------------------------- | --- | ------------ |
-| Format, lint, types et tests unitaires                                                             | E6  | Réussi       |
-| Tests d'intégration avec PostgreSQL                                                                | E6  | 139 sur 139  |
-| Supervision par rôle, statistiques, maintenance d'une borne                                        | E6  | Réussies     |
-| Accessibilité des écrans E6 (contrôle automatique)                                                 | E6  | Aucun défaut |
-| Cahier de test : droits d'accès, refus, transfert, maintenance, services arrêtés, attentes longues | E6  | Réussis      |
-| Photo, lecture, voix, impression, puis remise à une autre visite                                   | E4  | Réussis      |
-| Lecture et voix en panne, coupure pendant une demande de photo                                     | E4  | Réussies     |
-| Accessibilité des écrans E4 (contrôle automatique)                                                 | E4  | Aucun défaut |
-| Traitement d'un dossier au navigateur, jusqu'au document délivré                                   | E5  | Réussi       |
-| Service et formulaire créés, publiés, puis visibles à la borne                                     | E5  | Réussi       |
-| Compte créé, première connexion, habilitation, suspension                                          | E5  | Réussi       |
-| Centre et borne créés, maintenance, désactivation, secret                                          | E5  | Réussi       |
-| Accessibilité du back-office (contrôle automatique)                                                | E5  | Aucun défaut |
-| Démarche complète au navigateur, du choix au récépissé                                             | E3  | Réussie      |
-| Coupure, sauvegarde, reprise et collègue invité au navigateur                                      | E3  | Réussis      |
-| Accessibilité des écrans E3 (contrôle automatique)                                                 | E3  | Aucun défaut |
-| Visio à deux et à trois dans un navigateur, avec caméras simulées                                  | E2  | Réussie      |
-| Transfert, refus, coupure de la borne et reprise au navigateur                                     | E2  | Réussis      |
-| Accessibilité des écrans E2 (contrôle automatique)                                                 | E2  | Aucun défaut |
-| Tests du Device Agent                                                                              | B9  | 26 sur 26    |
-| Tests des services OCR et voix                                                                     | B9  | 20 sur 20    |
-| Scénarios métier sur une pile neuve, de B2 à B9                                                    | B9  | Tous réussis |
-| Recherche de jetons, secrets et valeurs saisies dans les logs                                      | B9  | Aucun trouvé |
+| Contrôle                                                                                           | Lot     | Résultat     |
+| -------------------------------------------------------------------------------------------------- | ------- | ------------ |
+| Format, lint, types et tests unitaires                                                             | Clôture | Réussi       |
+| Clôture à la borne : récépissé, impression en cours, opérateur disparu, remise                     | Clôture | Réussie      |
+| Tests d'intégration avec PostgreSQL                                                                | Clôture | 146 sur 146  |
+| Supervision par rôle, statistiques, maintenance d'une borne                                        | E6      | Réussies     |
+| Accessibilité des écrans E6 (contrôle automatique)                                                 | E6      | Aucun défaut |
+| Cahier de test : droits d'accès, refus, transfert, maintenance, services arrêtés, attentes longues | E6      | Réussis      |
+| Photo, lecture, voix, impression, puis remise à une autre visite                                   | E4      | Réussis      |
+| Lecture et voix en panne, coupure pendant une demande de photo                                     | E4      | Réussies     |
+| Accessibilité des écrans E4 (contrôle automatique)                                                 | E4      | Aucun défaut |
+| Traitement d'un dossier au navigateur, jusqu'au document délivré                                   | E5      | Réussi       |
+| Service et formulaire créés, publiés, puis visibles à la borne                                     | E5      | Réussi       |
+| Compte créé, première connexion, habilitation, suspension                                          | E5      | Réussi       |
+| Centre et borne créés, maintenance, désactivation, secret                                          | E5      | Réussi       |
+| Accessibilité du back-office (contrôle automatique)                                                | E5      | Aucun défaut |
+| Démarche complète au navigateur, du choix au récépissé                                             | E3      | Réussie      |
+| Coupure, sauvegarde, reprise et collègue invité au navigateur                                      | E3      | Réussis      |
+| Accessibilité des écrans E3 (contrôle automatique)                                                 | E3      | Aucun défaut |
+| Visio à deux et à trois dans un navigateur, avec caméras simulées                                  | E2      | Réussie      |
+| Transfert, refus, coupure de la borne et reprise au navigateur                                     | E2      | Réussis      |
+| Accessibilité des écrans E2 (contrôle automatique)                                                 | E2      | Aucun défaut |
+| Tests du Device Agent                                                                              | B9      | 26 sur 26    |
+| Tests des services OCR et voix                                                                     | B9      | 20 sur 20    |
+| Scénarios métier sur une pile neuve, de B2 à B9                                                    | B9      | Tous réussis |
+| Recherche de jetons, secrets et valeurs saisies dans les logs                                      | B9      | Aucun trouvé |
 
 Le scanner, la caméra de la borne, l'imprimante, la lecture et la voix sont simulés. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 

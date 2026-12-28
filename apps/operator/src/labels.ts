@@ -65,6 +65,7 @@ export const DEVICE_ERRORS: Record<string, string> = {
   PRINT_TIMEOUT: 'L’impression n’a pas abouti à temps, elle est annulée',
   PRINTER_REFUSED: 'L’imprimante a refusé le document',
   SCANNER_REFUSED: 'Le scanner a refusé la demande',
+  CAMERA_UNAVAILABLE: 'La caméra de la borne ne répond pas',
   UNSUPPORTED_FORMAT: 'L’imprimante ne sait pas lire ce document',
   SCANNER_BUSY: 'Le scanner est déjà occupé',
   SCANNER_EMPTY: 'Aucun document dans le scanner',

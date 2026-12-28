@@ -50,7 +50,8 @@ export function useDevices() {
     commands: commands.data ?? [],
     /** Le périphérique répond et n'est pas déjà occupé. */
     ready: (operation: OperationRequest['operation']) =>
-      usable(operation) !== undefined &&
+      // La photo d'une pièce est prise par l'écran de la borne, sans l'agent.
+      (operation === 'photograph' || usable(operation) !== undefined) &&
       !commands.data?.some((item) => item.operation === operation && isRunning(item)),
     start: (api: ApiClient, request: OperationRequest) =>
       api.send('POST', `${PATH}/commands`, {
@@ -103,6 +104,13 @@ export function DeviceCard({ devices: { peripherals } }: { devices: Devices }) {
 export function CommandNotice({ command }: { command: CommandView | undefined }) {
   if (!command) return null;
   const { operation, status, errorCode } = command;
+  if (isRunning(command) && operation === 'photograph')
+    return (
+      <Notice title="Photo demandée au citoyen">
+        Guidez-le : la pièce à plat dans le cadre, côté photo, sans reflet. Il a cinq minutes. Son
+        image disparaît de l’appel pendant ce temps, vous l’entendez toujours.
+      </Notice>
+    );
   if (isRunning(command))
     return (
       <Notice title={COMMANDS[status]}>

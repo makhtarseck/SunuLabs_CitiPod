@@ -113,7 +113,20 @@ Pour revenir à la simulation, videz ces deux lignes et relancez `make dev`.
 2. Posez un document **fictif** sur la vitre. Console : « Numériser ». La pièce passe à « Reçue ».
 3. Terminez la démarche, puis « Imprimer le récépissé ». La feuille sort et la console affiche « Imprimé ».
 
-La photo, la lecture des pièces et la voix restent simulées : « Lire » ne lit pas la vraie pièce.
+### Lire une pièce d'identité
+
+1. Posez la pièce à plat sur la vitre, **côté photo**.
+2. Console : « Numériser », puis « Lire » et « Lire la pièce ». Comptez 5 à 15 secondes.
+3. Le formulaire se remplit, « à confirmer ». Comparez chaque réponse avec la pièce, surtout les accents, puis
+   confirmez ou corrigez.
+
+Si rien n'est reconnu, vérifiez que la pièce est entière et sans reflet, puis numérisez-la de nouveau. Une
+numérisation à 300 ppp convient ; à 100 ppp, des réponses manquent.
+
+N'utilisez une vraie pièce qu'avec l'accord de son titulaire, et effacez les données après l'essai avec
+`make reset`, qui supprime **toute** la base de ce PC. N'envoyez jamais la numérisation par messagerie.
+
+La photo et la voix restent simulées.
 
 ### À savoir
 
@@ -139,6 +152,7 @@ make down    # arrêter, en gardant les données
   `sudo make` : le fichier `.env` appartiendrait à root.
 - **Un service ne démarre pas** : `make ps`, puis `make logs s=api`, avec le nom du service en cause.
 - **Port déjà utilisé** : fermez le programme qui l'occupe.
+- **`ocr` ne démarre pas après une mise à jour** (`No module named…`) : `make setup`, puis `make dev`.
 - **Mémoire insuffisante sous Windows** : créez `C:\Users\<nom>\.wslconfig` avec les lignes ci-dessous,
   lancez `wsl --shutdown`, puis rouvrez Docker Desktop.
 

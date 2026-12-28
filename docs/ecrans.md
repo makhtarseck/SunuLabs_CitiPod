@@ -123,7 +123,7 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
   remplit. Les réponses fiables se confirment ensemble, les incertaines une par une. La vérification du
   dossier est refusée tant qu'il en reste.
 - **Réponse déjà saisie** : jamais remplacée par la lecture d'une pièce. L'opérateur voit la différence.
-- **Moteurs simulés** : l'écran dit que les valeurs sont inventées.
+- **Voix simulée** : l'écran dit que les valeurs sont inventées. La lecture d'une pièce, elle, est réelle.
 - **Service de lecture ou de voix en panne** : l'écran invite à écrire, la démarche continue.
 - **Impression** : lancée par l'opérateur, de un à trois exemplaires, pendant la remise. Le citoyen voit
   quand prendre ses feuilles.

@@ -5,8 +5,8 @@ démarche en visio avec un opérateur distant. Ils partagent un formulaire en te
 l'opérateur pilote le scanner et l'imprimante de la borne.
 
 **État actuel : backend et écrans terminés, avec des périphériques simulés.** L'API couvre une démarche complète : file d'attente,
-visio, formulaire partagé, pièces, dépôt et récépissé. Les périphériques, l'OCR,
-la voix et l'administration destinataire sont simulés. Côté écrans, un citoyen fait sa
+visio, formulaire partagé, pièces, dépôt et récépissé. Les pièces d'identité sont
+lues pour de bon, en local. Les périphériques, la voix et l'administration destinataire sont simulés. Côté écrans, un citoyen fait sa
 démarche avec un opérateur, du choix du service au récépissé imprimé puis à la remise du
 document, et l'administration traite le dossier dans le back-office, où se règlent aussi services,
 formulaires, comptes et bornes. Une page de supervision montre l'état des bornes et des services,

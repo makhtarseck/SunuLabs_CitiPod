@@ -1,4 +1,4 @@
-// Scénario B8 : lecture d'une pièce et saisie vocale, avec les vrais services (réponses simulées).
+// Scénario B8 : lecture réelle d'une pièce fictive, et saisie vocale (réponses simulées).
 // Rien de ce qu'ils proposent ne passe sans qu'une personne l'ait confirmé.
 import {
   api,
@@ -40,6 +40,33 @@ await send('PATCH', `/v1/services/${serviceId}`, agency, 200, {
   requiredDocuments: [{ code: 'cni', label: { fr: 'Pièce d’identité' }, mandatory: true }],
 });
 const label = { fr: 'Libellé' };
+/** Pièce fictive en PDF : le lecteur répare la table des objets, absente ici. */
+const specimen = (...lines) => {
+  const text = `BT /F1 14 Tf 28 TL 60 780 Td ${lines.map((line) => `(${line}) Tj T*`).join(' ')} ET`;
+  return Buffer.from(`%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length ${text.length} >>
+stream
+${text}
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+trailer
+<< /Size 6 /Root 1 0 R >>
+%%EOF
+`);
+};
 const both = (name) => ['IDENTITY_DOCUMENT', 'VOICE'].map((source) => ({ source, name }));
 const template = await send('POST', '/v1/forms', agency, 201, {
   serviceId,
@@ -68,19 +95,21 @@ await act('form', 200, { templateId: template.id });
 
 await check('l’opérateur fait lire une pièce, et le formulaire se préremplit', async () => {
   const path = `${kiosk}/attachments/documents/cni`;
-  const sent = await upload(path, citizen, Buffer.from('%PDF-1.7 fictif'), 'application/pdf');
+  const file = specimen('SPECIMEN', 'Nom : EXEMPLE', 'Date de naissance : 01/02/2000');
+  const sent = await upload(path, citizen, file, 'application/pdf');
   equal(sent.status, 200, 'dépôt');
   const { form } = await send('GET', `${desk}/form`, operator, 200);
   const read = await act('form/extract', 200, {
     attachmentId: form.case.attachments[0].id,
     documentType: 'NATIONAL_ID',
   });
-  equal(read.simulated, true, 'simulé');
+  equal(read.simulated, false, 'lecture réelle');
   const { lastName, birthDate } = read.form.values;
+  equal(lastName.value, 'EXEMPLE', 'nom');
+  equal(birthDate.value, '2000-02-01', 'date');
   equal(lastName.validationStatus, 'PENDING', 'statut');
   equal(lastName.uncertain, false, 'nom sûr');
-  equal(birthDate.uncertain, true, 'date incertaine');
-  equal(messages.at(-1).values.birthDate.uncertain, true, 'vu par la borne');
+  equal(messages.at(-1).values.birthDate.validationStatus, 'PENDING', 'vu par la borne');
 });
 
 await check('la vérification est refusée tant que personne n’a confirmé', async () => {

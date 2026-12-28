@@ -55,7 +55,8 @@ export const operationSchema = z.discriminatedUnion('operation', [
     parameters: z.strictObject({
       target,
       color: z.boolean().default(true),
-      resolution: z.union([z.literal(150), z.literal(200), z.literal(300)]).default(200),
+      /** 300 ppp : les petits caractères d’une pièce d’identité doivent rester lisibles. */
+      resolution: z.union([z.literal(150), z.literal(200), z.literal(300)]).default(300),
     }),
   }),
   z.strictObject({ operation: z.literal('capture'), parameters: z.strictObject({ target }) }),

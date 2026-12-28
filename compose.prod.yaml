@@ -67,7 +67,7 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs: [/tmp]
-    deploy: *medium
+    deploy: *large
 
   voice:
     build: { target: production }

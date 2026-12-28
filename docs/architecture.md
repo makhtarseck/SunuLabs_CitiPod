@@ -32,7 +32,8 @@ flowchart LR
 | `apps/citizen`          | Interface de la borne, sans connexion utilisateur                      |
 | `apps/operator`         | Console opérateur                                                      |
 | `apps/admin`            | Back-office                                                            |
-| `services/ocr`, `voice` | Services d'IA, réponses simulées                                       |
+| `services/ocr`          | Lecture des pièces d'identité, en local                                |
+| `services/voice`        | Voix, réponses simulées                                                |
 | `services/device-agent` | Périphériques de la borne, réels ou simulés                            |
 | `packages/shared`       | Contrats communs : rôles, états de session, événements, schémas Zod    |
 | `packages/ui`           | Composants React ; `@citipod/ui/auth` n'est jamais importé par citizen |
@@ -284,13 +285,24 @@ Noms d'information rendus par la lecture d'une pièce d'identité : `lastName`, 
 `birthPlace`, `nationality`, `documentNumber`, `issueDate`, `expiryDate`. **Lire une pièce n'est pas
 vérifier une identité.**
 
+**Lecture d'une pièce.** `services/ocr` utilise RapidOCR (modèles PaddleOCR) sans carte graphique ni Internet : les
+modèles sont dans l'image, le fichier reste en mémoire et rien n'est journalisé.
+
+1. La page est redressée et la partie écrite agrandie : la carte peut être de travers ou à l'envers.
+2. Les valeurs imprimées sont trouvées par leur libellé, pas par leur place.
+3. La zone MRZ est décodée. Une date ou un numéro dont le chiffre de contrôle est faux est abandonné.
+4. Les deux sont croisés : d'accord, la confiance monte ; en contradiction, la valeur est « à vérifier ».
+
+Un texte imprimé que rien ne confirme ne dépasse pas 0,9. Une petite lettre accentuée peut perdre son accent
+sans être signalée : la confirmation par une personne reste indispensable.
+
 **Voix.** Coupée par défaut, elle est activée par l'opérateur et se coupe à chaque ouverture ou reprise du
 formulaire. Avec `field`, le citoyen répond à une question (mode dirigé) ; sans, il donne plusieurs
 informations (mode conversationnel). L'audio reste en mémoire le temps de l'appel. Ni lui, ni la
 transcription ne sont enregistrés ou journalisés.
 
-Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture MRZ, QR et
-NFC avec les vrais moteurs.
+Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture par QR et NFC,
+et par photo guidée à la borne.
 
 ## Connecteurs vers les administrations
 
@@ -373,7 +385,8 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 6. Déployer et tester OpenVidu (`LIVEKIT_INTERNAL_URL`, `PUBLIC_LIVEKIT_URL` en `wss://`).
 7. Adapter la limite de débit de Nginx, par adresse IP, aux centres où de nombreux postes partagent la
    même adresse. Celle de l'API compte par jeton.
-8. Choisir et évaluer les vrais moteurs d'OCR et de voix, wolof compris, et régler le seuil d'incertitude.
+8. Évaluer la lecture sur de vraies pièces sénégalaises, choisir le moteur de voix, wolof compris, et régler
+   le seuil d'incertitude.
 9. Écrire les connecteurs des administrations, avec elles, et vérifier que `SIMULATED_CONNECTOR` est absent.
 10. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
 11. Faire relire les textes wolof : seul le message d'accueil est traduit, le reste est en français.

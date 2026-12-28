@@ -11,7 +11,8 @@ Situation au 28 décembre 2026.
   numérisation, photo, lecture d'une pièce, voix, accord du citoyen, dépôt, récépissé imprimé et remise du
   document. L'administration traite ensuite le dossier dans le
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
-- **La caméra de la borne, l'OCR, la voix et l'administration connectée sont simulés.** L'imprimante et le
+- **La lecture des pièces d'identité est réelle**, essayée sur des pièces fictives seulement.
+- **La caméra de la borne, la voix et l'administration connectée sont simulées.** L'imprimante et le
   scanner peuvent être de vrais appareils du réseau ([guide](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner)), pas encore essayés en réel.
 - **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** Les
   écarts relevés côté backend sont en cours : la clôture par le citoyen est faite.
@@ -136,6 +137,10 @@ l'opérateur est prévenu.
 scanner eSCL, désignés par leur adresse. Une commande de diagnostic les trouve et donne les réglages. La console
 dit ce qui bloque, par exemple un manque de papier. Sans adresse, les appareils restent simulés.
 
+**Lecture des pièces d'identité.** Le service lit le texte imprimé et la zone MRZ d'une pièce numérisée, sur la
+machine et sans Internet, puis préremplit le formulaire. Une valeur douteuse est signalée, et une personne
+confirme ou corrige toujours. Rien n'est inventé quand la pièce est illisible.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
@@ -166,11 +171,12 @@ Les 27 et 28 décembre 2026. Seuls les contrôles marqués « Clôture » et « 
 | Accessibilité des écrans E2 (contrôle automatique)                                                 | E2      | Aucun défaut |
 | Tests du Device Agent                                                                              | Réseau  | 49 sur 49    |
 | Impression IPP en quatre formats et numérisation eSCL, contre des simulateurs                      | Réseau  | Réussies     |
-| Tests des services OCR et voix                                                                     | B9      | 20 sur 20    |
+| Tests de la lecture des pièces                                                                     | Lecture | 36 sur 36    |
+| Lecture de pièces fictives de travers, à l'envers, floues ou pâles, sauf en très basse résolution  | Lecture | Réussie      |
 | Scénarios métier sur une pile neuve, de B2 à B9                                                    | B9      | Tous réussis |
 | Recherche de jetons, secrets et valeurs saisies dans les logs                                      | B9      | Aucun trouvé |
 
-La caméra de la borne, la lecture et la voix sont simulées. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
+La caméra de la borne et la voix sont simulées. La lecture n'a été essayée sur aucune vraie pièce. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
@@ -180,7 +186,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.
-- **Avant la production** : pilote de la vraie caméra, essai de l'imprimante et du scanner réels, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
+- **Avant la production** : pilote de la vraie caméra, essai de l'imprimante et du scanner réels, évaluation de la lecture sur de vraies pièces, vrai moteur de voix, OpenVidu, sauvegardes, certificats,
   antivirus. La liste complète est dans
   [Architecture](architecture.md#à-faire-avant-toute-mise-en-production).
 

@@ -1,7 +1,19 @@
 // Scénario B7 : une démarche complète, sans écran, avec le vrai Device Agent de la borne de
 // démonstration. L'opérateur numérise, photographie et imprime à distance.
 import { randomUUID } from 'node:crypto';
-import { api, call, check, connect, env, equal, finish, login, send, waitFor } from './lib.mjs';
+import {
+  api,
+  call,
+  check,
+  connect,
+  env,
+  equal,
+  finish,
+  login,
+  send,
+  upload,
+  waitFor,
+} from './lib.mjs';
 
 if (!env.RUNNING.split(' ').includes('device-agent')) {
   console.log("-      device-agent n'est pas démarré (profil device) : ignoré");
@@ -102,6 +114,22 @@ await check('il numérise une pièce, qui rejoint le dossier', async () => {
 await check('il photographie le citoyen, qui a donné son accord', async () => {
   await command('capture', { target: { kind: 'FIELD', code: 'portrait' } });
   equal((await form(kiosk, citizen)).missing.join(), 'fullName', 'champs manquants');
+});
+
+await check('le citoyen photographie lui-même une pièce, sans l’agent', async () => {
+  const target = { kind: 'SUPPORTING', code: 'cni' };
+  const ask = () =>
+    act('commands', 201, { request: { operation: 'photograph', parameters: { target } } });
+  const refused = await ask();
+  await send('POST', `${kiosk}/commands/${refused.id}/consent`, citizen, 204, { accepted: false });
+  const { id: commandId } = await ask();
+  // Plus d'un mégaoctet : la limite de Nginx est celle des pièces.
+  const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2_000_000)]);
+  const path = `${kiosk}/attachments/requests/${commandId}`;
+  equal((await upload(path, citizen, photo, 'image/jpeg')).status, 204, 'envoi');
+  const { attachments } = (await form(desk, operator)).case;
+  const received = attachments.find((item) => item.code === 'cni');
+  equal(received.contentType, 'image/jpeg', 'format');
 });
 
 await check('une opération hors de la liste est refusée', async () => {

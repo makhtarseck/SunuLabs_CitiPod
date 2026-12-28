@@ -566,7 +566,8 @@ model DeviceCommand {
   id               String        @id @default(uuid(7)) @db.Uuid
   administrationId String        @db.Uuid
   terminalId       String        @db.Uuid
-  peripheralId     String        @db.Uuid
+  /// Null pour la photo d'une pièce, prise par l'écran de la borne.
+  peripheralId     String?       @db.Uuid
   sessionId        String        @db.Uuid
   operatorId       String        @db.Uuid
   /// Opération prédéfinie, contrôlée par une liste blanche côté API et côté agent.
@@ -581,7 +582,7 @@ model DeviceCommand {
 
   administration Administration @relation(fields: [administrationId], references: [id], onDelete: Restrict)
   terminal       Terminal       @relation(fields: [terminalId], references: [id], onDelete: Restrict)
-  peripheral     Peripheral     @relation(fields: [peripheralId], references: [id], onDelete: Restrict)
+  peripheral     Peripheral?    @relation(fields: [peripheralId], references: [id], onDelete: Restrict)
   session        Session        @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   operator       User           @relation(fields: [operatorId], references: [id], onDelete: Restrict)
 

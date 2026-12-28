@@ -14,6 +14,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { type DeviceCommand, Prisma } from '#prisma/client.js';
@@ -29,6 +30,7 @@ import {
 } from '../../realtime/realtime.gateway.js';
 import { AuditService } from '../audit/audit.service.js';
 import { assertExpected, Attachments } from '../cases/attachments.service.js';
+import { detectType } from '../cases/case-policy.js';
 import { SessionCases } from '../cases/session-cases.service.js';
 import { EDITABLE, SessionForms } from '../forms/session-forms.service.js';
 import { requireState, SessionEngine } from '../sessions/session-engine.service.js';
@@ -39,12 +41,24 @@ const CITIZEN_REFUSED = 'CITIZEN_REFUSED';
 
 /** Durée de validité d'une commande, exécution comprise. Le citoyen a autant pour répondre. */
 const VALIDITY_MS = 2 * 60_000;
+/** Viser, vérifier et recommencer une photo de pièce demande plus de temps. */
+const PHOTOGRAPH_MS = 5 * 60_000;
 
-export const createCommandSchema = z.strictObject({
-  peripheralId: z.uuid(),
-  request: operationSchema,
-});
-export const consentSchema = z.strictObject({ accepted: z.boolean() });
+export const createCommandSchema = z
+  .strictObject({ peripheralId: z.uuid().optional(), request: operationSchema })
+  .refine(
+    ({ peripheralId, request }) =>
+      (request.operation === 'photograph') === (peripheralId === undefined),
+    { path: ['peripheralId'], message: 'périphérique attendu, sauf pour la photo d’une pièce' },
+  );
+export const consentSchema = z
+  .strictObject({
+    accepted: z.boolean(),
+    /** La borne n'a pas pu ouvrir sa caméra : le citoyen n'a rien refusé. */
+    problem: z.literal('CAMERA_UNAVAILABLE').optional(),
+  })
+  .refine(({ accepted, problem }) => !accepted || !problem, 'accord et panne à la fois');
+export type Consent = z.infer<typeof consentSchema>;
 export type CreateCommand = z.infer<typeof createCommandSchema>;
 
 export const reportSchema = z.strictObject({
@@ -145,13 +159,17 @@ export class CommandsService {
     });
   }
 
-  async create(actor: Actor, { peripheralId, request }: CreateCommand) {
+  async create(actor: Actor, input: CreateCommand) {
     const command = await this.db
-      .asSystem((tx) => this.insert(tx, actor, peripheralId, request))
+      .asSystem((tx) => this.insert(tx, actor, input))
       .catch((error: unknown) => {
         // L'index unique départage deux commandes simultanées.
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-          throw new ConflictException('Ce périphérique exécute déjà une commande');
+          throw new ConflictException(
+            input.peripheralId
+              ? 'Ce périphérique exécute déjà une commande'
+              : 'Une photo est déjà demandée au citoyen',
+          );
         throw error;
       });
     this.announce([command]);
@@ -159,7 +177,7 @@ export class CommandsService {
     return { id: command.id, status: command.status, expiresAt: command.expiresAt };
   }
 
-  private async insert(tx: Transaction, actor: Actor, id: string, request: Operation) {
+  private async insert(tx: Transaction, actor: Actor, { peripheralId, request }: CreateCommand) {
     const now = new Date();
     const { operation, parameters } = request;
     const session = await this.forms.session(tx, actor, 'operator');
@@ -176,17 +194,7 @@ export class CommandsService {
     )
       throw new ForbiddenException('Vous n’êtes plus habilité sur ce service');
 
-    const peripheral = await tx.peripheral.findFirst({
-      where: { id, terminalId: session.terminalId },
-      include: { terminal: { select: { agentSeenAt: true } } },
-    });
-    if (!peripheral) throw new NotFoundException('Périphérique introuvable');
-    if (PERIPHERAL_OPERATIONS[peripheral.type] !== operation)
-      throw new BadRequestException('Ce périphérique ne permet pas cette opération');
-    if (!isPresent(peripheral.terminal.agentSeenAt, now))
-      throw new ConflictException('Les périphériques de la borne ne répondent pas');
-    if (peripheral.status !== 'READY')
-      throw new ConflictException('Ce périphérique est indisponible');
+    if (peripheralId) await this.assertUsable(tx, session.terminalId, peripheralId, operation, now);
     if ('target' in parameters)
       assertExpected(
         await this.forms.required(tx, session),
@@ -201,44 +209,68 @@ export class CommandsService {
         parameters.document === 'delivered' ? parameters.attachmentId : undefined,
       );
 
-    await this.expire(tx, now, { peripheralId: id });
+    await this.expire(tx, now, peripheralId ? { peripheralId } : { sessionId: session.id });
+    const photographed = operation === 'capture' || operation === 'photograph';
     const command = await tx.deviceCommand.create({
       data: {
         administrationId,
         terminalId: session.terminalId,
-        peripheralId: id,
+        peripheralId: peripheralId ?? null,
         sessionId: session.id,
         operatorId,
         operation,
         parameters,
-        status: operation === 'capture' ? 'AWAITING_CONSENT' : 'PENDING',
-        expiresAt: new Date(now.getTime() + VALIDITY_MS),
+        status: photographed ? 'AWAITING_CONSENT' : 'PENDING',
+        expiresAt: new Date(
+          now.getTime() + (operation === 'photograph' ? PHOTOGRAPH_MS : VALIDITY_MS),
+        ),
       },
     });
     await this.trace(tx, actor, command, 'command.created');
     return command;
   }
 
+  private async assertUsable(
+    tx: Transaction,
+    terminalId: string,
+    id: string,
+    operation: Operation['operation'],
+    now: Date,
+  ): Promise<void> {
+    const peripheral = await tx.peripheral.findFirst({
+      where: { id, terminalId },
+      include: { terminal: { select: { agentSeenAt: true } } },
+    });
+    if (!peripheral) throw new NotFoundException('Périphérique introuvable');
+    if (PERIPHERAL_OPERATIONS[peripheral.type] !== operation)
+      throw new BadRequestException('Ce périphérique ne permet pas cette opération');
+    if (!isPresent(peripheral.terminal.agentSeenAt, now))
+      throw new ConflictException('Les périphériques de la borne ne répondent pas');
+    if (peripheral.status !== 'READY')
+      throw new ConflictException('Ce périphérique est indisponible');
+  }
+
   /** Réponse du citoyen, à l'écran de la borne. L'opérateur ne peut pas répondre à sa place. */
-  async consent(actor: Actor, id: string, accepted: boolean): Promise<void> {
+  async consent(actor: Actor, id: string, { accepted, problem }: Consent): Promise<void> {
+    const errorCode = problem ?? CITIZEN_REFUSED;
     const command = await this.db.asSystem(async (tx) => {
-      const found = await this.locked(tx, actor, id);
-      const session = await this.forms.session(tx, actor, 'terminal');
-      if (found.sessionId !== session.id) throw new NotFoundException('Commande introuvable');
+      const { found, awaited } = await this.asked(tx, actor, id);
       // Réponse répétée : la première a déjà été suivie d'effet.
-      if (accepted ? found.status === 'PENDING' : found.errorCode === CITIZEN_REFUSED) return null;
+      if (accepted ? found.status === 'PENDING' : found.errorCode === errorCode) return null;
+      if (!awaited) throw noLongerAsked();
+      const photograph = found.operation === 'photograph';
+      if (photograph ? accepted : problem)
+        throw new BadRequestException('Réponse sans objet pour cette demande');
       const now = new Date();
-      if (
-        found.status !== 'AWAITING_CONSENT' ||
-        found.expiresAt <= now ||
-        found.operatorId !== session.operatorId
-      )
-        throw new ConflictException('Cette demande n’attend plus de réponse');
       const updated = await tx.deviceCommand.update({
         where: { id },
         data: accepted
           ? { status: 'PENDING', expiresAt: new Date(now.getTime() + VALIDITY_MS) }
-          : { status: 'REFUSED', errorCode: CITIZEN_REFUSED, completedAt: now },
+          : {
+              status: problem ? 'DEVICE_UNAVAILABLE' : 'REFUSED',
+              errorCode,
+              completedAt: now,
+            },
       });
       await this.trace(tx, actor, updated, accepted ? 'command.consented' : 'command.finished');
       return updated;
@@ -246,6 +278,51 @@ export class CommandsService {
     if (!command) return;
     this.announce([command]);
     if (accepted) this.wake(command);
+  }
+
+  /** Photo d'une pièce, que le citoyen a prise, vérifiée et envoyée lui-même. */
+  async photograph(actor: Actor, id: string, content: Buffer): Promise<void> {
+    if (detectType(content) !== 'image/jpeg')
+      throw new UnsupportedMediaTypeException('Format accepté : JPEG');
+    const wanted = await this.db.asSystem(async (tx) => {
+      const { found, awaited } = await this.asked(tx, actor, id);
+      const { operation, parameters } = parse(found);
+      if (operation !== 'photograph') throw new NotFoundException('Commande introuvable');
+      // Envoi répété, dont la première réponse s'est perdue.
+      if (found.status === 'COMPLETED') return null;
+      if (!awaited) throw noLongerAsked();
+      await tx.deviceCommand.update({
+        where: { id },
+        data: { expiresAt: new Date(Date.now() + VALIDITY_MS) },
+        select: { id: true },
+      });
+      return { sessionId: found.sessionId, target: parameters.target };
+    });
+    if (!wanted) return;
+    await this.attachments.put(actor, wanted.target, content, wanted.sessionId);
+    const done = await this.db.asSystem(async (tx) => {
+      const { status } = await this.locked(tx, actor, id);
+      if (status !== 'AWAITING_CONSENT') return null;
+      const updated = await tx.deviceCommand.update({
+        where: { id },
+        data: { status: 'COMPLETED', completedAt: new Date() },
+      });
+      await this.trace(tx, actor, updated, 'command.finished');
+      return updated;
+    });
+    if (done) this.announce([done]);
+  }
+
+  /** Demande faite au citoyen de cette session, et si elle attend encore sa réponse. */
+  private async asked(tx: Transaction, actor: Actor, id: string) {
+    const found = await this.locked(tx, actor, id);
+    const session = await this.forms.session(tx, actor, 'terminal');
+    if (found.sessionId !== session.id) throw new NotFoundException('Commande introuvable');
+    const awaited =
+      found.status === 'AWAITING_CONSENT' &&
+      found.expiresAt > new Date() &&
+      found.operatorId === session.operatorId;
+    return { found, awaited };
   }
 
   // --- Device Agent -------------------------------------------------------
@@ -450,6 +527,8 @@ export class CommandsService {
     });
   }
 }
+
+const noLongerAsked = () => new ConflictException('Cette demande n’attend plus de réponse');
 
 const parse = ({ operation, parameters }: DeviceCommand): Operation =>
   operationSchema.parse({ operation, parameters });

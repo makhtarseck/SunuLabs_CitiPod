@@ -572,6 +572,17 @@ describe('dossier', () => {
     await expectCalls(
       `POST /v1/operator/session/form/extract {"attachmentId":"${uuid(8)}","documentType":"NATIONAL_ID"}`,
     );
+
+    await click('Fermer');
+    answers['/v1/operator/session/form/extract'] = {
+      form: formIn({ ...form, revision: 5 }),
+      simulated: false,
+      results: [],
+    };
+    await click('Lire');
+    await click('Lire la pièce');
+    expect(await screen.findByText(/Rien n’a été reconnu/)).toBeTruthy();
+    expect(screen.queryByText('Lecture de démonstration')).toBeNull();
   });
 
   it('active la saisie vocale', async () => {

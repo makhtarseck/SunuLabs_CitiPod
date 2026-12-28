@@ -118,7 +118,10 @@ function ReadingReport({ result: { form, results, simulated } }: { result: Extra
             : 'Aucune nouvelle réponse'
         }
       >
-        {filled > 0 && 'Celui qui remplit le formulaire les confirme ou les corrige.'}
+        {filled > 0
+          ? 'Celui qui remplit le formulaire les confirme ou les corrige.'
+          : results.length === 0 &&
+            'Rien n’a été reconnu. Numérisez la pièce à plat, côté photo, ou remplissez à la main.'}
       </Notice>
       {notes.length > 0 && (
         <ul>

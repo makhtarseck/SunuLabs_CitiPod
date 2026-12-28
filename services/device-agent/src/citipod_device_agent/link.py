@@ -88,6 +88,7 @@ class Link:
 
     async def _round(self) -> None:
         try:
+            await asyncio.gather(*(asyncio.to_thread(item.refresh) for item in self._peripherals))
             await self._api.report(self._peripherals)
             await self._executor.run_pending()
         except (ApiUnavailable, ApiRefused) as error:

@@ -276,6 +276,34 @@ describe('session', () => {
     expect(screen.queryByText('La session est terminée') === null).toBe(own);
   });
 
+  it('dit quoi faire quand l’imprimante est bloquée, et cache l’appareil remplacé', async () => {
+    status({ session: sessionIn('DOCUMENT_DELIVERY') });
+    answers['/v1/operator/session/form'] = {
+      form: formIn({ case: { ...formIn().case, status: 'SUBMITTED', submittedAt: NOW } }),
+    };
+    answers['/v1/operator/session/commands'] = [
+      {
+        id: uuid(3),
+        operation: 'print',
+        status: 'FAILED',
+        errorCode: 'PAPER_EMPTY',
+        parameters: { document: 'receipt' },
+      },
+    ];
+    const printer = { type: 'PRINTER', operation: 'print' };
+    answers['/v1/operator/session/peripherals'] = {
+      agentConnected: true,
+      peripherals: [
+        { ...printer, id: uuid(6), label: 'Imprimante simulée', status: 'UNAVAILABLE' },
+        { ...printer, id: uuid(7), label: 'Imprimante réseau', status: 'READY' },
+      ],
+    };
+    renderAs('operator');
+    expect(await screen.findByText('L’imprimante n’a plus de papier')).toBeTruthy();
+    expect(await screen.findAllByText('Imprimante')).toHaveLength(1);
+    expect(screen.getByText('Prêt')).toBeTruthy();
+  });
+
   it('fait vérifier la personne avant de reprendre, et bloque le transfert d’ici là', async () => {
     status({ session: sessionIn('SESSION_RECOVERY') });
     renderAs('operator');

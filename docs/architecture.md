@@ -33,7 +33,7 @@ flowchart LR
 | `apps/operator`         | Console opérateur                                                      |
 | `apps/admin`            | Back-office                                                            |
 | `services/ocr`, `voice` | Services d'IA, réponses simulées                                       |
-| `services/device-agent` | Périphériques simulés de la borne                                      |
+| `services/device-agent` | Périphériques de la borne, réels ou simulés                            |
 | `packages/shared`       | Contrats communs : rôles, états de session, événements, schémas Zod    |
 | `packages/ui`           | Composants React ; `@citipod/ui/auth` n'est jamais importé par citizen |
 | `infra`                 | Nginx, Keycloak, PostgreSQL, scripts                                   |
@@ -243,8 +243,14 @@ l'exécute, puis rend compte. L'agent n'ouvre que des connexions sortantes.
   un code technique. La session continue, sans passer par `DEVICE_ERROR` : la saisie reste possible.
 
 L'agent signale ses périphériques à la connexion, puis toutes les vingt secondes. Un périphérique
-inconnu est ajouté à la borne ; un périphérique qui n'est plus signalé devient indisponible. Tous sont
-simulés pour l'instant, dans `services/device-agent/src/citipod_device_agent/peripherals.py`.
+inconnu est ajouté à la borne ; un périphérique qui n'est plus signalé devient indisponible. Ils sont
+simulés, sauf l'imprimante et le scanner dont l'adresse est dans `PRINTER_URL` et `SCANNER_URL` : voir
+[Brancher une vraie imprimante et un vrai scanner](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner).
+
+- **Adresse fixe, sans détection** : un récépissé ne peut pas sortir sur l'imprimante d'un voisin.
+- **Imprimante** (`ipp.py`) : le PDF part tel quel, ou converti en PWG Raster, URF ou JPEG selon ce qu'elle
+  accepte. Une impression en échec, ou trop longue, est annulée.
+- **Scanner** (`escl.py`) : la vitre, en PDF ou en JPEG converti en PDF.
 
 ## Extraction
 

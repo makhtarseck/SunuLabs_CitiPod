@@ -1,6 +1,6 @@
 # Avancement de CitiPod
 
-Situation au 27 décembre 2026.
+Situation au 28 décembre 2026.
 
 ## En bref
 
@@ -11,10 +11,10 @@ Situation au 27 décembre 2026.
   numérisation, photo, lecture d'une pièce, voix, accord du citoyen, dépôt, récépissé imprimé et remise du
   document. L'administration traite ensuite le dossier dans le
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
-- **Les périphériques, l'OCR, la voix et l'administration connectée sont simulés.** Rien n'a encore été
-  essayé sur une vraie borne ni avec une vraie administration.
-- **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** La
-  suite proposée : les écarts relevés côté backend pendant les écrans.
+- **La caméra de la borne, l'OCR, la voix et l'administration connectée sont simulés.** L'imprimante et le
+  scanner peuvent être de vrais appareils du réseau ([guide](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner)), pas encore essayés en réel.
+- **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** Les
+  écarts relevés côté backend sont en cours : la clôture par le citoyen est faite.
 - **Tout se teste à la main** avec le [Cahier de test](recette.md).
 
 ## Parcours couvert
@@ -54,7 +54,8 @@ Situation au 27 décembre 2026.
 | E5 Back-office : réglages      | Mergé                | #15      |
 | E4 Périphériques et extraction | Mergé                | #16      |
 | E6 Supervision                 | Mergé                | #17      |
-| Écart : clôture par le citoyen | Terminé, PR à ouvrir | à ouvrir |
+| Écart : clôture par le citoyen | Mergé                | #18      |
+| Imprimante et scanner réseau   | Terminé, PR à ouvrir | à ouvrir |
 
 Le paiement et la biométrie sont hors du premier périmètre.
 
@@ -131,15 +132,19 @@ période et par service. Une borne mise en maintenance l'affiche aussitôt et n'
 session à la borne, même si l'opérateur a perdu la connexion. Ses informations s'effacent aussitôt, et
 l'opérateur est prévenu.
 
+**Imprimante et scanner réseau.** L'agent de la borne imprime sur une imprimante IPP et numérise avec un
+scanner eSCL, désignés par leur adresse. Une commande de diagnostic les trouve et donne les réglages. La console
+dit ce qui bloque, par exemple un manque de papier. Sans adresse, les appareils restent simulés.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Le 27 décembre 2026. Seuls les contrôles marqués « Clôture » ont été relancés pour ce dernier lot.
+Les 27 et 28 décembre 2026. Seuls les contrôles marqués « Clôture » et « Réseau » ont été relancés pour les derniers lots.
 
 | Contrôle                                                                                           | Lot     | Résultat     |
 | -------------------------------------------------------------------------------------------------- | ------- | ------------ |
-| Format, lint, types et tests unitaires                                                             | Clôture | Réussi       |
+| Format, lint, types et tests unitaires                                                             | Réseau  | Réussi       |
 | Clôture à la borne : récépissé, impression en cours, opérateur disparu, remise                     | Clôture | Réussie      |
 | Tests d'intégration avec PostgreSQL                                                                | Clôture | 146 sur 146  |
 | Supervision par rôle, statistiques, maintenance d'une borne                                        | E6      | Réussies     |
@@ -159,12 +164,13 @@ Le 27 décembre 2026. Seuls les contrôles marqués « Clôture » ont été rel
 | Visio à deux et à trois dans un navigateur, avec caméras simulées                                  | E2      | Réussie      |
 | Transfert, refus, coupure de la borne et reprise au navigateur                                     | E2      | Réussis      |
 | Accessibilité des écrans E2 (contrôle automatique)                                                 | E2      | Aucun défaut |
-| Tests du Device Agent                                                                              | B9      | 26 sur 26    |
+| Tests du Device Agent                                                                              | Réseau  | 49 sur 49    |
+| Impression IPP en quatre formats et numérisation eSCL, contre des simulateurs                      | Réseau  | Réussies     |
 | Tests des services OCR et voix                                                                     | B9      | 20 sur 20    |
 | Scénarios métier sur une pile neuve, de B2 à B9                                                    | B9      | Tous réussis |
 | Recherche de jetons, secrets et valeurs saisies dans les logs                                      | B9      | Aucun trouvé |
 
-Le scanner, la caméra de la borne, l'imprimante, la lecture et la voix sont simulés. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
+La caméra de la borne, la lecture et la voix sont simulées. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
@@ -174,7 +180,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.
-- **Avant la production** : vrais pilotes de périphériques, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
+- **Avant la production** : pilote de la vraie caméra, essai de l'imprimante et du scanner réels, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
   antivirus. La liste complète est dans
   [Architecture](architecture.md#à-faire-avant-toute-mise-en-production).
 

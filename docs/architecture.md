@@ -224,7 +224,7 @@ La suppression emporte le formulaire, l'historique de saisie et les fichiers.
 L'opérateur envoie une commande (`POST /v1/operator/session/commands`), l'agent vient la chercher,
 l'exécute, puis rend compte. L'agent n'ouvre que des connexions sortantes.
 
-- **Liste fermée** : `scan`, `capture` et `print`, dans `packages/shared/src/devices.ts`, avec des
+- **Liste fermée** : `scan`, `capture`, `photograph` et `print`, dans `packages/shared/src/devices.ts`, avec des
   paramètres bornés. L'agent a sa propre liste et revérifie tout. Aucune commande système n'est
   possible.
 - **Conditions** : une session en cours, une habilitation encore valable sur le service, un
@@ -235,6 +235,11 @@ l'exécute, puis rend compte. L'agent n'ouvre que des connexions sortantes.
 - **Rejeu** : l'agent retire chaque commande une seule fois. Elle vaut deux minutes, exécution
   comprise, et n'est plus remise si la session est close ou transférée. S'il s'arrête en cours de
   route, elle expire au lieu d'être refaite.
+- **Photo d'une pièce** (`photograph`) : prise par le citoyen avec la caméra de l'écran, celle de la visio.
+  Aucun périphérique n'est concerné et l'agent ne la reçoit jamais. Le citoyen a cinq minutes pour viser,
+  vérifier, puis envoyer (`PUT /v1/terminal/session/attachments/requests/:id`, JPEG) : l'envoi vaut accord.
+  Pendant la visée, l'appel rend la caméra : la photo a toute sa définition et la pièce ne passe pas dans la
+  vidéo. Une caméra en panne donne `CAMERA_UNAVAILABLE`, et non un refus.
 - **Transport** : `command.available` est un signal vide. La commande se lit par une requête HTTPS
   authentifiée : écrire dans Redis ne permet donc pas d'en fabriquer une. C'est ce qui remplace une
   signature.
@@ -301,8 +306,7 @@ formulaire. Avec `field`, le citoyen répond à une question (mode dirigé) ; sa
 informations (mode conversationnel). L'audio reste en mémoire le temps de l'appel. Ni lui, ni la
 transcription ne sont enregistrés ou journalisés.
 
-Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture par QR et NFC,
-et par photo guidée à la borne.
+Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture par QR et NFC.
 
 ## Connecteurs vers les administrations
 

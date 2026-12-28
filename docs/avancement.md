@@ -12,7 +12,8 @@ Situation au 28 décembre 2026.
   document. L'administration traite ensuite le dossier dans le
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
 - **La lecture des pièces d'identité est réelle**, essayée sur des pièces fictives seulement.
-- **La caméra de la borne, la voix et l'administration connectée sont simulées.** L'imprimante et le
+- **La photo d'une pièce** se prend avec la caméra de l'écran, essayée avec une caméra simulée seulement.
+- **Le portrait par la caméra de l'agent, la voix et l'administration connectée sont simulées.** L'imprimante et le
   scanner peuvent être de vrais appareils du réseau ([guide](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner)), pas encore essayés en réel.
 - **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** Les
   écarts relevés côté backend sont en cours : la clôture par le citoyen est faite.
@@ -141,6 +142,10 @@ dit ce qui bloque, par exemple un manque de papier. Sans adresse, les appareils 
 machine et sans Internet, puis préremplit le formulaire. Une valeur douteuse est signalée, et une personne
 confirme ou corrige toujours. Rien n'est inventé quand la pièce est illisible.
 
+**Photo d'une pièce.** Sans scanner, l'opérateur demande une photo. Le citoyen place sa pièce dans un cadre
+devant la caméra de la borne, vérifie l'image, puis l'envoie, la recommence ou refuse. La photo se lit comme une
+pièce numérisée.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
@@ -171,12 +176,13 @@ Les 27 et 28 décembre 2026. Seuls les contrôles marqués « Clôture » et « 
 | Accessibilité des écrans E2 (contrôle automatique)                                                 | E2      | Aucun défaut |
 | Tests du Device Agent                                                                              | Réseau  | 49 sur 49    |
 | Impression IPP en quatre formats et numérisation eSCL, contre des simulateurs                      | Réseau  | Réussies     |
+| Photo d'une pièce fictive dans un navigateur, avec visio, puis lecture                             | Photo   | Réussie      |
 | Tests de la lecture des pièces                                                                     | Lecture | 36 sur 36    |
 | Lecture de pièces fictives de travers, à l'envers, floues ou pâles, sauf en très basse résolution  | Lecture | Réussie      |
 | Scénarios métier sur une pile neuve, de B2 à B9                                                    | B9      | Tous réussis |
 | Recherche de jetons, secrets et valeurs saisies dans les logs                                      | B9      | Aucun trouvé |
 
-La caméra de la borne et la voix sont simulées. La lecture n'a été essayée sur aucune vraie pièce. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
+Le portrait par la caméra de l'agent et la voix sont simulés. La lecture n'a été essayée sur aucune vraie pièce, ni la photo guidée avec une vraie caméra. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 

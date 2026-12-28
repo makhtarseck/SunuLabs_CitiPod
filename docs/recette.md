@@ -138,19 +138,23 @@ Pendant un appel pour un extrait de naissance, formulaire ouvert.
 ## 5. Photo, lecture d'une pièce et voix
 
 La photo demande un formulaire qui en contient une. Créez-le d'abord avec le test 7.3, puis ouvrez-le pendant
-l'appel. Les tests 5.4 à 5.9 fonctionnent aussi avec la « Demande d'extrait de naissance ».
+l'appel. Les tests 5.4 à 5.13 fonctionnent aussi avec la « Demande d'extrait de naissance ».
 
-| N°  | À faire                                                                                                            | Résultat attendu                                                                                                  | OK / KO |
-| --- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------- |
-| 5.1 | Console : « Prendre la photo ». Borne : « Je refuse »                                                              | Aucune photo n'est prise ; la console affiche « Le citoyen a refusé la photo »                                    |         |
-| 5.2 | Recommencer. Borne : « J'accepte la photo », puis « Voir ma photo »                                                | Une image simulée s'affiche. Ce que le citoyen avait saisi est toujours là                                        |         |
-| 5.3 | Demander une photo et ne pas répondre pendant 2 minutes                                                            | La demande expire ; la console affiche « Pas de réponse à temps »                                                 |         |
-| 5.4 | Borne : saisir seulement le nom « Sarr ». Console : « Numériser », « Lire », « Lire la pièce »                     | Les prénoms et la date de la pièce fictive sont proposés. Le nom « Sarr » est gardé et la différence est signalée |         |
-| 5.5 | Console : « Vérifier le dossier » sans rien confirmer                                                              | Refusé : des réponses sont encore « à confirmer »                                                                 |         |
-| 5.6 | Borne : confirmer les prénoms avec « C'est exact », corriger la date                                               | Une fois tout traité, le rappel disparaît                                                                         |         |
-| 5.7 | Console : « Activer » la saisie vocale. Borne : « Parler » sous le téléphone, parler, puis « J'ai fini de parler » | La borne affiche ce qui a été « Compris », à confirmer (770000000, valeur inventée)                               |         |
-| 5.8 | Borne : « Tout dire d'un coup »                                                                                    | Seules les réponses encore vides sont proposées ; les autres ne changent pas                                      |         |
-| 5.9 | Console : « Couper » la saisie vocale                                                                              | Les boutons « Parler » disparaissent de la borne                                                                  |         |
+| N°   | À faire                                                                                                            | Résultat attendu                                                                                                                            | OK / KO |
+| ---- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 5.1  | Console : « Prendre la photo ». Borne : « Je refuse »                                                              | Aucune photo n'est prise ; la console affiche « Le citoyen a refusé la photo »                                                              |         |
+| 5.2  | Recommencer. Borne : « J'accepte la photo », puis « Voir ma photo »                                                | Une image simulée s'affiche. Ce que le citoyen avait saisi est toujours là                                                                  |         |
+| 5.3  | Demander une photo et ne pas répondre pendant 2 minutes                                                            | La demande expire ; la console affiche « Pas de réponse à temps »                                                                           |         |
+| 5.4  | Borne : saisir seulement le nom « Sarr ». Console : « Numériser », « Lire », « Lire la pièce »                     | Les prénoms et la date de la pièce fictive sont proposés. Le nom « Sarr » est gardé et la différence est signalée                           |         |
+| 5.5  | Console : « Vérifier le dossier » sans rien confirmer                                                              | Refusé : des réponses sont encore « à confirmer »                                                                                           |         |
+| 5.6  | Borne : confirmer les prénoms avec « C'est exact », corriger la date                                               | Une fois tout traité, le rappel disparaît                                                                                                   |         |
+| 5.7  | Console : « Activer » la saisie vocale. Borne : « Parler » sous le téléphone, parler, puis « J'ai fini de parler » | La borne affiche ce qui a été « Compris », à confirmer (770000000, valeur inventée)                                                         |         |
+| 5.8  | Borne : « Tout dire d'un coup »                                                                                    | Seules les réponses encore vides sont proposées ; les autres ne changent pas                                                                |         |
+| 5.9  | Console : « Couper » la saisie vocale                                                                              | Les boutons « Parler » disparaissent de la borne                                                                                            |         |
+| 5.10 | Retirer la pièce. Console : « Demander une photo ». Borne : « Ouvrir la caméra »                                   | Un cadre s'affiche sur l'image. La console n'a plus l'image du citoyen, mais garde le son                                                   |         |
+| 5.11 | Borne : placer un document **fictif**, « Prendre la photo », « Recommencer », puis « Envoyer cette photo »         | Compte à rebours de 3 secondes. Rien n'arrive à la console avant l'envoi ; la pièce passe ensuite à « Reçue » et l'image du citoyen revient |         |
+| 5.12 | Console : « Lire », puis « Lire la pièce »                                                                         | Les réponses lisibles sont proposées, à confirmer                                                                                           |         |
+| 5.13 | Retirer la pièce, redemander une photo. Borne : « Je refuse »                                                      | « Le citoyen a refusé la photo » ; le formulaire revient avec la saisie intacte                                                             |         |
 
 ## 6. Traitement des dossiers
 
@@ -281,7 +285,7 @@ Testé par, le :
 | 2. Borne : accueil et attente     | 7     |     |     |           |
 | 3. Appel, transfert et invitation | 10    |     |     |           |
 | 4. Formulaire à deux              | 9     |     |     |           |
-| 5. Photo, lecture et voix         | 9     |     |     |           |
+| 5. Photo, lecture et voix         | 13    |     |     |           |
 | 6. Traitement des dossiers        | 9     |     |     |           |
 | 7. Réglages d'une administration  | 14    |     |     |           |
 | 8. Gestion de la plateforme       | 6     |     |     |           |

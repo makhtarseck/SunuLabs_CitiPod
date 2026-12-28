@@ -120,13 +120,18 @@ Pour revenir à la simulation, videz ces deux lignes et relancez `make dev`.
 3. Le formulaire se remplit, « à confirmer ». Comparez chaque réponse avec la pièce, surtout les accents, puis
    confirmez ou corrigez.
 
+Sans scanner, la console propose aussi « Demander une photo » : à la borne, le citoyen place la pièce dans le
+cadre, vérifie la photo et l'envoie. Elle se lit ensuite de la même façon. La webcam du PC suffit, avec une
+bonne lumière et sans reflet. Si la borne et la console sont sur le même PC et que la photo est floue, coupez
+la caméra de la console : les deux se partagent la webcam.
+
 Si rien n'est reconnu, vérifiez que la pièce est entière et sans reflet, puis numérisez-la de nouveau. Une
 numérisation à 300 ppp convient ; à 100 ppp, des réponses manquent.
 
 N'utilisez une vraie pièce qu'avec l'accord de son titulaire, et effacez les données après l'essai avec
 `make reset`, qui supprime **toute** la base de ce PC. N'envoyez jamais la numérisation par messagerie.
 
-La photo et la voix restent simulées.
+Le portrait (« Prendre la photo ») et la voix restent simulés.
 
 ### À savoir
 

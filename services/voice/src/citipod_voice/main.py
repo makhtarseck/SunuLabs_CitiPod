@@ -1,16 +1,21 @@
-"""Voix simulée : fixe le contrat attendu par l'API, sans modèle ni traitement audio.
+"""Voix : ce que dit la personne devient du texte, puis une valeur de champ.
 
-Un vrai moteur se branche en respectant ce contrat. L'audio reste en mémoire le temps de la requête
-et n'est jamais enregistré, ni journalisé.
+Tout se passe ici, sans Internet. L'audio reste en mémoire le temps de la requête et n'est jamais
+enregistré, ni journalisé ; le texte non plus.
 """
 
-import io
-import wave
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from enum import StrEnum
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import Base64Bytes, BaseModel, ConfigDict, Field
+
+from . import engine, recordings
+from .answers import ANSWERS, choice, conversation
+from .hints import PEOPLE
 
 
 class Language(StrEnum):
@@ -56,7 +61,7 @@ class Reading(BaseModel):
 
 
 class UnderstandResponse(BaseModel):
-    simulated: Literal[True] = True
+    simulated: bool = False
     text: str
     # Mode dirigé : une seule information, nommée « answer ».
     readings: list[Reading]
@@ -69,25 +74,20 @@ class SpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
 
 
-ANSWERS = {
-    "text": "Réponse",
-    "number": "2",
-    "date": "2000-01-01",
-    "address": "1 rue Exemple, Dakar",
-    "phone": "770000000",
-    "email": "personne@example.sn",
-    "checkbox": "true",
-    "idReference": "X00000000",
-}
-# Personne fictive ; la confiance basse permet de tester le signalement d'incertitude.
-CONVERSATION = [
-    Reading(name="lastName", value="EXEMPLE", confidence=0.92),
-    Reading(name="firstName", value="Personne", confidence=0.88),
-    Reading(name="birthDate", value="2000-01-01", confidence=0.61),
-    Reading(name="birthPlace", value="Dakar", confidence=0.85),
-]
+# Sous 0,8, l'écran signale la valeur « à vérifier ». Un texte libre l'est toujours : le modèle
+# écrit un nom à l'oreille. Le wolof aussi, où un mot sur deux est mal écrit sur nos essais.
+TO_CHECK = 0.75
+FREE = {"text", "address", "email", "idReference"}
 
-app = FastAPI(title="CitiPod Voice AI", docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Chargés d'avance, sans retarder le démarrage : la première réponse n'attend pas.
+    threading.Thread(target=engine.load, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="CitiPod Voice AI", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 
 @app.get("/health")
@@ -95,32 +95,51 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def hints(question: Question | None) -> str | None:
+    if question is None or question.type in ("text", "address"):
+        return PEOPLE
+    return ", ".join(option.label for option in question.options)[:400] or None
+
+
 @app.post("/v1/understand")
-async def understand(request: UnderstandRequest) -> UnderstandResponse:
-    if not request.audio:
-        raise HTTPException(422, "aucune parole reconnue")
-    text = f"[transcription simulée : {request.language}]"
+def understand(request: UnderstandRequest) -> UnderstandResponse:
     question = request.question
+    if question and question.type == "select" and not question.options:
+        raise HTTPException(422, "liste sans option")
+    try:
+        heard = engine.transcribe(request.audio, request.language, hints(question))
+    except engine.Unheard:
+        raise HTTPException(422, "aucune parole reconnue") from None
+    except engine.Busy:
+        raise HTTPException(503, "occupé") from None
+
     if question is None:
-        return UnderstandResponse(text=text, readings=CONVERSATION)
-    if question.type == "select":
-        if not question.options:
-            raise HTTPException(422, "liste sans option")
-        value = question.options[0].value
+        found = conversation(heard.text)
     else:
-        value = ANSWERS[question.type]
+        value = (
+            choice(heard.text, [(option.value, option.label) for option in question.options])
+            if question.type == "select"
+            else ANSWERS[question.type](heard.text)
+        )
+        found = {"answer": value} if value else {}
+    if not found:
+        raise HTTPException(422, "réponse non comprise")
+
+    unsure = request.language is Language.WO or question is None or question.type in FREE
+    confidence = min(heard.confidence, TO_CHECK) if unsure else heard.confidence
     return UnderstandResponse(
-        text=text, readings=[Reading(name="answer", value=value, confidence=0.9)]
+        text=heard.text,
+        readings=[
+            Reading(name=name, value=value, confidence=round(confidence, 2))
+            for name, value in found.items()
+        ],
     )
 
 
 @app.post("/v1/speech")
-async def speech(_: SpeechRequest) -> Response:
-    """Lit un texte. Simulé par un court silence, au format WAV."""
-    output = io.BytesIO()
-    with wave.open(output, "wb") as sound:
-        sound.setnchannels(1)
-        sound.setsampwidth(2)
-        sound.setframerate(16_000)
-        sound.writeframes(bytes(2 * 16_000 // 4))
-    return Response(output.getvalue(), media_type="audio/wav")
+def speech(request: SpeechRequest) -> Response:
+    """Question enregistrée par une personne. Sans enregistrement, la borne l'affiche seulement."""
+    sound = recordings.find(request.language, request.text)
+    if sound is None:
+        raise HTTPException(422, "question sans enregistrement")
+    return Response(sound, media_type="audio/wav")

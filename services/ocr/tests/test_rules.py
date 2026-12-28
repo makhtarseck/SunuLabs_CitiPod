@@ -68,6 +68,8 @@ def test_ordinary_text_is_not_a_zone() -> None:
     ("rows", "expected"),
     [
         (["Nom : EXEMPLE"], {"lastName": "EXEMPLE"}),
+        (["Lieu de naissance : DAKAR"], {"birthPlace": "DAKAR"}),
+        (["Lieu de nalssance", "DAKAR"], {"birthPlace": "DAKAR"}),
         (["Nom / Surname", "EXEMPLE"], {"lastName": "EXEMPLE"}),
         (["Né le 03/02/1990"], {"birthDate": "1990-02-03"}),
         (

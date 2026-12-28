@@ -109,7 +109,9 @@ def _exact(words: str) -> str | None:
     for label, name in ORDERED:
         if words == label:
             return name
-        if len(label) >= 7 and SequenceMatcher(None, words, label).ratio() >= 0.85:
+        # Deux lettres d'écart au plus : au-delà, la ligne porte aussi une valeur.
+        near = len(label) >= 7 and abs(len(words) - len(label)) <= 2
+        if near and SequenceMatcher(None, words, label).ratio() >= 0.85:
             return name
     return None
 

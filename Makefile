@@ -12,7 +12,7 @@ export COMPOSE_PROFILES := $(subst $(space),$(comma),$(strip $(PROFILES)))
 ALL := COMPOSE_PROFILES='*'
 PY_SERVICES := ocr voice device-agent
 
-.PHONY: help setup build dev up down logs ps migrate migration seed accounts verify e2e \
+.PHONY: devices help setup build dev up down logs ps migrate migration seed accounts verify e2e \
 	test test-node test-integration $(PY_SERVICES:%=test-%) format images check-images reset
 
 help: ## Affiche cette aide
@@ -54,6 +54,10 @@ seed: ## Recharge les données fictives (sans doublons)
 
 accounts: ## Affiche les comptes de test
 	@sh infra/scripts/urls.sh --accounts
+
+devices: ## Cherche une imprimante et un scanner : make devices ip=192.168.1.50 do="print scan"
+	@test -n "$(ip)" || { echo 'Indiquez une adresse : make devices ip=192.168.1.50'; exit 1; }
+	@docker run --rm citipod/device-agent:dev python -m citipod_device_agent.check $(ip) $(do)
 
 verify: ## Vérifie la pile démarrée : santé, connexion, rôles, WebSocket
 	@sh infra/scripts/verify.sh

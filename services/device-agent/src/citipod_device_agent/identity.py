@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from citipod_device_agent.lan import InvalidAddress, http_address
+
 # Un jeton doit rester utilisable un moment après avoir été remis.
 MIN_REMAINING_SECONDS = 60
 
@@ -27,6 +29,9 @@ class Settings:
     client_id: str
     client_secret: str = field(repr=False)
     kiosk_origin: str
+    # Appareils du réseau local. Vide : l'appareil est simulé.
+    printer_url: str = ""
+    scanner_url: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -40,7 +45,15 @@ class Settings:
         missing = [name for name in names if not os.environ.get(name)]
         if missing:
             raise SystemExit(f"Configuration invalide, variables manquantes : {', '.join(missing)}")
-        return cls(*(os.environ[name] for name in names))
+        optional = ("PRINTER_URL", "SCANNER_URL")
+        devices = {name: os.environ.get(name, "").strip() for name in optional}
+        for name, url in devices.items():
+            try:
+                if url:
+                    http_address(url)
+            except InvalidAddress:
+                raise SystemExit(f"Configuration invalide : {name} n'est pas une adresse") from None
+        return cls(*(os.environ[name] for name in names), *devices.values())
 
 
 @dataclass(frozen=True)

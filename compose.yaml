@@ -271,6 +271,9 @@ services:
       TERMINAL_CLIENT_SECRET: ${DEV_TERMINAL_SECRET:-}
       # Seule l'interface de la borne peut demander un jeton à l'agent.
       KIOSK_ORIGIN: ${PUBLIC_CITIZEN_URL}
+      # Vide : l'appareil est simulé.
+      PRINTER_URL: ${PRINTER_URL:-}
+      SCANNER_URL: ${SCANNER_URL:-}
     depends_on:
       api: { condition: service_healthy }
       keycloak: { condition: service_healthy }

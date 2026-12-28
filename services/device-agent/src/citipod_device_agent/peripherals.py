@@ -1,8 +1,9 @@
-"""Périphériques simulés.
+"""Périphériques de la borne, et leur version simulée.
 
 Chaque périphérique déclare une liste fermée d'opérations. Toute autre demande est refusée :
 l'agent n'exécute jamais une commande système venue de la console opérateur (§4.11).
-Un vrai périphérique remplacera sa classe simulée sans changer le reste de l'agent.
+Un vrai périphérique remplace sa classe simulée sans changer le reste de l'agent : voir ipp.py et
+escl.py.
 """
 
 import base64
@@ -72,6 +73,9 @@ class Peripheral:
     label: str
     status: PeripheralStatus = field(default=PeripheralStatus.READY)
     failure: str | None = field(default=None)
+
+    def refresh(self) -> None:
+        """Relit l'état de l'appareil. Une simulation n'en change pas seule."""
 
     def check(self) -> None:
         if self.status is PeripheralStatus.UNAVAILABLE:

@@ -1,4 +1,4 @@
-"""Device Agent simulé.
+"""Device Agent de la borne.
 
 L'API HTTP est locale à la borne : état des périphériques et jeton de l'interface citoyen.
 Aucune commande n'y est acceptée. L'agent va les chercher auprès de l'API (voir link.py).
@@ -17,14 +17,16 @@ from pydantic import BaseModel
 
 from citipod_device_agent.api import ApiClient, ApiRefused, ApiUnavailable
 from citipod_device_agent.commands import Executor
+from citipod_device_agent.escl import NetworkScanner
 from citipod_device_agent.identity import (
     MIN_REMAINING_SECONDS,
     AccessToken,
     Settings,
     TerminalIdentity,
 )
+from citipod_device_agent.ipp import NetworkPrinter
 from citipod_device_agent.link import Link
-from citipod_device_agent.peripherals import PeripheralType, simulated_peripherals
+from citipod_device_agent.peripherals import Peripheral, PeripheralType, simulated_peripherals
 
 
 class PeripheralView(BaseModel):
@@ -38,12 +40,26 @@ class TokenView(BaseModel):
     expiresAt: int
 
 
+def configured_peripherals(settings: Settings) -> list[Peripheral]:
+    """Appareils réels dont l'adresse est connue ; les autres sont simulés."""
+    real: dict[PeripheralType, Peripheral] = {}
+    if url := settings.printer_url:
+        real[PeripheralType.PRINTER] = NetworkPrinter(
+            PeripheralType.PRINTER, "Imprimante réseau", url=url
+        )
+    if url := settings.scanner_url:
+        real[PeripheralType.SCANNER] = NetworkScanner(
+            PeripheralType.SCANNER, "Scanner réseau", url=url
+        )
+    return [real.get(item.type, item) for item in simulated_peripherals()]
+
+
 def create_app(
     settings: Settings, client: httpx.AsyncClient | None = None, linked: bool = True
 ) -> FastAPI:
     http_client = client or httpx.AsyncClient()
     identity = TerminalIdentity(settings, http_client)
-    peripherals = simulated_peripherals()
+    peripherals = configured_peripherals(settings)
     api = ApiClient(settings.api_url, identity, http_client)
     link = Link(settings.api_url, identity, api, Executor(api, peripherals), peripherals)
     kiosk: AccessToken | None = None

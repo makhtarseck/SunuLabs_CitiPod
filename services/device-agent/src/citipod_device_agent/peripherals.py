@@ -88,7 +88,7 @@ class Scanner(Peripheral):
     def scan(self, parameters: ScanParameters) -> bytes:
         self.check()
         mode = "couleur" if parameters.color else "gris"
-        return simple_pdf(f"Numerisation simulee, {mode}, {parameters.resolution} ppp")
+        return simple_pdf(f"Numerisation simulee, {mode}, {parameters.resolution} ppp", *SPECIMEN)
 
 
 class Camera(Peripheral):
@@ -120,9 +120,20 @@ def simulated_peripherals() -> list[Peripheral]:
 Detection = Callable[[], list[Peripheral]]
 
 
-def simple_pdf(text: str) -> bytes:
-    """PDF d'une page, valide, avec une ligne de texte ASCII sans parenthèses."""
-    stream = f"BT /F1 14 Tf 60 780 Td ({text}) Tj ET".encode("ascii")
+# Pièce fictive : le vrai lecteur de pièces la lit, sans donnée d'une vraie personne.
+SPECIMEN = (
+    "SPECIMEN SANS VALEUR",
+    "Nom : EXEMPLE",
+    "Prenoms : Personne",
+    "Date de naissance : 01/01/2000",
+    "Lieu de naissance : DAKAR",
+)
+
+
+def simple_pdf(*lines: str) -> bytes:
+    """PDF d'une page, valide, avec des lignes de texte ASCII sans parenthèses."""
+    shown = " ".join(f"({line}) Tj T*" for line in lines)
+    stream = f"BT /F1 14 Tf 28 TL 60 780 Td {shown} ET".encode("ascii")
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

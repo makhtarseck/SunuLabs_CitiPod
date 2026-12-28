@@ -97,7 +97,7 @@ services:
   voice:
     image: citipod/voice:dev
     build: { target: development }
-    volumes: ['./services/voice/src:/app/src:ro']
+    volumes: ['./services/voice/src:/app/src:ro', './services/voice/recordings:/app/recordings:ro']
 
   device-agent:
     image: citipod/device-agent:dev

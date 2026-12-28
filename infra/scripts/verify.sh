@@ -14,4 +14,4 @@ fi
 # Le script partage le réseau de Nginx et passe donc par le proxy, comme un navigateur.
 running=$(COMPOSE_PROFILES='*' docker compose -f compose.yaml -f compose.dev.yaml ps --services | tr '\n' ' ')
 docker run --rm --network "container:$nginx" --env-file .env -e RUNNING="$running" \
-  -v "$PWD/infra/scripts/e2e:/e2e:ro" citipod/api:dev node "/e2e/${1:-verify}.mjs"
+  -v "$PWD/infra/scripts/e2e:/e2e:ro" -v "$PWD/services/voice/tests/voices:/voices:ro" citipod/api:dev node "/e2e/${1:-verify}.mjs"

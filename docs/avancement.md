@@ -13,8 +13,8 @@ Situation au 28 décembre 2026.
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
 - **La caméra de la borne, l'OCR, la voix et l'administration connectée sont simulés.** L'imprimante et le
   scanner peuvent être de vrais appareils du réseau ([guide](appareils.md)), pas encore essayés en réel.
-- **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** La
-  suite proposée : les écarts relevés côté backend pendant les écrans.
+- **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** Les
+  écarts relevés côté backend sont en cours : la clôture par le citoyen est faite.
 - **Tout se teste à la main** avec le [Cahier de test](recette.md).
 
 ## Parcours couvert
@@ -54,7 +54,7 @@ Situation au 28 décembre 2026.
 | E5 Back-office : réglages      | Mergé                | #15      |
 | E4 Périphériques et extraction | Mergé                | #16      |
 | E6 Supervision                 | Mergé                | #17      |
-| Écart : clôture par le citoyen | Terminé, PR à ouvrir | à ouvrir |
+| Écart : clôture par le citoyen | Mergé                | #18      |
 | Imprimante et scanner réseau   | Terminé, PR à ouvrir | à ouvrir |
 
 Le paiement et la biométrie sont hors du premier périmètre.
@@ -132,15 +132,19 @@ période et par service. Une borne mise en maintenance l'affiche aussitôt et n'
 session à la borne, même si l'opérateur a perdu la connexion. Ses informations s'effacent aussitôt, et
 l'opérateur est prévenu.
 
+**Imprimante et scanner réseau.** L'agent de la borne imprime sur une imprimante IPP et numérise avec un
+scanner eSCL, désignés par leur adresse. Une commande de diagnostic les trouve et donne les réglages. La console
+dit ce qui bloque, par exemple un manque de papier. Sans adresse, les appareils restent simulés.
+
 Le fonctionnement détaillé est dans [Architecture](architecture.md).
 
 ## Vérifications
 
-Le 27 décembre 2026. Seuls les contrôles marqués « Clôture » et « Réseau » ont été relancés pour les derniers lots.
+Les 27 et 28 décembre 2026. Seuls les contrôles marqués « Clôture » et « Réseau » ont été relancés pour les derniers lots.
 
 | Contrôle                                                                                           | Lot     | Résultat     |
 | -------------------------------------------------------------------------------------------------- | ------- | ------------ |
-| Format, lint, types et tests unitaires                                                             | Clôture | Réussi       |
+| Format, lint, types et tests unitaires                                                             | Réseau  | Réussi       |
 | Clôture à la borne : récépissé, impression en cours, opérateur disparu, remise                     | Clôture | Réussie      |
 | Tests d'intégration avec PostgreSQL                                                                | Clôture | 146 sur 146  |
 | Supervision par rôle, statistiques, maintenance d'une borne                                        | E6      | Réussies     |
@@ -176,7 +180,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.
-- **Avant la production** : vrais pilotes de périphériques, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
+- **Avant la production** : pilote de la vraie caméra, essai de l'imprimante et du scanner réels, vrais moteurs d'OCR et de voix, OpenVidu, sauvegardes, certificats,
   antivirus. La liste complète est dans
   [Architecture](architecture.md#à-faire-avant-toute-mise-en-production).
 

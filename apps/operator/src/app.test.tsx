@@ -8,13 +8,22 @@ import {
   type SessionView,
 } from '@citipod/shared';
 import { AuthContext } from '@citipod/ui/auth';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app.js';
 
-vi.mock('socket.io-client', () => ({
-  io: () => ({ on: vi.fn(), connect: vi.fn(), disconnect: vi.fn() }),
+const socket = vi.hoisted(() => ({
+  listeners: [] as { name: string; listener: (payload: unknown) => void }[],
+  on(name: string, listener: (payload: unknown) => void) {
+    this.listeners.push({ name, listener });
+  },
+  emit(name: string, payload: unknown) {
+    for (const item of this.listeners) if (item.name === name) item.listener(payload);
+  },
+  connect: () => {},
+  disconnect: () => {},
 }));
+vi.mock('socket.io-client', () => ({ io: () => socket }));
 vi.mock('@citipod/ui/video', () => ({
   CallView: ({ path, onEnd }: { path: string; onEnd: () => void }) => (
     <button onClick={onEnd}>appel {path}</button>
@@ -246,6 +255,25 @@ describe('session', () => {
     expect(calls).toEqual([]);
     await click('Terminer');
     await expectCalls('POST /v1/operator/session/close');
+  });
+
+  it.each([
+    ['clôturée à la borne', false],
+    ['terminée par l’opérateur', true],
+  ])('explique la disparition de l’appel seulement s’il ne l’a pas voulue : %s', async (_, own) => {
+    status({ session: sessionIn('DOCUMENT_DELIVERY') });
+    renderAs('operator');
+    const call = await screen.findByText('appel /v1/operator/session/video');
+    if (own) {
+      fireEvent.click(call);
+      status({});
+      await click('Terminer');
+    } else {
+      status({});
+      act(() => socket.emit('session.changed', { sessionId: uuid(1), state: 'IDLE', revision: 2 }));
+    }
+    await screen.findByText('Disponibilité');
+    expect(screen.queryByText('La session est terminée') === null).toBe(own);
   });
 
   it('fait vérifier la personne avant de reprendre, et bloque le transfert d’ici là', async () => {

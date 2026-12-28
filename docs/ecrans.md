@@ -56,7 +56,6 @@ borne, liste des formulaires, administrations.
 
 | Écart                            | Aujourd'hui                                                                        | À faire                                                           |
 | -------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Clôture par le citoyen           | Après le dépôt, seul l'opérateur peut fermer la session                            | L'autoriser à la borne, pour ne pas laisser de données affichées  |
 | Impression par le citoyen        | Lancée par l'opérateur                                                             | L'autoriser à la borne, pour le récépissé seulement               |
 | Aide générale en attente         | Attribuée à un opérateur mutualisé, mais absente de la file affichée               | La montrer aux opérateurs mutualisés                              |
 | Transfert entre administrations  | L'API l'accepte, mais un opérateur ne voit que les services de ses administrations | Décider qui peut transférer, et vers quels services               |
@@ -83,6 +82,9 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 
 - **Rien n'est enregistré** tant que le citoyen ne demande pas un opérateur.
 - **Borne laissée sans geste** pendant 90 secondes au choix du service : retour à l'accueil, en français.
+- **Clôture par le citoyen** : possible à la borne dès que le dossier est transmis ou le document remis, même
+  si l'opérateur a disparu. Pendant une impression, le bouton attend les feuilles. Avant la transmission, « Fin »
+  annule la demande. La console dit à l'opérateur que la session est terminée.
 - **Fin de session** : un message de 8 secondes, puis la borne est libre et de nouveau en français.
 - **Attente** : la place et le délai sont relus toutes les 10 secondes.
 - **Refus d'une demande** : l'opérateur passe en pause et la demande retourne en tête de file. C'est la

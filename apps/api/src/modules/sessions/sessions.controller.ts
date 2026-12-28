@@ -89,6 +89,13 @@ export class TerminalSessionController {
     await this.sessions.cancel(actor);
   }
 
+  /** Une fois le dossier transmis ou le document remis, le citoyen peut partir sans attendre. */
+  @Post('close')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async close(@CurrentActor() actor: Actor): Promise<void> {
+    await this.sessions.closeOnTerminal(actor);
+  }
+
   /** Après une clôture, une fois les données temporaires effacées de la borne. */
   @Post('cleaned')
   @HttpCode(HttpStatus.NO_CONTENT)

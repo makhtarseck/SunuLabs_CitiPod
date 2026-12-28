@@ -100,8 +100,15 @@
     "leaveHint": "Votre demande sera abandonnée et rien ne sera transmis.",
     "stay": "Continuer l’appel",
     "leave": "Terminer",
-    "askOperator": "Demandez à l’opérateur de terminer la session",
-    "submitted": "Votre demande est enregistrée. L’opérateur va terminer la session avec vous."
+    "askOperator": "Demandez à l’opérateur de terminer la session"
+  },
+  "finish": {
+    "card": "Vous avez terminé ?",
+    "erased": "Vous pouvez partir sans attendre l’opérateur. Vos informations seront effacées de l’écran.",
+    "action": "Clôturer la session",
+    "title": "Clôturer la session ?",
+    "hint": "L’appel sera coupé et vos informations effacées de l’écran. Ce qui a été transmis est conservé.",
+    "printing": "Impression en cours : attendez vos feuilles avant de terminer."
   },
   "goodbye": {
     "title": "Merci et à bientôt",
@@ -181,8 +188,7 @@
     "summary": "Récapitulatif",
     "procedure": "Démarche",
     "administration": "Administration",
-    "date": "Transmis le",
-    "end": "L’opérateur va terminer la session. Vos informations seront effacées de l’écran."
+    "date": "Transmis le"
   },
   "pending": {
     "title": "Des réponses ont été remplies pour vous",

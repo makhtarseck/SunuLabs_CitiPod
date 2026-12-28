@@ -127,6 +127,18 @@ export class SessionsService {
     );
   }
 
+  /** Avant la transmission, le citoyen annule ; après, il clôt et rien n'est perdu. */
+  closeOnTerminal(actor: Actor) {
+    return this.onTerminal(actor, (unit, session) => {
+      // Une coupure ne doit pas retenir devant l'écran quelqu'un qui a fini.
+      requireState(
+        { ...session, state: session.resumeState ?? session.state },
+        'DOCUMENT_DELIVERY',
+      );
+      return this.engine.step(unit, session, 'SESSION_CLOSING', { reason: 'closed_by_citizen' });
+    });
+  }
+
   /** La borne a effacé ses données temporaires : elle redevient libre. */
   cleaned(actor: Actor) {
     return this.onTerminal(actor, (unit, session) =>

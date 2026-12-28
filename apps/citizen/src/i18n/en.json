@@ -100,8 +100,15 @@
     "leaveHint": "Your request will be abandoned and nothing will be sent.",
     "stay": "Continue the call",
     "leave": "End",
-    "askOperator": "Ask the operator to end the session",
-    "submitted": "Your request is recorded. The operator will end the session with you."
+    "askOperator": "Ask the operator to end the session"
+  },
+  "finish": {
+    "card": "Are you finished?",
+    "erased": "You can leave without waiting for the operator. Your information will be cleared from the screen.",
+    "action": "Close the session",
+    "title": "Close the session?",
+    "hint": "The call will end and your information will be cleared from the screen. What was sent is kept.",
+    "printing": "Printing: please wait for your sheets before you finish."
   },
   "goodbye": {
     "title": "Thank you, see you soon",
@@ -181,8 +188,7 @@
     "summary": "Summary",
     "procedure": "Procedure",
     "administration": "Administration",
-    "date": "Sent on",
-    "end": "The operator will end the session. Your information will be cleared from the screen."
+    "date": "Sent on"
   },
   "pending": {
     "title": "Some answers were filled in for you",

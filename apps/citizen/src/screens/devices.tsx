@@ -35,6 +35,9 @@ export function useCommands() {
 
 const isRunning = ({ status }: CommandView) => ACTIVE_COMMAND_STATUSES.includes(status);
 
+export const isPrinting = (commands: readonly CommandView[]) =>
+  commands.some((item) => item.operation === 'print' && isRunning(item));
+
 /** Photo demandée par l'opérateur. Rien n'est pris sans la réponse du citoyen. */
 export function PhotoConsent({
   command,

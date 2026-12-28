@@ -289,6 +289,43 @@ describe('interruptions', () => {
     });
     await expect(sessions.cancel(terminal)).rejects.toThrow('impossible');
   });
+
+  it.each([
+    ['DOCUMENT_DELIVERY', null],
+    ['OPERATOR_DISCONNECTED', 'DOCUMENT_DELIVERY'],
+    ['SESSION_RECOVERY', 'DOCUMENT_DELIVERY'],
+  ] as const)('le citoyen clôt après la transmission : %s', async (state, resumeState) => {
+    const { terminal, operator, id } = await connected();
+    await owner.session.update({ where: { id }, data: { state, resumeState } });
+    await sessions.closeOnTerminal(terminal);
+    expect(await stateOf(id)).toBe('SESSION_CLOSING');
+    // L'opérateur est libre, et ne peut plus agir sur cette session.
+    expect(await sessions.operatorStatus(operator)).toMatchObject({
+      available: true,
+      session: null,
+    });
+    await expect(sessions.closeOwn(operator)).rejects.toThrow('Aucune session');
+    const last = await owner.auditEvent.findFirstOrThrow({
+      where: { resourceId: id },
+      orderBy: { id: 'desc' },
+    });
+    expect(last.metadata).toMatchObject({ reason: 'closed_by_citizen' });
+    await expect(sessions.closeOnTerminal(terminal)).rejects.toThrow('impossible');
+    await sessions.cleaned(terminal);
+    expect(await stateOf(id)).toBe('IDLE');
+  });
+
+  it.each([
+    ['CONNECTED', null],
+    ['CITIZEN_CONFIRMATION', null],
+    ['SUBMISSION', null],
+    ['SESSION_RECOVERY', 'DATA_COLLECTION'],
+  ] as const)('le citoyen ne clôt pas avant : %s', async (state, resumeState) => {
+    const { terminal, id } = await connected();
+    await owner.session.update({ where: { id }, data: { state, resumeState } });
+    await expect(sessions.closeOnTerminal(terminal)).rejects.toThrow('impossible');
+    expect(await stateOf(id)).toBe(state);
+  });
 });
 
 describe('transfert et supervision', () => {

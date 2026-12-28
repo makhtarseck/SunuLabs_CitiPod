@@ -33,11 +33,14 @@ export function CallView({
   path,
   labels,
   layout,
+  cameraBusy = false,
   onEnd,
 }: {
   path: string;
   labels: CallLabels;
   layout: 'stack' | 'inset';
+  /** L'écran se sert de la caméra : l'appel la rend, puis la reprend. */
+  cameraBusy?: boolean;
   onEnd: () => void;
 }) {
   const api = useApi();
@@ -49,6 +52,7 @@ export function CallView({
     call.start();
     return () => call.stop();
   }, [call]);
+  useEffect(() => void call.lendCamera(cameraBusy), [call, cameraBusy]);
   const state = useSyncExternalStore(
     (listener) => call.subscribe(listener),
     () => call.state,
@@ -102,7 +106,7 @@ export function CallView({
           label={labels.camera}
           on={state.camera}
           icons={['videocam', 'videocam_off']}
-          disabled={status !== 'connected'}
+          disabled={status !== 'connected' || cameraBusy}
           onClick={() => void call.toggle('camera')}
         />
         <Toggle

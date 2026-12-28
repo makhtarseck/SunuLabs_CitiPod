@@ -77,7 +77,7 @@ def main(arguments: list[str]) -> int:
             print("Page de test imprimée.")
         if scanner and "scan" in actions:
             target = Target(kind="SUPPORTING", code="test")
-            page = scanner.scan(ScanParameters(target=target, color=True, resolution=200))
+            page = scanner.scan(ScanParameters(target=target, color=True, resolution=300))
             print(f"Page numérisée : {len(page) // 1024} Ko. Elle n'est pas gardée.")
     except DeviceMissing:
         failed = True

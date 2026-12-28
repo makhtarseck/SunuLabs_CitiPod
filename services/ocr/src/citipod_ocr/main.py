@@ -1,55 +1,16 @@
-"""Lecture de documents simulée : fixe le contrat attendu par l'API, sans traiter l'image.
-
-Un vrai moteur se branche en respectant ce contrat. Il lit et structure ; l'API associe ensuite les
+"""Lecture des pièces d'identité. Le service lit et structure ; l'API associe ensuite les
 informations aux champs, les contrôle et les fait confirmer par une personne.
 """
 
-from enum import StrEnum
-from typing import Literal
-
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from fastapi.concurrency import run_in_threadpool
+
+from citipod_ocr.contract import DocumentType, ReadResponse
+from citipod_ocr.pages import Unreadable
+from citipod_ocr.reader import read_document
 
 MAX_BYTES = 10 * 1024 * 1024
 SIGNATURES = (b"%PDF-", b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
-
-
-class DocumentType(StrEnum):
-    NATIONAL_ID = "NATIONAL_ID"
-    ECOWAS_ID = "ECOWAS_ID"
-    PASSPORT = "PASSPORT"
-    DRIVING_LICENCE = "DRIVING_LICENCE"
-    OTHER = "OTHER"
-
-
-class Reading(BaseModel):
-    """Information lue. Les dates sont au format AAAA-MM-JJ, les adresses « voie, ville »."""
-
-    name: str
-    value: str
-    confidence: float = Field(ge=0, le=1)
-
-
-class ReadResponse(BaseModel):
-    simulated: Literal[True] = True
-    readings: list[Reading]
-
-
-# Personne fictive ; la confiance basse permet de tester le signalement d'incertitude.
-IDENTITY = [
-    Reading(name="lastName", value="EXEMPLE", confidence=0.98),
-    Reading(name="firstName", value="Personne", confidence=0.95),
-    Reading(name="birthDate", value="2000-01-01", confidence=0.52),
-    Reading(name="birthPlace", value="Dakar", confidence=0.91),
-    Reading(name="nationality", value="Sénégalaise", confidence=0.97),
-    Reading(name="documentNumber", value="X00000000", confidence=0.93),
-    Reading(name="issueDate", value="2020-01-01", confidence=0.9),
-    Reading(name="expiryDate", value="2030-01-01", confidence=0.9),
-]
-OTHER = [
-    Reading(name="documentNumber", value="X00000000", confidence=0.88),
-    Reading(name="issueDate", value="2020-01-01", confidence=0.84),
-]
 
 app = FastAPI(title="CitiPod Identity Reader", docs_url=None, redoc_url=None)
 
@@ -69,4 +30,8 @@ async def read(documentType: DocumentType, request: Request) -> ReadResponse:
             raise HTTPException(413, "fichier trop lourd")
     if not content.startswith(SIGNATURES):
         raise HTTPException(422, "document illisible")
-    return ReadResponse(readings=OTHER if documentType is DocumentType.OTHER else IDENTITY)
+    try:
+        readings = await run_in_threadpool(read_document, bytes(content), documentType)
+    except Unreadable:
+        raise HTTPException(422, "document illisible") from None
+    return ReadResponse(readings=readings)

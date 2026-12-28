@@ -20,6 +20,7 @@ const SENT: readonly SessionView['state'][] = ['SUBMISSION', 'DOCUMENT_DELIVERY'
 export function CallScreen({ session, service, onChange }: SessionScreenProps) {
   const { t, i18n } = useTranslation();
   const [leaving, setLeaving] = useState(false);
+  const [photographing, setPhotographing] = useState(false);
   // Une coupure ne change pas ce qui est déjà transmis.
   const submitted = SENT.includes(session.resumeState ?? session.state);
   const end = useAction(
@@ -70,6 +71,7 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
           path="/v1/terminal/session/video"
           labels={labels}
           layout="stack"
+          cameraBusy={photographing}
           onEnd={() => setLeaving(true)}
         />
         <div className="kiosk__panel">
@@ -80,6 +82,7 @@ export function CallScreen({ session, service, onChange }: SessionScreenProps) {
               service={service}
               commands={commands}
               onCommand={reload}
+              onCamera={setPhotographing}
               onLeave={() => setLeaving(true)}
             />
           )}
@@ -124,10 +127,12 @@ function Assistance({
   service,
   commands,
   onCommand,
+  onCamera,
   onLeave,
 }: Pick<SessionScreenProps, 'session' | 'service'> & {
   commands: readonly CommandView[];
   onCommand: () => void;
+  onCamera: (used: boolean) => void;
   onLeave: () => void;
 }) {
   const { t } = useTranslation();
@@ -148,7 +153,7 @@ function Assistance({
           <Delivery />
         </>
       )}
-      <FormPanel session={session} commands={commands} onCommand={onCommand} />
+      <FormPanel session={session} commands={commands} onCommand={onCommand} onCamera={onCamera} />
       {state === 'DOCUMENT_DELIVERY' && (
         <Card title={t('finish.card')}>
           <p>{t('finish.erased')}</p>

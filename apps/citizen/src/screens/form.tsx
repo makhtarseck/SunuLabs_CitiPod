@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Acquisition, PhotoButton, PhotoConsent, targetOf } from './devices.js';
+import { DocumentPhoto } from './photograph.js';
 import { Writing } from './writing.js';
 
 const PATH = '/v1/terminal/session/form';
@@ -63,10 +64,12 @@ export function FormPanel({
   session,
   commands,
   onCommand,
+  onCamera,
 }: {
   session: SessionView;
   commands: readonly CommandView[];
   onCommand: () => void;
+  onCamera: (used: boolean) => void;
 }) {
   const { t } = useTranslation();
   const shared = useSharedForm(PATH, 'CITIZEN');
@@ -78,6 +81,16 @@ export function FormPanel({
 
   const files = expectedFiles(form, labels.language);
   const asked = commands.find(({ status }) => status === 'AWAITING_CONSENT');
+  if (asked?.operation === 'photograph' && FILLING.includes(state))
+    return (
+      <DocumentPhoto
+        key={asked.id}
+        command={asked}
+        file={targetOf(asked, files)}
+        onCamera={onCamera}
+        onChange={onCommand}
+      />
+    );
   if (asked && FILLING.includes(state))
     return (
       <PhotoConsent

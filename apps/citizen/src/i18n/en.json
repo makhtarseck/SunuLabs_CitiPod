@@ -212,6 +212,22 @@
     "taking": "Look at the camera and stay still",
     "view": "See my photo"
   },
+  "document": {
+    "ask": "The operator is asking for a photo of your document",
+    "aim": "Place your document inside the frame",
+    "check": "Is your photo readable?",
+    "hold": "Hold the document flat, photo side facing the camera, without covering it with your fingers.",
+    "paused": "Your picture is off in the call during this time. The operator can still hear you.",
+    "kiosk": "The photo is only sent if you accept it. It is not kept on this kiosk.",
+    "open": "Open the camera",
+    "opening": "The camera is opening…",
+    "place": "Move the document closer until it fills the frame. The photo is taken 3 seconds after you press the button.",
+    "take": "Take the photo",
+    "preview": "Photo of your document",
+    "readable": "You should be able to read the small text, with no glare.",
+    "send": "Send this photo",
+    "again": "Try again"
+  },
   "voice": {
     "title": "Answer out loud",
     "hint": "Touch “Speak” below a question, then answer.",

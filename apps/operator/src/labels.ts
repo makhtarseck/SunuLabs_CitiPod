@@ -55,6 +55,22 @@ export const COMMANDS: Record<CommandStatus, string> = {
   EXPIRED: 'Pas de réponse à temps',
 };
 
+/** Panne annoncée par l'appareil lui-même : l'opérateur peut dire quoi faire. */
+export const DEVICE_ERRORS: Record<string, string> = {
+  PAPER_EMPTY: 'L’imprimante n’a plus de papier',
+  PAPER_JAM: 'Du papier est coincé dans l’imprimante',
+  COVER_OPEN: 'Le capot de l’imprimante est ouvert',
+  INK_EMPTY: 'L’imprimante n’a plus d’encre',
+  PRINTER_STOPPED: 'L’imprimante est arrêtée',
+  PRINT_TIMEOUT: 'L’impression n’a pas abouti à temps, elle est annulée',
+  PRINTER_REFUSED: 'L’imprimante a refusé le document',
+  SCANNER_REFUSED: 'Le scanner a refusé la demande',
+  UNSUPPORTED_FORMAT: 'L’imprimante ne sait pas lire ce document',
+  SCANNER_BUSY: 'Le scanner est déjà occupé',
+  SCANNER_EMPTY: 'Aucun document dans le scanner',
+  SCAN_TIMEOUT: 'La numérisation n’a pas abouti à temps',
+};
+
 /** Ce que le citoyen doit faire pendant ce temps. */
 export const WAITING_FOR: Record<string, string> = {
   scan: 'Demandez au citoyen de poser le document sur le scanner.',

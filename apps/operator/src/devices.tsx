@@ -18,7 +18,7 @@ import {
   useResource,
 } from '@citipod/ui';
 import { useState } from 'react';
-import { COMMANDS, DEVICES, WAITING_FOR } from './labels.js';
+import { COMMANDS, DEVICE_ERRORS, DEVICES, WAITING_FOR } from './labels.js';
 
 const PATH = '/v1/operator/session';
 const SIGNALS = ['command.changed'] as const;
@@ -65,7 +65,13 @@ export type Devices = ReturnType<typeof useDevices>;
 export function DeviceCard({ devices: { peripherals } }: { devices: Devices }) {
   if (!peripherals) return null;
   const { agentConnected } = peripherals;
-  const shown = peripherals.peripherals.filter(({ type }) => type in DEVICES);
+  // Un appareil remplacé reste déclaré, indisponible : celui qui répond suffit.
+  const shown = peripherals.peripherals.filter(
+    ({ type, status }, _, all) =>
+      type in DEVICES &&
+      (status !== 'UNAVAILABLE' ||
+        !all.some((other) => other.type === type && other.status !== 'UNAVAILABLE')),
+  );
   return (
     <Card
       title="Périphériques"
@@ -114,7 +120,11 @@ export function CommandNotice({ command }: { command: CommandView | undefined })
   return (
     <Notice
       status="warning"
-      title={errorCode === 'CITIZEN_REFUSED' ? 'Le citoyen a refusé la photo' : COMMANDS[status]}
+      title={
+        errorCode === 'CITIZEN_REFUSED'
+          ? 'Le citoyen a refusé la photo'
+          : (DEVICE_ERRORS[errorCode ?? ''] ?? COMMANDS[status])
+      }
     />
   );
 }

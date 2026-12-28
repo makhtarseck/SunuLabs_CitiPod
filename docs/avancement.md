@@ -13,7 +13,9 @@ Situation au 28 décembre 2026.
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
 - **La lecture des pièces d'identité est réelle**, essayée sur des pièces fictives seulement.
 - **La photo d'une pièce** se prend avec la caméra de l'écran, essayée avec une caméra simulée seulement.
-- **Le portrait par la caméra de l'agent, la voix et l'administration connectée sont simulées.** L'imprimante et le
+- **La voix est réelle, en français et en wolof**, sans Internet. Le français convient à des
+  réponses courtes. Le wolof aide, mais demande plus de corrections. Aucun essai avec de vrais usagers.
+- **Le portrait par la caméra de l'agent et l'administration connectée sont simulés.** L'imprimante et le
   scanner peuvent être de vrais appareils du réseau ([guide](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner)), pas encore essayés en réel.
 - **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** Les
   écarts relevés côté backend sont en cours : la clôture par le citoyen est faite.
@@ -92,7 +94,7 @@ Depuis le lot B9, aucune photo n'est prise sans l'accord du citoyen, donné à l
 
 **B8 Extraction.** Le formulaire se préremplit à partir d'une pièce ou de la voix du citoyen. Rien n'est
 retenu sans confirmation humaine, et une saisie n'est jamais écrasée. La voix est activée par
-l'opérateur et n'est jamais enregistrée. Les moteurs sont simulés et interchangeables.
+l'opérateur et n'est jamais enregistrée. Les moteurs, réels et locaux depuis, sont interchangeables.
 
 **B9 Connecteurs et supervision.** Un dossier déposé est transmis à l'administration connectée, avec de
 nouvelles tentatives en cas de panne, et son statut suit celui de l'administration. Le document
@@ -156,7 +158,11 @@ Les 27 et 28 décembre 2026. Seuls les contrôles marqués « Clôture » et « 
 | -------------------------------------------------------------------------------------------------- | ------- | ------------ |
 | Format, lint, types et tests unitaires                                                             | Réseau  | Réussi       |
 | Clôture à la borne : récépissé, impression en cours, opérateur disparu, remise                     | Clôture | Réussie      |
-| Tests d'intégration avec PostgreSQL                                                                | Clôture | 146 sur 146  |
+| Tests d'intégration avec PostgreSQL                                                                | Voix    | 150 sur 150  |
+| Tests de la voix, avec deux vraies voix, un silence et un bruit                                    | Voix    | 84 sur 84    |
+| Voix FLEURS en français, 40 phrases : mots mal écrits                                              | Voix    | 11 à 17 %    |
+| Voix FLEURS en wolof, 40 phrases : mots mal écrits (lettres : 19 %)                                | Voix    | 46 à 50 %    |
+| Formulaire rempli à la voix dans un navigateur, avec une voix de synthèse                          | Voix    | Réussi       |
 | Supervision par rôle, statistiques, maintenance d'une borne                                        | E6      | Réussies     |
 | Accessibilité des écrans E6 (contrôle automatique)                                                 | E6      | Aucun défaut |
 | Cahier de test : droits d'accès, refus, transfert, maintenance, services arrêtés, attentes longues | E6      | Réussis      |
@@ -182,7 +188,7 @@ Les 27 et 28 décembre 2026. Seuls les contrôles marqués « Clôture » et « 
 | Scénarios métier sur une pile neuve, de B2 à B9                                                    | B9      | Tous réussis |
 | Recherche de jetons, secrets et valeurs saisies dans les logs                                      | B9      | Aucun trouvé |
 
-Le portrait par la caméra de l'agent et la voix sont simulés. La lecture n'a été essayée sur aucune vraie pièce, ni la photo guidée avec une vraie caméra. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
+Le portrait par la caméra de l'agent est simulé. La voix n'a été essayée ni avec un vrai micro, ni dans le bruit d'un centre, ni avec des réponses de formulaire dites en wolof. La lecture n'a été essayée sur aucune vraie pièce, ni la photo guidée avec une vraie caméra. L'imprimante réseau a été essayée avec le simulateur de CUPS, et le scanner avec un serveur de test : aucun vrai appareil. La visio n'a pas été essayée avec de vraies caméras, ni entre deux machines.
 
 Aucun test de charge ni audit de sécurité externe n'a été fait.
 
@@ -192,7 +198,7 @@ Aucun test de charge ni audit de sécurité externe n'a été fait.
 - **Connecteurs réels**, un par administration, selon ce que chacune propose.
 - **Alertes et notifications** : rien ne prévient l'équipe technique d'une panne, ni le citoyen que son
   document est prêt.
-- **Avant la production** : pilote de la vraie caméra, essai de l'imprimante et du scanner réels, évaluation de la lecture sur de vraies pièces, vrai moteur de voix, OpenVidu, sauvegardes, certificats,
+- **Avant la production** : pilote de la vraie caméra, essai de l'imprimante et du scanner réels, évaluation de la lecture sur de vraies pièces, évaluation de la voix avec de vrais usagers, questions enregistrées, OpenVidu, sauvegardes, certificats,
   antivirus. La liste complète est dans
   [Architecture](architecture.md#à-faire-avant-toute-mise-en-production).
 

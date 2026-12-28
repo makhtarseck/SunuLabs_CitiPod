@@ -12,7 +12,7 @@ Situation au 28 décembre 2026.
   document. L'administration traite ensuite le dossier dans le
   back-office, et y règle ses services, ses formulaires et ses comptes. L'équipe technique et les administrations suivent l'activité et les pannes.
 - **La caméra de la borne, l'OCR, la voix et l'administration connectée sont simulés.** L'imprimante et le
-  scanner peuvent être de vrais appareils du réseau ([guide](appareils.md)), pas encore essayés en réel.
+  scanner peuvent être de vrais appareils du réseau ([guide](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner)), pas encore essayés en réel.
 - **Les neuf lots de backend et tous les lots d'écrans prévus sont terminés et mergés.** Les
   écarts relevés côté backend sont en cours : la clôture par le citoyen est faite.
 - **Tout se teste à la main** avec le [Cahier de test](recette.md).

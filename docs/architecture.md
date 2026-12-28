@@ -245,7 +245,7 @@ l'exécute, puis rend compte. L'agent n'ouvre que des connexions sortantes.
 L'agent signale ses périphériques à la connexion, puis toutes les vingt secondes. Un périphérique
 inconnu est ajouté à la borne ; un périphérique qui n'est plus signalé devient indisponible. Ils sont
 simulés, sauf l'imprimante et le scanner dont l'adresse est dans `PRINTER_URL` et `SCANNER_URL` : voir
-[Brancher une vraie imprimante et un vrai scanner](appareils.md).
+[Brancher une vraie imprimante et un vrai scanner](installation.md#4-brancher-une-vraie-imprimante-et-un-vrai-scanner).
 
 - **Adresse fixe, sans détection** : un récépissé ne peut pas sortir sur l'imprimante d'un voisin.
 - **Imprimante** (`ipp.py`) : le PDF part tel quel, ou converti en PWG Raster, URF ou JPEG selon ce qu'elle

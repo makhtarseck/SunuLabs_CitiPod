@@ -1,7 +1,7 @@
 # Installer CitiPod pour une démo
 
-Ce guide permet de lancer CitiPod sur un PC qui ne l'a jamais eu. Il n'y a aucune configuration à modifier :
-`make setup` crée le fichier `.env` et ses mots de passe.
+Ce guide permet de lancer CitiPod sur un PC qui ne l'a jamais eu. `make setup` crée le fichier `.env` et ses
+mots de passe : seuls une vraie imprimante ou un vrai scanner demandent un réglage (étape 4).
 
 Il faut environ 4 Go de mémoire libre, 15 Go de disque et Internet. Node et Python ne sont pas nécessaires.
 Faites l'installation au plus tard la veille de la démo : la première construction est longue.
@@ -64,6 +64,65 @@ Dans Chrome, Edge ou Firefox, sur ce même PC :
 - Un téléphone ou un autre PC ne peut pas s'y connecter.
 - Pour le déroulé, suivez la partie 1 du [Cahier de test](recette.md) : une démarche complète.
 
+## 4. Brancher une vraie imprimante et un vrai scanner
+
+Cette étape est facultative : sans elle, les appareils sont simulés et rien ne sort sur papier.
+
+L'imprimante doit accepter IPP (ou AirPrint), et le scanner eSCL (ou AirScan, Mopria). C'est le cas de la
+plupart des multifonctions réseau récents. Aucun pilote du fabricant n'est à installer. Un appareil branché
+seulement en USB n'est pas pris en charge.
+
+### Trouver l'appareil
+
+1. Connectez le PC **au même réseau** que l'appareil. Évitez un Wi-Fi « invités », qui isole souvent les
+   machines entre elles, et coupez le VPN.
+2. Relevez l'adresse IP sur l'écran de l'appareil, menu Réseau. Sinon, imprimez sa page de configuration.
+3. Lancez le diagnostic avec cette adresse. Si l'imprimante et le scanner sont deux appareils, lancez-le pour
+   chacun.
+
+```sh
+make devices ip=192.168.1.50                    # cherche, sans rien imprimer
+make devices ip=192.168.1.50 do="print scan"    # imprime une page de test et numérise la vitre
+```
+
+### Régler CitiPod
+
+Le diagnostic affiche les lignes à écrire. Ouvrez `.env` (par exemple avec `nano .env`) et complétez celles qui
+existent déjà, vides :
+
+```sh
+PRINTER_URL=ipp://192.168.1.50/ipp/print
+SCANNER_URL=http://192.168.1.50/eSCL
+```
+
+Si ces lignes manquent, l'installation est ancienne : mettez le code à jour avec `git pull`, puis relancez
+`make setup`.
+
+Appliquez le réglage et vérifiez :
+
+```sh
+make dev
+curl localhost:8765/v1/peripherals    # « Imprimante réseau » et « Scanner réseau » : READY
+```
+
+Pour revenir à la simulation, videz ces deux lignes et relancez `make dev`.
+
+### Essayer
+
+1. Faites un appel pour un extrait de naissance et ouvrez le formulaire.
+2. Posez un document **fictif** sur la vitre. Console : « Numériser ». La pièce passe à « Reçue ».
+3. Terminez la démarche, puis « Imprimer le récépissé ». La feuille sort et la console affiche « Imprimé ».
+
+La photo, la lecture des pièces et la voix restent simulées : « Lire » ne lit pas la vraie pièce.
+
+### À savoir
+
+- **L'adresse peut changer** au redémarrage de l'appareil. En cas de panne soudaine, vérifiez-la d'abord.
+- **Une impression qui n'aboutit pas est annulée**, pour que la feuille ne sorte pas plus tard, devant une
+  autre personne.
+- **Sur le réseau**, un document envoyé en `ipp://` ou `http://` n'est pas chiffré. En production, préférez
+  `ipps://` et `https://`, sur un réseau réservé aux bornes.
+
 ## Le jour de la démo
 
 ```sh
@@ -73,6 +132,8 @@ make down    # arrêter, en gardant les données
 ```
 
 ## En cas de problème
+
+### CitiPod
 
 - **« permission denied » sur `docker.sock`** : redémarrez le PC après `usermod`. N'utilisez pas
   `sudo make` : le fichier `.env` appartiendrait à root.
@@ -87,3 +148,17 @@ memory=6GB
 ```
 
 D'autres cas sont décrits dans le [README](../README.md#dépannage).
+
+### Imprimante et scanner
+
+| Ce qui se passe                         | À faire                                                                      |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| Aucune réponse                          | Vérifier l'adresse, le réseau et le VPN : `ping 192.168.1.50`                |
+| L'imprimante répond au `ping`, pas plus | Activer « IPP » ou « AirPrint » dans la page web de l'appareil               |
+| Le scanner n'est pas trouvé             | Activer « eSCL », « AirScan » ou « Numérisation web » dans cette même page   |
+| `PRINTER_REFUSED`                       | L'appareil exige peut-être un code ou un compte : le désactiver pour l'essai |
+| `UNSUPPORTED_FORMAT`                    | Aucun format commun avec cette imprimante                                    |
+| « Sans réponse » à la console           | `make logs s=device-agent`                                                   |
+
+**Solution de secours** : au back-office, ouvrez le dossier, puis son récépissé, et imprimez-le depuis Windows
+ou Ubuntu.

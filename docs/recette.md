@@ -52,7 +52,7 @@ sinon l'appel siffle.
 
 ### Ce qui est simulé
 
-- **Scanner, caméra de la borne et imprimante** : la pièce et la photo sont des images fictives, rien ne
+- **Scanner, caméra de la borne et imprimante** (sauf si vous avez [branché de vrais appareils](appareils.md)) : la pièce et la photo sont des images fictives, rien ne
   sort sur papier.
 - **Lecture d'une pièce** : elle répond toujours « Personne EXEMPLE, 1er janvier 2000 ».
 - **Voix** : le micro s'ouvre vraiment, mais la réponse est inventée. La question lue est un silence.

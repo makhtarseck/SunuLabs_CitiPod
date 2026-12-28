@@ -353,6 +353,44 @@ html {
   justify-self: center;
 }
 
+.kiosk__viewfinder {
+  position: relative;
+  overflow: hidden;
+  min-height: 12rem;
+  background: var(--cp-primary-dark);
+  border-radius: var(--cp-radius-lg);
+}
+
+/* Comme dans un miroir : la pièce va du côté où on la pousse. La photo, elle, est à l'endroit. */
+.kiosk__viewfinder video {
+  display: block;
+  width: 100%;
+  transform: scaleX(-1);
+}
+
+.kiosk__frame {
+  position: absolute;
+  border: 4px solid #fff;
+  border-radius: var(--cp-radius-lg);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+}
+
+.kiosk__count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: var(--cp-title-font);
+  font-size: 7rem;
+  text-shadow: 0 0 1rem #000;
+}
+
+.kiosk__preview {
+  width: 100%;
+  border-radius: var(--cp-radius-lg);
+}
+
 .kiosk__voice {
   display: grid;
   justify-items: start;

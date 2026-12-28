@@ -115,7 +115,10 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 
 - **Photo** : la demande remplace le formulaire à la borne. Seul le citoyen y répond, dans les deux
   minutes. Il peut refuser, revoir sa photo et demander à la reprendre. Sa saisie en cours est gardée.
-- **Lecture d'une pièce** : lancée par l'opérateur sur une pièce déjà numérisée, si le formulaire en attend
+- **Photo d'une pièce** : l'opérateur peut la demander au lieu de numériser. Le citoyen ouvre la caméra, place
+  la pièce dans un cadre, et la photo est prise 3 secondes après le bouton. Il la vérifie, puis l'envoie, la
+  recommence ou refuse. L'image du citoyen est coupée dans l'appel pendant la visée ; le son continue.
+- **Lecture d'une pièce** : lancée par l'opérateur sur une pièce déjà numérisée ou photographiée, si le formulaire en attend
   des informations. Elle ne vérifie pas l'identité de la personne.
 - **Voix** : coupée au départ, activée par l'opérateur. Le citoyen répond à une question, ou donne
   plusieurs informations d'un coup. Le micro se ferme après une minute, ou si l'écran change.

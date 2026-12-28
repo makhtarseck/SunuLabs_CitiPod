@@ -60,6 +60,8 @@ export const operationSchema = z.discriminatedUnion('operation', [
     }),
   }),
   z.strictObject({ operation: z.literal('capture'), parameters: z.strictObject({ target }) }),
+  /** Photo d'une pièce, prise par le citoyen à l'écran de la borne. L'agent ne la reçoit jamais. */
+  z.strictObject({ operation: z.literal('photograph'), parameters: z.strictObject({ target }) }),
   z.strictObject({
     operation: z.literal('print'),
     parameters: z.discriminatedUnion('document', [

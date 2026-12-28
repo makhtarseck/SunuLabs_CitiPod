@@ -144,7 +144,7 @@ it('déroule une démarche : numérisation, photo, dépôt, impression du récé
     request: { operation: 'capture', parameters: { target: portrait } },
   });
   expect(photo.status).toBe('AWAITING_CONSENT');
-  await commands.consent(call.terminal, photo.id, true);
+  await commands.consent(call.terminal, photo.id, { accepted: true });
   await start(call.agent, photo.id);
   await commands.result(call.agent, photo.id, jpeg);
 
@@ -236,8 +236,8 @@ describe('accord du citoyen avant une photo', () => {
     );
     await expect(shoot(call)).rejects.toThrow('déjà une commande');
 
-    await commands.consent(call.terminal, id, true);
-    await commands.consent(call.terminal, id, true);
+    await commands.consent(call.terminal, id, { accepted: true });
+    await commands.consent(call.terminal, id, { accepted: true });
     expect(signals()).toBe(1);
     expect((await commands.claim(call.agent)).map((item) => item.id)).toEqual([id]);
     const trail = await owner.auditEvent.findMany({ where: { resourceId: id } });
@@ -250,8 +250,10 @@ describe('accord du citoyen avant une photo', () => {
   it('un refus est définitif, et la session continue', async () => {
     const call = await ready();
     const { id } = await shoot(call);
-    await commands.consent(call.terminal, id, false);
-    await expect(commands.consent(call.terminal, id, true)).rejects.toThrow('plus de réponse');
+    await commands.consent(call.terminal, id, { accepted: false });
+    await expect(commands.consent(call.terminal, id, { accepted: true })).rejects.toThrow(
+      'plus de réponse',
+    );
     expect(await commands.claim(call.agent)).toEqual([]);
     expect((await commands.list(call.operator, 'operator'))[0]).toMatchObject({
       status: 'REFUSED',
@@ -263,16 +265,20 @@ describe('accord du citoyen avant une photo', () => {
   it('ne vaut ni pour une autre borne, ni après le délai, ni pour un autre opérateur', async () => {
     const call = await ready();
     const { id } = await shoot(call);
-    await expect(commands.consent(await newTerminal(), id, true)).rejects.toThrow('introuvable');
+    await expect(commands.consent(await newTerminal(), id, { accepted: true })).rejects.toThrow(
+      'introuvable',
+    );
     await expire(id);
-    await expect(commands.consent(call.terminal, id, true)).rejects.toThrow('plus de réponse');
+    await expect(commands.consent(call.terminal, id, { accepted: true })).rejects.toThrow(
+      'plus de réponse',
+    );
 
     const moved = await shoot(call);
     const colleague = await newOperator(null, [call.service]);
     await sessions.setAvailability(colleague, true);
     await sessions.transferOwn(call.operator, { operatorId: colleague.id });
     await sessions.accept(colleague);
-    await expect(commands.consent(call.terminal, moved.id, true)).rejects.toThrow(
+    await expect(commands.consent(call.terminal, moved.id, { accepted: true })).rejects.toThrow(
       'plus de réponse',
     );
   });
@@ -378,6 +384,73 @@ describe('exécution', () => {
   });
 });
 
+describe('photo d’une pièce', () => {
+  const ask = (call: Ready) =>
+    commands.create(call.operator, {
+      request: { operation: 'photograph', parameters: { target: cni } },
+    });
+
+  it('est prise par le citoyen, sans l’agent, et rejoint le dossier', async () => {
+    const call = await ready();
+    await owner.terminal.update({ where: { id: call.terminal.id }, data: { agentSeenAt: null } });
+    const { id, status } = await ask(call);
+    expect(status).toBe('AWAITING_CONSENT');
+    expect(await commands.claim(call.agent)).toEqual([]);
+    await expect(ask(call)).rejects.toThrow('déjà demandée');
+    await commands.photograph(call.terminal, id, jpeg);
+    // La réponse s'est perdue : la borne renvoie la même photo.
+    await commands.photograph(call.terminal, id, jpeg);
+    expect(await statusOf(id)).toBe('COMPLETED');
+    expect(emitted.at(-1)).toMatchObject({ payload: { commandId: id, status: 'COMPLETED' } });
+    const { form } = currentFormSchema.parse(
+      JSON.parse(JSON.stringify(await forms.view(call.operator, 'operator'))),
+    );
+    expect(form!.case.attachments).toMatchObject([{ code: 'cni', contentType: 'image/jpeg' }]);
+    const trail = await owner.auditEvent.findMany({ where: { resourceId: id } });
+    expect(trail.map((item) => [item.action, item.actorType])).toEqual([
+      ['command.created', 'staff'],
+      ['command.finished', 'terminal'],
+    ]);
+  });
+
+  it('distingue un refus d’une caméra en panne, et peut être redemandée', async () => {
+    const call = await ready();
+    const { id } = await ask(call);
+    await expect(commands.consent(call.terminal, id, { accepted: true })).rejects.toThrow(
+      'sans objet',
+    );
+    await commands.consent(call.terminal, id, { accepted: false });
+    expect(await statusOf(id)).toBe('REFUSED');
+    await expect(commands.photograph(call.terminal, id, jpeg)).rejects.toThrow('plus de réponse');
+    const again = await ask(call);
+    const broken = { accepted: false, problem: 'CAMERA_UNAVAILABLE' } as const;
+    await commands.consent(call.terminal, again.id, broken);
+    expect(await statusOf(again.id)).toBe('DEVICE_UNAVAILABLE');
+  });
+
+  it('n’accepte ni un autre format, ni une autre borne, ni un envoi trop tardif', async () => {
+    const call = await ready();
+    const { id } = await ask(call);
+    await expect(commands.photograph(call.terminal, id, pdf)).rejects.toThrow('JPEG');
+    await expect(commands.photograph(await newTerminal(), id, jpeg)).rejects.toThrow('introuvable');
+    await expire(id);
+    await expect(commands.photograph(call.terminal, id, jpeg)).rejects.toThrow('plus de réponse');
+    // Une demande restée sans réponse n'empêche pas la suivante.
+    await ask(call);
+  });
+
+  it('ne sert pas à contourner l’accord pour un portrait', async () => {
+    const call = await ready();
+    const { id } = await commands.create(call.operator, {
+      peripheralId: call.camera,
+      request: { operation: 'capture', parameters: { target: portrait } },
+    });
+    await expect(commands.photograph(call.terminal, id, jpeg)).rejects.toThrow('introuvable');
+    const problem = { accepted: false, problem: 'CAMERA_UNAVAILABLE' } as const;
+    await expect(commands.consent(call.terminal, id, problem)).rejects.toThrow('sans objet');
+  });
+});
+
 it('répond aux écrans dans le format partagé', async () => {
   /** Telle qu'elle arrive au navigateur. */
   const received = async (answer: Promise<unknown>): Promise<unknown> =>
@@ -410,7 +483,7 @@ it('répond aux écrans dans le format partagé', async () => {
     peripheralId: call.camera,
     request: { operation: 'capture', parameters: { target: portrait } },
   });
-  await commands.consent(call.terminal, photo, false);
+  await commands.consent(call.terminal, photo, { accepted: false });
   const refused = commandsSchema.parse(await received(commands.list(call.operator, 'operator')));
   expect(refused[0]).toMatchObject({ status: 'REFUSED', errorCode: 'CITIZEN_REFUSED' });
 });

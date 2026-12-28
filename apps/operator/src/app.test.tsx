@@ -508,6 +508,29 @@ describe('dossier', () => {
     );
   });
 
+  it('demande au citoyen de photographier une pièce', async () => {
+    during('DATA_COLLECTION');
+    await enabled('Demander une photo');
+    await expectCalls(
+      'POST /v1/operator/session/commands {"request":{"operation":"photograph","parameters":{"target":{"kind":"SUPPORTING","code":"cni"}}}}',
+    );
+  });
+
+  it.each([
+    ['AWAITING_CONSENT', undefined, 'Photo demandée au citoyen', true],
+    ['REFUSED', 'CITIZEN_REFUSED', 'Le citoyen a refusé la photo', false],
+    ['DEVICE_UNAVAILABLE', 'CAMERA_UNAVAILABLE', 'La caméra de la borne ne répond pas', false],
+  ])('suit la photo d’une pièce : %s', async (status, errorCode, message, waiting) => {
+    const target = { kind: 'SUPPORTING', code: 'cni' };
+    answers['/v1/operator/session/commands'] = [
+      command('photograph', status, { target }, errorCode),
+    ];
+    during('DATA_COLLECTION');
+    expect(await screen.findByText(message)).toBeTruthy();
+    const button = screen.getByRole('button', { name: 'Demander une photo' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(waiting);
+  });
+
   it('n’envoie pas deux commandes au même périphérique', async () => {
     const target = { kind: 'SUPPORTING', code: 'cni' };
     answers['/v1/operator/session/commands'] = [command('scan', 'RUNNING', { target })];

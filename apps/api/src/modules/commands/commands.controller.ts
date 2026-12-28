@@ -13,7 +13,6 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { z } from 'zod';
 import { KioskTokens } from '../../auth/kiosk-tokens.service.js';
 import { type Actor, CurrentActor, terminalId } from '../../auth/principal.js';
 import { AgentOnly, AllowTerminal, Roles } from '../../auth/roles.decorator.js';
@@ -21,6 +20,7 @@ import { ApiFileBody, Download, readFile, stream } from '../../common/files.js';
 import { ApiZodBody, ZodPipe } from '../../common/zod.js';
 import {
   CommandsService,
+  type Consent,
   consentSchema,
   type CreateCommand,
   createCommandSchema,
@@ -71,16 +71,28 @@ export class TerminalCommandController {
     return this.commands.list(actor, 'terminal');
   }
 
-  /** Accepte ou refuse la photo demandée par l'opérateur. */
+  /** Accepte ou refuse la photo demandée par l'opérateur, ou signale une caméra en panne. */
   @Post('commands/:id/consent')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiZodBody(consentSchema)
   consent(
     @CurrentActor() actor: Actor,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodPipe(consentSchema)) { accepted }: z.infer<typeof consentSchema>,
+    @Body(new ZodPipe(consentSchema)) answer: Consent,
   ): Promise<void> {
-    return this.commands.consent(actor, id, accepted);
+    return this.commands.consent(actor, id, answer);
+  }
+
+  /** Photo d'une pièce demandée par l'opérateur. L'envoyer vaut accord. */
+  @Put('attachments/requests/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiFileBody(['image/jpeg'])
+  async photograph(
+    @CurrentActor() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: IncomingMessage,
+  ): Promise<void> {
+    await this.commands.photograph(actor, id, await readFile(request));
   }
 }
 

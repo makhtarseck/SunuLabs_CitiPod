@@ -212,6 +212,22 @@
     "taking": "Regardez la caméra, sans bouger",
     "view": "Voir ma photo"
   },
+  "document": {
+    "ask": "L’opérateur demande une photo de votre pièce",
+    "aim": "Placez votre pièce dans le cadre",
+    "check": "Votre photo est-elle lisible ?",
+    "hold": "Tenez la pièce à plat, côté photo, sans la couvrir avec vos doigts.",
+    "paused": "Votre image est coupée dans l’appel pendant ce temps. L’opérateur vous entend.",
+    "kiosk": "La photo n’est envoyée que si vous l’acceptez. Elle n’est pas gardée sur cette borne.",
+    "open": "Ouvrir la caméra",
+    "opening": "La caméra s’ouvre…",
+    "place": "Approchez la pièce jusqu’à remplir le cadre. La photo est prise 3 secondes après le bouton.",
+    "take": "Prendre la photo",
+    "preview": "Photo de votre pièce",
+    "readable": "Vous devez pouvoir lire les petits textes, sans reflet.",
+    "send": "Envoyer cette photo",
+    "again": "Recommencer"
+  },
   "voice": {
     "title": "Répondez à voix haute",
     "hint": "Touchez « Parler » sous une question, puis répondez.",

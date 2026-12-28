@@ -140,6 +140,19 @@ describe('appel vidéo', () => {
     expect(call.state.status).toBe('connected');
   });
 
+  it('prête sa caméra à l’écran, puis la reprend si elle était allumée', async () => {
+    const { call } = await started();
+    await call.lendCamera(true);
+    expect(call.state).toMatchObject({ camera: false, microphone: true });
+    await call.lendCamera(false);
+    expect(call.state.camera).toBe(true);
+
+    await call.toggle('camera');
+    await call.lendCamera(true);
+    await call.lendCamera(false);
+    expect(call.state.camera).toBe(false);
+  });
+
   it('éteint tout à l’arrêt, même pendant la connexion', async () => {
     const { call } = await started();
     const first = last();

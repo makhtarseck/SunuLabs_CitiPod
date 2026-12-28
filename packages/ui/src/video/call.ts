@@ -61,6 +61,8 @@ export class Call {
   private current = INITIAL;
   /** Choix de la personne, gardés après une coupure : un micro coupé le reste. */
   private readonly wanted = { microphone: true, camera: true };
+  /** Caméra prêtée à l'écran, pour photographier une pièce. */
+  private lent = false;
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly join: () => Promise<VideoAccess>) {}
@@ -94,6 +96,13 @@ export class Call {
   async toggle(device: 'microphone' | 'camera'): Promise<void> {
     this.wanted[device] = !this.wanted[device];
     await this.applyDevice(device);
+  }
+
+  /** Coupe l'image de l'appel, puis la rétablit si la personne la voulait. Le son continue. */
+  async lendCamera(lent: boolean): Promise<void> {
+    if (this.lent === lent) return;
+    this.lent = lent;
+    await this.applyDevice('camera');
   }
 
   async allowSound(): Promise<void> {
@@ -160,7 +169,7 @@ export class Call {
     const { room } = this;
     if (!room) return;
     const { localParticipant } = room;
-    const enabled = this.wanted[device];
+    const enabled = this.wanted[device] && !(device === 'camera' && this.lent);
     try {
       if (device === 'camera') await localParticipant.setCameraEnabled(enabled);
       else await localParticipant.setMicrophoneEnabled(enabled);

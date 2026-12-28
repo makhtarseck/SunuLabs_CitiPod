@@ -24,8 +24,10 @@ const socket = vi.hoisted(() => ({
 }));
 vi.mock('socket.io-client', () => ({ io: () => socket }));
 vi.mock('@citipod/ui/video', () => ({
-  CallView: ({ path, onEnd }: { path: string; onEnd: () => void }) => (
-    <button onClick={onEnd}>appel {path}</button>
+  CallView: (props: { path: string; cameraBusy: boolean; onEnd: () => void }) => (
+    <button onClick={props.onEnd} data-camera-busy={props.cameraBusy}>
+      appel {props.path}
+    </button>
   ),
 }));
 
@@ -34,6 +36,16 @@ const recorder = vi.hoisted(() => ({
   record: vi.fn(),
 }));
 vi.mock('./recorder.js', () => recorder);
+
+const camera = vi.hoisted(() => ({
+  openCamera: vi.fn(),
+  closeCamera: vi.fn(),
+  takePhoto: vi.fn(),
+}));
+vi.mock('./camera.js', async (original) => ({
+  ...(await original<typeof import('./camera.js')>()),
+  ...camera,
+}));
 
 const config = { apiUrl: 'http://api.test', agentUrl: 'http://agent.test' };
 const SERVICE = '7d5f0c1e-3a0b-4a53-9d8e-2f4f5d6c7b8a';
@@ -401,6 +413,78 @@ describe('formulaire', () => {
         `POST /v1/terminal/session/commands/${SERVICE}/consent {"accepted":${accepted}}`,
       ]),
     );
+  });
+
+  describe('photo d’une pièce', () => {
+    const wanted = command('photograph', 'AWAITING_CONSENT', {
+      target: { kind: 'SUPPORTING', code: 'cni' },
+    });
+    const busy = () => screen.getByText(/^appel/).dataset.cameraBusy;
+    beforeEach(() => {
+      camera.openCamera.mockReset().mockResolvedValue('caméra');
+      camera.closeCamera.mockReset();
+      camera.takePhoto.mockReset().mockResolvedValue(new Blob(['photo'], { type: 'image/jpeg' }));
+      vi.stubGlobal(
+        'URL',
+        Object.assign(URL, { createObjectURL: () => 'blob:piece', revokeObjectURL: () => {} }),
+      );
+      state.commands = [wanted];
+    });
+    /** La caméra donne sa première image, puis le compte à rebours s'écoule. */
+    const shoot = async () => {
+      const video = await waitFor(() => {
+        const found = document.querySelector('.kiosk__viewfinder video');
+        expect(found).toBeTruthy();
+        return found!;
+      });
+      fireEvent.loadedMetadata(video);
+      await click('Prendre la photo');
+      expect(screen.getByText('3')).toBeTruthy();
+      await screen.findByText('Votre photo est-elle lisible ?', undefined, { timeout: 5_000 });
+    };
+
+    it('se vise, se vérifie, se recommence, puis s’envoie', async () => {
+      during('DATA_COLLECTION');
+      const title = await screen.findByText('L’opérateur demande une photo de votre pièce');
+      expect(document.activeElement).toBe(title);
+      expect(camera.openCamera).not.toHaveBeenCalled();
+      await click('Ouvrir la caméra');
+      await waitFor(() => expect(busy()).toBe('true'));
+      await shoot();
+      // L'appel retrouve la caméra pendant que le citoyen vérifie.
+      expect(camera.closeCamera).toHaveBeenCalledWith('caméra');
+      await waitFor(() => expect(busy()).toBe('false'));
+      expect(calls).toEqual([]);
+      await click('Recommencer');
+      await shoot();
+      await click('Envoyer cette photo');
+      await waitFor(() =>
+        expect(calls).toEqual([`PUT /v1/terminal/session/attachments/requests/${SERVICE}`]),
+      );
+    }, 15_000);
+
+    it('se refuse, même caméra ouverte', async () => {
+      during('DATA_COLLECTION');
+      await click('Ouvrir la caméra');
+      await click('Je refuse');
+      await waitFor(() =>
+        expect(calls).toEqual([
+          `POST /v1/terminal/session/commands/${SERVICE}/consent {"accepted":false}`,
+        ]),
+      );
+    });
+
+    it('dit à l’opérateur que la caméra est en panne, plutôt que refusée', async () => {
+      camera.openCamera.mockRejectedValue(new Error('NotReadableError'));
+      during('DATA_COLLECTION');
+      await click('Ouvrir la caméra');
+      await waitFor(() =>
+        expect(calls).toEqual([
+          `POST /v1/terminal/session/commands/${SERVICE}/consent {"accepted":false,"problem":"CAMERA_UNAVAILABLE"}`,
+        ]),
+      );
+      await waitFor(() => expect(busy()).toBe('false'));
+    });
   });
 
   it('laisse le citoyen revoir sa photo', async () => {

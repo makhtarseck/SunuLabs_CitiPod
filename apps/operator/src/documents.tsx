@@ -36,11 +36,19 @@ export function DocumentDesk({
       }),
     devices.reload,
   );
+  const photograph = useAction(
+    (api: ApiClient, { kind, code }: ExpectedFile) =>
+      devices.start(api, {
+        operation: 'photograph',
+        parameters: { target: { kind, code } },
+      }),
+    devices.reload,
+  );
   const remove = useAction(
     (api, id: string) => api.send('DELETE', `${PATH}/attachments/${id}`),
     shared.reload,
   );
-  const error = acquire.error ?? remove.error;
+  const error = acquire.error ?? photograph.error ?? remove.error;
   if (files.length === 0) return null;
 
   return (
@@ -74,6 +82,16 @@ export function DocumentDesk({
                 onClick={() => acquire.run(file)}
               >
                 {file.photo ? 'Prendre la photo' : 'Numériser'}
+              </Button>
+            )}
+            {editable && !file.attachmentId && !file.photo && (
+              <Button
+                variant="secondary"
+                icon="photo_camera"
+                disabled={!devices.ready('photograph') || photograph.busy}
+                onClick={() => photograph.run(file)}
+              >
+                Demander une photo
               </Button>
             )}
           </div>

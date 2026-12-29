@@ -6,7 +6,7 @@ import { play, record, type Recording } from './recorder.js';
 
 const PATH = '/v1/terminal/session/form';
 /** Au-delà, la réponse part d'elle-même. */
-const LONGEST_MS = 60_000;
+const LONGEST_MS = 30_000;
 
 /** Champ auquel on répond, ou null pour donner plusieurs informations d'un coup. */
 export type Topic = string | null;

@@ -34,7 +34,8 @@ jobs:
   python:
     name: Python (${{ matrix.service }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # La première image de voice télécharge et convertit ses modèles.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

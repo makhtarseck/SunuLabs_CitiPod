@@ -121,12 +121,13 @@ En attendant, ces boutons ne sont pas affichés : un écran ne propose que ce qu
 - **Lecture d'une pièce** : lancée par l'opérateur sur une pièce déjà numérisée ou photographiée, si le formulaire en attend
   des informations. Elle ne vérifie pas l'identité de la personne.
 - **Voix** : coupée au départ, activée par l'opérateur. Le citoyen répond à une question, ou donne
-  plusieurs informations d'un coup. Le micro se ferme après une minute, ou si l'écran change.
+  plusieurs informations d'un coup. Le micro se ferme après 30 secondes, ou si l'écran change.
 - **Réponse lue ou entendue** : elle s'affiche dans son champ, à confirmer ou à corriger par celui qui
   remplit. Les réponses fiables se confirment ensemble, les incertaines une par une. La vérification du
   dossier est refusée tant qu'il en reste.
 - **Réponse déjà saisie** : jamais remplacée par la lecture d'une pièce. L'opérateur voit la différence.
-- **Voix simulée** : l'écran dit que les valeurs sont inventées. La lecture d'une pièce, elle, est réelle.
+- **Question lue** : avec la voix d'une personne, si elle a été enregistrée. Sinon le micro s'ouvre tout de
+  suite et la question se lit à l'écran.
 - **Service de lecture ou de voix en panne** : l'écran invite à écrire, la démarche continue.
 - **Impression** : lancée par l'opérateur, de un à trois exemplaires, pendant la remise. Le citoyen voit
   quand prendre ses feuilles.

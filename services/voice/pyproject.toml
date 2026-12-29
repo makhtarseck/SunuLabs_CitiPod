@@ -1,12 +1,31 @@
 [project]
 name = "citipod-voice"
 version = "0.1.0"
-description = "Voice AI : reconnaissance vocale (simule)"
+description = "Voice AI : reconnaissance vocale en francais et en wolof"
 requires-python = "==3.13.*"
-dependencies = ["fastapi==0.168.2", "pydantic==2.14.4", "uvicorn==0.58.0"]
+dependencies = [
+  "av==19.1.0",
+  "ctranslate2==4.9.5",
+  "fastapi==0.168.2",
+  "faster-whisper==1.2.1",
+  "numpy==2.6.0",
+  "onnxruntime==1.32.0",
+  "pydantic==2.14.4",
+  "uvicorn==0.58.0",
+]
 
 [dependency-groups]
 dev = ["httpx==0.29.0", "mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.7"]
+# Seulement pour convertir le modele wolof pendant la construction de l'image.
+convert = ["torch==2.16.0", "transformers==5.27.1"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
@@ -26,6 +45,11 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 
 [tool.mypy]
 strict = true
+
+[[tool.mypy.overrides]]
+module = ["faster_whisper.*"]
+ignore_missing_imports = true
+follow_untyped_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,5 +1,6 @@
-// Scénario B8 : lecture réelle d'une pièce fictive, et saisie vocale (réponses simulées).
+// Scénario B8 : lecture réelle d'une pièce fictive, et vraie voix enregistrée.
 // Rien de ce qu'ils proposent ne passe sans qu'une personne l'ait confirmé.
+import { readFileSync } from 'node:fs';
 import {
   api,
   call,
@@ -84,7 +85,9 @@ await send('PUT', `/v1/forms/${template.id}/draft`, agency, 200, {
 await send('POST', `/v1/forms/${template.id}/publish`, agency, 200);
 
 const act = (path, status = 204, body) => send('POST', `${desk}/${path}`, operator, status, body);
-const speak = (query = '', content = Buffer.from('OggS parole fictive')) =>
+/** « L'eau se déverse sur la digue dans une section de 100 pieds de large. » */
+const voice = readFileSync('/voices/fr-cent.ogg');
+const speak = (query = '', content = voice) =>
   upload(`${kiosk}/form/voice${query}`, citizen, content, 'audio/ogg', 'POST');
 
 await send('PUT', '/v1/operator/availability', operator, 200, { available: true });
@@ -136,14 +139,20 @@ await check('la voix n’est acceptée qu’une fois activée par l’opérateur
 
 await check('le citoyen répond à une question, sans écraser le reste', async () => {
   const question = await api(`${kiosk}/form/questions/copies/audio`, citizen);
-  equal(question.bytes.subarray(0, 4).toString(), 'RIFF', 'question lue');
+  // Lue seulement si une personne l'a enregistrée. Sinon, la borne l'affiche.
+  const recorded = question.bytes.subarray(0, 4).toString() === 'RIFF';
+  equal(question.status, recorded ? 200 : 422, 'question');
   const answer = await speak('?field=copies');
   equal(answer.status, 200, 'réponse');
-  const { copies } = JSON.parse(answer.text).form.values;
+  const heard = JSON.parse(answer.text);
+  equal(heard.simulated, false, 'écoute réelle');
+  const { copies } = heard.form.values;
+  equal(copies.value, 100, 'nombre entendu');
   equal(copies.source, 'VOICE', 'source');
   equal(copies.validationStatus, 'PENDING', 'statut');
-  const all = JSON.parse((await speak()).text);
-  equal(all.form.values.birthDate.value, '2000-01-02', 'saisie humaine gardée');
+  equal((await speak('?field=birthDate')).status, 422, 'aucune date dans cette phrase');
+  const { form } = await send('GET', `${desk}/form`, operator, 200);
+  equal(form.values.birthDate.value, '2000-01-02', 'saisie humaine gardée');
   await send('POST', `${kiosk}/form/validate`, citizen, 200, {
     fields: [{ field: 'copies', revision: 1 }],
   });

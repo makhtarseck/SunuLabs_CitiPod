@@ -3,7 +3,8 @@
 Ce guide permet de lancer CitiPod sur un PC qui ne l'a jamais eu. `make setup` crée le fichier `.env` et ses
 mots de passe : seuls une vraie imprimante ou un vrai scanner demandent un réglage (étape 4).
 
-Il faut environ 4 Go de mémoire libre, 15 Go de disque et Internet. Node et Python ne sont pas nécessaires.
+Il faut environ 5 Go de mémoire libre, 20 Go de disque et Internet. La première construction télécharge
+1,5 Go de modèles de voix : comptez plusieurs minutes de plus. Node et Python ne sont pas nécessaires.
 Faites l'installation au plus tard la veille de la démo : la première construction est longue.
 
 ## 1. Préparer le PC
@@ -131,7 +132,8 @@ numérisation à 300 ppp convient ; à 100 ppp, des réponses manquent.
 N'utilisez une vraie pièce qu'avec l'accord de son titulaire, et effacez les données après l'essai avec
 `make reset`, qui supprime **toute** la base de ce PC. N'envoyez jamais la numérisation par messagerie.
 
-Le portrait (« Prendre la photo ») et la voix restent simulés.
+Le portrait (« Prendre la photo ») reste simulé. La voix est réelle : pour que la borne lise les questions à
+voix haute, [enregistrez-les](../services/voice/recordings/README.md).
 
 ### À savoir
 

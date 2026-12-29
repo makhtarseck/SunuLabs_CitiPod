@@ -33,7 +33,7 @@ flowchart LR
 | `apps/operator`         | Console opérateur                                                      |
 | `apps/admin`            | Back-office                                                            |
 | `services/ocr`          | Lecture des pièces d'identité, en local                                |
-| `services/voice`        | Voix, réponses simulées                                                |
+| `services/voice`        | Voix en français, en wolof et en anglais, en local                     |
 | `services/device-agent` | Périphériques de la borne, réels ou simulés                            |
 | `packages/shared`       | Contrats communs : rôles, états de session, événements, schémas Zod    |
 | `packages/ui`           | Composants React ; `@citipod/ui/auth` n'est jamais importé par citizen |
@@ -281,7 +281,7 @@ même contrat :
 | ------------------------------------------ | --------------------------------------------- | ----------------------------------- |
 | `POST /v1/documents/read?documentType=...` | Le fichier                                    | `readings` : nom, valeur, confiance |
 | `POST /v1/understand`                      | L'audio, la langue, et la question éventuelle | `text` et `readings`                |
-| `POST /v1/speech`                          | Un texte et sa langue                         | Un fichier WAV                      |
+| `POST /v1/speech`                          | Un texte et sa langue                         | La question enregistrée, en WAV     |
 
 Le code 422 signifie « illisible ». Un moteur arrêté ou trop lent (20 s) donne 503, et la saisie manuelle
 continue. Les moteurs ne reçoivent ni la référence du dossier, ni l'identité de la borne.
@@ -305,6 +305,25 @@ sans être signalée : la confirmation par une personne reste indispensable.
 formulaire. Avec `field`, le citoyen répond à une question (mode dirigé) ; sans, il donne plusieurs
 informations (mode conversationnel). L'audio reste en mémoire le temps de l'appel. Ni lui, ni la
 transcription ne sont enregistrés ou journalisés.
+
+`services/voice` transcrit avec Whisper « small » en français et en anglais, et avec sa version entraînée sur
+le wolof par [ngia](https://huggingface.co/ngia/whisper-small-wolof). Les deux sont gratuits, sans carte
+graphique ni Internet ; leur version et leur empreinte sont fixées dans le `Dockerfile`.
+
+1. Le volume est égalisé et les silences sont retirés : sur un silence, le modèle invente des phrases.
+2. Les noms et villes courants (`hints.py`), ou les options de la liste, sont soufflés au modèle. Sans eux,
+   « Ndiaye » devient « D.A.I. ».
+3. Des règles écrites (`answers.py`) tirent la valeur du texte. Ce qui n'est pas compris donne 422, sans être
+   deviné : deux nombres pour un, un numéro avec un mot en trop, « oui et non ».
+4. Un texte libre et toute réponse en wolof restent « à vérifier », quelle que soit la confiance du modèle.
+
+Compter 5 secondes par réponse courte sur deux cœurs, et 1 Go de mémoire. Les réponses passent une par une :
+au-delà de 10 secondes d'attente, le service répond 503. Le choix du modèle vient d'une mesure sur les voix
+[FLEURS](https://huggingface.co/datasets/google/fleurs) : 19 % de lettres fausses en wolof pour ngia, 21 à
+61 % pour les quatre autres modèles, essayés sur 8 phrases.
+
+Les questions sont lues par de [vrais enregistrements](../services/voice/recordings/README.md), retrouvés
+d'après leur texte.
 
 Restent à faire : la traduction et la lecture à voix haute des valeurs saisies, puis la lecture par QR et NFC.
 
@@ -389,7 +408,7 @@ IP, ni paramètres d'URL, ni en-têtes, ni corps de requête.
 6. Déployer et tester OpenVidu (`LIVEKIT_INTERNAL_URL`, `PUBLIC_LIVEKIT_URL` en `wss://`).
 7. Adapter la limite de débit de Nginx, par adresse IP, aux centres où de nombreux postes partagent la
    même adresse. Celle de l'API compte par jeton.
-8. Évaluer la lecture sur de vraies pièces sénégalaises, choisir le moteur de voix, wolof compris, et régler
+8. Évaluer la lecture sur de vraies pièces sénégalaises, la voix avec de vrais usagers, en français et en wolof, et régler
    le seuil d'incertitude.
 9. Écrire les connecteurs des administrations, avec elles, et vérifier que `SIMULATED_CONNECTOR` est absent.
 10. Partager les compteurs de limitation de débit entre instances de l'API (aujourd'hui en mémoire).
